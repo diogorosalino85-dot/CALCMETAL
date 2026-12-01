@@ -1,0 +1,2125 @@
+{
+ "descricao": "Trelica em arco biapoiada: vao 30 m, flecha 4 m (banzo inferior), altura 0.6 m, 32 paineis Warren + montantes, tirante RED 12.5 de apoio a apoio; trelicas a cada 5 m; telha 10 kgf/m2, SC 25 kgf/m2 (proj. horizontal); tercas nos nos alternados (~2.00 m)",
+ "peso_proprio": "PP",
+ "material_padrao": "ASTM A36",
+ "nos": [
+  {
+   "id": 1,
+   "x": -0.0,
+   "y": 0.0,
+   "z": 0.0,
+   "apoio": "articulado"
+  },
+  {
+   "id": 2,
+   "x": 0.85884,
+   "y": 0.0,
+   "z": 0.47468,
+   "apoio": "livre"
+  },
+  {
+   "id": 3,
+   "x": 1.73268,
+   "y": 0.0,
+   "z": 0.92114,
+   "apoio": "livre"
+  },
+  {
+   "id": 4,
+   "x": 2.6206,
+   "y": 0.0,
+   "z": 1.3389,
+   "apoio": "livre"
+  },
+  {
+   "id": 5,
+   "x": 3.52165,
+   "y": 0.0,
+   "z": 1.72753,
+   "apoio": "livre"
+  },
+  {
+   "id": 6,
+   "x": 4.43489,
+   "y": 0.0,
+   "z": 2.08659,
+   "apoio": "livre"
+  },
+  {
+   "id": 7,
+   "x": 5.35933,
+   "y": 0.0,
+   "z": 2.41573,
+   "apoio": "livre"
+  },
+  {
+   "id": 8,
+   "x": 6.294,
+   "y": 0.0,
+   "z": 2.71458,
+   "apoio": "livre"
+  },
+  {
+   "id": 9,
+   "x": 7.23791,
+   "y": 0.0,
+   "z": 2.98283,
+   "apoio": "livre"
+  },
+  {
+   "id": 10,
+   "x": 8.19006,
+   "y": 0.0,
+   "z": 3.22019,
+   "apoio": "livre"
+  },
+  {
+   "id": 11,
+   "x": 9.14943,
+   "y": 0.0,
+   "z": 3.42642,
+   "apoio": "livre"
+  },
+  {
+   "id": 12,
+   "x": 10.11501,
+   "y": 0.0,
+   "z": 3.60129,
+   "apoio": "livre"
+  },
+  {
+   "id": 13,
+   "x": 11.08577,
+   "y": 0.0,
+   "z": 3.74462,
+   "apoio": "livre"
+  },
+  {
+   "id": 14,
+   "x": 12.06069,
+   "y": 0.0,
+   "z": 3.85626,
+   "apoio": "livre"
+  },
+  {
+   "id": 15,
+   "x": 13.03873,
+   "y": 0.0,
+   "z": 3.93609,
+   "apoio": "livre"
+  },
+  {
+   "id": 16,
+   "x": 14.01884,
+   "y": 0.0,
+   "z": 3.98402,
+   "apoio": "livre"
+  },
+  {
+   "id": 17,
+   "x": 15.0,
+   "y": 0.0,
+   "z": 4.0,
+   "apoio": "livre"
+  },
+  {
+   "id": 18,
+   "x": 15.98116,
+   "y": 0.0,
+   "z": 3.98402,
+   "apoio": "livre"
+  },
+  {
+   "id": 19,
+   "x": 16.96127,
+   "y": 0.0,
+   "z": 3.93609,
+   "apoio": "livre"
+  },
+  {
+   "id": 20,
+   "x": 17.93931,
+   "y": 0.0,
+   "z": 3.85626,
+   "apoio": "livre"
+  },
+  {
+   "id": 21,
+   "x": 18.91423,
+   "y": 0.0,
+   "z": 3.74462,
+   "apoio": "livre"
+  },
+  {
+   "id": 22,
+   "x": 19.88499,
+   "y": 0.0,
+   "z": 3.60129,
+   "apoio": "livre"
+  },
+  {
+   "id": 23,
+   "x": 20.85057,
+   "y": 0.0,
+   "z": 3.42642,
+   "apoio": "livre"
+  },
+  {
+   "id": 24,
+   "x": 21.80994,
+   "y": 0.0,
+   "z": 3.22019,
+   "apoio": "livre"
+  },
+  {
+   "id": 25,
+   "x": 22.76209,
+   "y": 0.0,
+   "z": 2.98283,
+   "apoio": "livre"
+  },
+  {
+   "id": 26,
+   "x": 23.706,
+   "y": 0.0,
+   "z": 2.71458,
+   "apoio": "livre"
+  },
+  {
+   "id": 27,
+   "x": 24.64067,
+   "y": 0.0,
+   "z": 2.41573,
+   "apoio": "livre"
+  },
+  {
+   "id": 28,
+   "x": 25.56511,
+   "y": 0.0,
+   "z": 2.08659,
+   "apoio": "livre"
+  },
+  {
+   "id": 29,
+   "x": 26.47835,
+   "y": 0.0,
+   "z": 1.72753,
+   "apoio": "livre"
+  },
+  {
+   "id": 30,
+   "x": 27.3794,
+   "y": 0.0,
+   "z": 1.3389,
+   "apoio": "livre"
+  },
+  {
+   "id": 31,
+   "x": 28.26732,
+   "y": 0.0,
+   "z": 0.92114,
+   "apoio": "livre"
+  },
+  {
+   "id": 32,
+   "x": 29.14116,
+   "y": 0.0,
+   "z": 0.47468,
+   "apoio": "livre"
+  },
+  {
+   "id": 33,
+   "x": 30.0,
+   "y": 0.0,
+   "z": 0.0,
+   "apoio": "rolete_z"
+  },
+  {
+   "id": 34,
+   "x": -0.29876,
+   "y": 0.0,
+   "z": 0.52033,
+   "apoio": "livre"
+  },
+  {
+   "id": 35,
+   "x": 0.57719,
+   "y": 0.0,
+   "z": 1.00447,
+   "apoio": "livre"
+  },
+  {
+   "id": 36,
+   "x": 1.46843,
+   "y": 0.0,
+   "z": 1.45982,
+   "apoio": "livre"
+  },
+  {
+   "id": 37,
+   "x": 2.37404,
+   "y": 0.0,
+   "z": 1.8859,
+   "apoio": "livre"
+  },
+  {
+   "id": 38,
+   "x": 3.29304,
+   "y": 0.0,
+   "z": 2.28226,
+   "apoio": "livre"
+  },
+  {
+   "id": 39,
+   "x": 4.22446,
+   "y": 0.0,
+   "z": 2.64848,
+   "apoio": "livre"
+  },
+  {
+   "id": 40,
+   "x": 5.16732,
+   "y": 0.0,
+   "z": 2.98417,
+   "apoio": "livre"
+  },
+  {
+   "id": 41,
+   "x": 6.1206,
+   "y": 0.0,
+   "z": 3.28898,
+   "apoio": "livre"
+  },
+  {
+   "id": 42,
+   "x": 7.08332,
+   "y": 0.0,
+   "z": 3.56257,
+   "apoio": "livre"
+  },
+  {
+   "id": 43,
+   "x": 8.05443,
+   "y": 0.0,
+   "z": 3.80466,
+   "apoio": "livre"
+  },
+  {
+   "id": 44,
+   "x": 9.03291,
+   "y": 0.0,
+   "z": 4.015,
+   "apoio": "livre"
+  },
+  {
+   "id": 45,
+   "x": 10.01772,
+   "y": 0.0,
+   "z": 4.19335,
+   "apoio": "livre"
+  },
+  {
+   "id": 46,
+   "x": 11.00781,
+   "y": 0.0,
+   "z": 4.33954,
+   "apoio": "livre"
+  },
+  {
+   "id": 47,
+   "x": 12.00215,
+   "y": 0.0,
+   "z": 4.4534,
+   "apoio": "livre"
+  },
+  {
+   "id": 48,
+   "x": 12.99966,
+   "y": 0.0,
+   "z": 4.53482,
+   "apoio": "livre"
+  },
+  {
+   "id": 49,
+   "x": 13.9993,
+   "y": 0.0,
+   "z": 4.5837,
+   "apoio": "livre"
+  },
+  {
+   "id": 50,
+   "x": 15.0,
+   "y": 0.0,
+   "z": 4.6,
+   "apoio": "livre"
+  },
+  {
+   "id": 51,
+   "x": 16.0007,
+   "y": 0.0,
+   "z": 4.5837,
+   "apoio": "livre"
+  },
+  {
+   "id": 52,
+   "x": 17.00034,
+   "y": 0.0,
+   "z": 4.53482,
+   "apoio": "livre"
+  },
+  {
+   "id": 53,
+   "x": 17.99785,
+   "y": 0.0,
+   "z": 4.4534,
+   "apoio": "livre"
+  },
+  {
+   "id": 54,
+   "x": 18.99219,
+   "y": 0.0,
+   "z": 4.33954,
+   "apoio": "livre"
+  },
+  {
+   "id": 55,
+   "x": 19.98228,
+   "y": 0.0,
+   "z": 4.19335,
+   "apoio": "livre"
+  },
+  {
+   "id": 56,
+   "x": 20.96709,
+   "y": 0.0,
+   "z": 4.015,
+   "apoio": "livre"
+  },
+  {
+   "id": 57,
+   "x": 21.94557,
+   "y": 0.0,
+   "z": 3.80466,
+   "apoio": "livre"
+  },
+  {
+   "id": 58,
+   "x": 22.91668,
+   "y": 0.0,
+   "z": 3.56257,
+   "apoio": "livre"
+  },
+  {
+   "id": 59,
+   "x": 23.8794,
+   "y": 0.0,
+   "z": 3.28898,
+   "apoio": "livre"
+  },
+  {
+   "id": 60,
+   "x": 24.83268,
+   "y": 0.0,
+   "z": 2.98417,
+   "apoio": "livre"
+  },
+  {
+   "id": 61,
+   "x": 25.77554,
+   "y": 0.0,
+   "z": 2.64848,
+   "apoio": "livre"
+  },
+  {
+   "id": 62,
+   "x": 26.70696,
+   "y": 0.0,
+   "z": 2.28226,
+   "apoio": "livre"
+  },
+  {
+   "id": 63,
+   "x": 27.62596,
+   "y": 0.0,
+   "z": 1.8859,
+   "apoio": "livre"
+  },
+  {
+   "id": 64,
+   "x": 28.53157,
+   "y": 0.0,
+   "z": 1.45982,
+   "apoio": "livre"
+  },
+  {
+   "id": 65,
+   "x": 29.42281,
+   "y": 0.0,
+   "z": 1.00447,
+   "apoio": "livre"
+  },
+  {
+   "id": 66,
+   "x": 30.29876,
+   "y": 0.0,
+   "z": 0.52033,
+   "apoio": "livre"
+  }
+ ],
+ "barras": [
+  {
+   "id": 1,
+   "ni": 1,
+   "nf": 2,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 2,
+   "ni": 34,
+   "nf": 35,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 3,
+   "ni": 2,
+   "nf": 3,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 4,
+   "ni": 35,
+   "nf": 36,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 5,
+   "ni": 3,
+   "nf": 4,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 6,
+   "ni": 36,
+   "nf": 37,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 7,
+   "ni": 4,
+   "nf": 5,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 8,
+   "ni": 37,
+   "nf": 38,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 9,
+   "ni": 5,
+   "nf": 6,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 10,
+   "ni": 38,
+   "nf": 39,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 11,
+   "ni": 6,
+   "nf": 7,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 12,
+   "ni": 39,
+   "nf": 40,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 13,
+   "ni": 7,
+   "nf": 8,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 14,
+   "ni": 40,
+   "nf": 41,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 15,
+   "ni": 8,
+   "nf": 9,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 16,
+   "ni": 41,
+   "nf": 42,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 17,
+   "ni": 9,
+   "nf": 10,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 18,
+   "ni": 42,
+   "nf": 43,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 19,
+   "ni": 10,
+   "nf": 11,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 20,
+   "ni": 43,
+   "nf": 44,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 21,
+   "ni": 11,
+   "nf": 12,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 22,
+   "ni": 44,
+   "nf": 45,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 23,
+   "ni": 12,
+   "nf": 13,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 24,
+   "ni": 45,
+   "nf": 46,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 25,
+   "ni": 13,
+   "nf": 14,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 26,
+   "ni": 46,
+   "nf": 47,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 27,
+   "ni": 14,
+   "nf": 15,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 28,
+   "ni": 47,
+   "nf": 48,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 29,
+   "ni": 15,
+   "nf": 16,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 30,
+   "ni": 48,
+   "nf": 49,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 31,
+   "ni": 16,
+   "nf": 17,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 32,
+   "ni": 49,
+   "nf": 50,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 33,
+   "ni": 17,
+   "nf": 18,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 34,
+   "ni": 50,
+   "nf": 51,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 35,
+   "ni": 18,
+   "nf": 19,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 36,
+   "ni": 51,
+   "nf": 52,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 37,
+   "ni": 19,
+   "nf": 20,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 38,
+   "ni": 52,
+   "nf": 53,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 39,
+   "ni": 20,
+   "nf": 21,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 40,
+   "ni": 53,
+   "nf": 54,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 41,
+   "ni": 21,
+   "nf": 22,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 42,
+   "ni": 54,
+   "nf": 55,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 43,
+   "ni": 22,
+   "nf": 23,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 44,
+   "ni": 55,
+   "nf": 56,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 45,
+   "ni": 23,
+   "nf": 24,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 46,
+   "ni": 56,
+   "nf": 57,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 47,
+   "ni": 24,
+   "nf": 25,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 48,
+   "ni": 57,
+   "nf": 58,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 49,
+   "ni": 25,
+   "nf": 26,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 50,
+   "ni": 58,
+   "nf": 59,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 51,
+   "ni": 26,
+   "nf": 27,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 52,
+   "ni": 59,
+   "nf": 60,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 53,
+   "ni": 27,
+   "nf": 28,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 54,
+   "ni": 60,
+   "nf": 61,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 55,
+   "ni": 28,
+   "nf": 29,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 56,
+   "ni": 61,
+   "nf": 62,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 57,
+   "ni": 29,
+   "nf": 30,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 58,
+   "ni": 62,
+   "nf": 63,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 59,
+   "ni": 30,
+   "nf": 31,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 60,
+   "ni": 63,
+   "nf": 64,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 61,
+   "ni": 31,
+   "nf": 32,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 62,
+   "ni": 64,
+   "nf": 65,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 63,
+   "ni": 32,
+   "nf": 33,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 3.0,
+    "Lt": 3.0,
+    "Lb": 3.0
+   },
+   "camada": "Banzo inferior"
+  },
+  {
+   "id": 64,
+   "ni": 65,
+   "nf": 66,
+   "secao": "U 150 x 50 x 3",
+   "flambagem": {
+    "Lz": 2.0017,
+    "Lt": 2.0017,
+    "Lb": 2.0017
+   },
+   "camada": "Banzo superior"
+  },
+  {
+   "id": 65,
+   "ni": 1,
+   "nf": 34,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 66,
+   "ni": 2,
+   "nf": 35,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 67,
+   "ni": 3,
+   "nf": 36,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 68,
+   "ni": 4,
+   "nf": 37,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 69,
+   "ni": 5,
+   "nf": 38,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 70,
+   "ni": 6,
+   "nf": 39,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 71,
+   "ni": 7,
+   "nf": 40,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 72,
+   "ni": 8,
+   "nf": 41,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 73,
+   "ni": 9,
+   "nf": 42,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 74,
+   "ni": 10,
+   "nf": 43,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 75,
+   "ni": 11,
+   "nf": 44,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 76,
+   "ni": 12,
+   "nf": 45,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 77,
+   "ni": 13,
+   "nf": 46,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 78,
+   "ni": 14,
+   "nf": 47,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 79,
+   "ni": 15,
+   "nf": 48,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 80,
+   "ni": 16,
+   "nf": 49,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 81,
+   "ni": 17,
+   "nf": 50,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 82,
+   "ni": 18,
+   "nf": 51,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 83,
+   "ni": 19,
+   "nf": 52,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 84,
+   "ni": 20,
+   "nf": 53,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 85,
+   "ni": 21,
+   "nf": 54,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 86,
+   "ni": 22,
+   "nf": 55,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 87,
+   "ni": 23,
+   "nf": 56,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 88,
+   "ni": 24,
+   "nf": 57,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 89,
+   "ni": 25,
+   "nf": 58,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 90,
+   "ni": 26,
+   "nf": 59,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 91,
+   "ni": 27,
+   "nf": 60,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 92,
+   "ni": 28,
+   "nf": 61,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 93,
+   "ni": 29,
+   "nf": 62,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 94,
+   "ni": 30,
+   "nf": 63,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 95,
+   "ni": 31,
+   "nf": 64,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 96,
+   "ni": 32,
+   "nf": 65,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 97,
+   "ni": 33,
+   "nf": 66,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Montantes",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 98,
+   "ni": 1,
+   "nf": 35,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 99,
+   "ni": 35,
+   "nf": 3,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 100,
+   "ni": 3,
+   "nf": 37,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 101,
+   "ni": 37,
+   "nf": 5,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 102,
+   "ni": 5,
+   "nf": 39,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 103,
+   "ni": 39,
+   "nf": 7,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 104,
+   "ni": 7,
+   "nf": 41,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 105,
+   "ni": 41,
+   "nf": 9,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 106,
+   "ni": 9,
+   "nf": 43,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 107,
+   "ni": 43,
+   "nf": 11,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 108,
+   "ni": 11,
+   "nf": 45,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 109,
+   "ni": 45,
+   "nf": 13,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 110,
+   "ni": 13,
+   "nf": 47,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 111,
+   "ni": 47,
+   "nf": 15,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 112,
+   "ni": 15,
+   "nf": 49,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 113,
+   "ni": 49,
+   "nf": 17,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 114,
+   "ni": 17,
+   "nf": 51,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 115,
+   "ni": 51,
+   "nf": 19,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 116,
+   "ni": 19,
+   "nf": 53,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 117,
+   "ni": 53,
+   "nf": 21,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 118,
+   "ni": 21,
+   "nf": 55,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 119,
+   "ni": 55,
+   "nf": 23,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 120,
+   "ni": 23,
+   "nf": 57,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 121,
+   "ni": 57,
+   "nf": 25,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 122,
+   "ni": 25,
+   "nf": 59,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 123,
+   "ni": 59,
+   "nf": 27,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 124,
+   "ni": 27,
+   "nf": 61,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 125,
+   "ni": 61,
+   "nf": 29,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 126,
+   "ni": 29,
+   "nf": 63,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 127,
+   "ni": 63,
+   "nf": 31,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 128,
+   "ni": 31,
+   "nf": 65,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 129,
+   "ni": 65,
+   "nf": 33,
+   "secao": "U 75 x 40 x 1.2",
+   "funcao": "diagonal",
+   "camada": "Diagonais",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 130,
+   "ni": 1,
+   "nf": 33,
+   "secao": "RED 12.5",
+   "funcao": "diagonal",
+   "camada": "Tirante",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  }
+ ],
+ "cargas_barras": [],
+ "acoes": {
+  "PP": {
+   "natureza": "permanente",
+   "categoria": "metalica"
+  },
+  "TELHA": {
+   "natureza": "permanente",
+   "categoria": "industrializados"
+  },
+  "SC": {
+   "natureza": "variavel",
+   "categoria": "cobertura"
+  }
+ },
+ "gerar_combinacoes": true,
+ "camadas": [
+  {
+   "nome": "Geral",
+   "cor": "#475467",
+   "visivel": true,
+   "bloqueada": false
+  },
+  {
+   "nome": "Banzo superior",
+   "cor": "#2f6fd6",
+   "visivel": true,
+   "bloqueada": false
+  },
+  {
+   "nome": "Banzo inferior",
+   "cor": "#2e9e5b",
+   "visivel": true,
+   "bloqueada": false
+  },
+  {
+   "nome": "Montantes",
+   "cor": "#e0a100",
+   "visivel": true,
+   "bloqueada": false
+  },
+  {
+   "nome": "Diagonais",
+   "cor": "#7a5af8",
+   "visivel": true,
+   "bloqueada": false
+  },
+  {
+   "nome": "Tirante",
+   "cor": "#d64545",
+   "visivel": true,
+   "bloqueada": false
+  }
+ ],
+ "cargas_nodais": [
+  {
+   "caso": "TELHA",
+   "no": 34,
+   "Fz": -0.4907
+  },
+  {
+   "caso": "SC",
+   "no": 34,
+   "Fz": -1.0831
+  },
+  {
+   "caso": "TELHA",
+   "no": 36,
+   "Fz": -0.9815
+  },
+  {
+   "caso": "SC",
+   "no": 36,
+   "Fz": -2.2015
+  },
+  {
+   "caso": "TELHA",
+   "no": 38,
+   "Fz": -0.9815
+  },
+  {
+   "caso": "SC",
+   "no": 38,
+   "Fz": -2.2671
+  },
+  {
+   "caso": "TELHA",
+   "no": 40,
+   "Fz": -0.9815
+  },
+  {
+   "caso": "SC",
+   "no": 40,
+   "Fz": -2.3231
+  },
+  {
+   "caso": "TELHA",
+   "no": 42,
+   "Fz": -0.9815
+  },
+  {
+   "caso": "SC",
+   "no": 42,
+   "Fz": -2.3693
+  },
+  {
+   "caso": "TELHA",
+   "no": 44,
+   "Fz": -0.9815
+  },
+  {
+   "caso": "SC",
+   "no": 44,
+   "Fz": -2.4054
+  },
+  {
+   "caso": "TELHA",
+   "no": 46,
+   "Fz": -0.9815
+  },
+  {
+   "caso": "SC",
+   "no": 46,
+   "Fz": -2.4313
+  },
+  {
+   "caso": "TELHA",
+   "no": 48,
+   "Fz": -0.9815
+  },
+  {
+   "caso": "SC",
+   "no": 48,
+   "Fz": -2.4469
+  },
+  {
+   "caso": "TELHA",
+   "no": 50,
+   "Fz": -0.9815
+  },
+  {
+   "caso": "SC",
+   "no": 50,
+   "Fz": -2.4521
+  },
+  {
+   "caso": "TELHA",
+   "no": 52,
+   "Fz": -0.9815
+  },
+  {
+   "caso": "SC",
+   "no": 52,
+   "Fz": -2.4469
+  },
+  {
+   "caso": "TELHA",
+   "no": 54,
+   "Fz": -0.9815
+  },
+  {
+   "caso": "SC",
+   "no": 54,
+   "Fz": -2.4313
+  },
+  {
+   "caso": "TELHA",
+   "no": 56,
+   "Fz": -0.9815
+  },
+  {
+   "caso": "SC",
+   "no": 56,
+   "Fz": -2.4054
+  },
+  {
+   "caso": "TELHA",
+   "no": 58,
+   "Fz": -0.9815
+  },
+  {
+   "caso": "SC",
+   "no": 58,
+   "Fz": -2.3693
+  },
+  {
+   "caso": "TELHA",
+   "no": 60,
+   "Fz": -0.9815
+  },
+  {
+   "caso": "SC",
+   "no": 60,
+   "Fz": -2.3231
+  },
+  {
+   "caso": "TELHA",
+   "no": 62,
+   "Fz": -0.9815
+  },
+  {
+   "caso": "SC",
+   "no": 62,
+   "Fz": -2.2671
+  },
+  {
+   "caso": "TELHA",
+   "no": 64,
+   "Fz": -0.9815
+  },
+  {
+   "caso": "SC",
+   "no": 64,
+   "Fz": -2.2015
+  },
+  {
+   "caso": "TELHA",
+   "no": 66,
+   "Fz": -0.4907
+  },
+  {
+   "caso": "SC",
+   "no": 66,
+   "Fz": -1.0831
+  }
+ ]
+}

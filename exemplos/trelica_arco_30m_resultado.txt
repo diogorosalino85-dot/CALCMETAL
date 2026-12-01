@@ -1,0 +1,1581 @@
+CALCMETAL - RELATORIO DE ANALISE E DIMENSIONAMENTO
+Modelo: trelica_arco_30m.json
+Nos: 67   Barras: 132   Casos: 3   Combinacoes: 4
+Unidades: kN, m, kN.m  |  deslocamentos e flechas em mm  |  pesos em kg
+AVISO: Modelo plano XZ sem cargas fora do plano: GDL fora do plano (uy, rx, rz) travados (flambagem fora do plano continua verificada no dimensionamento por Lz)
+
+PERFIS
+  perfil                          A cm2     Iy cm4    Iz cm4    J cm4     Cw cm6    kg/m    kN/m  origem
+  U 125 x 75 x 3                  7.953     205.05     46.35    0.239     1175.9    6.24  0.0612  calculado (parede fina)
+  U 50 x 25 x 1.2                 1.153       4.53      0.72    0.006        2.9    0.90  0.0089  calculado (parede fina)
+  RED 22                          3.801       1.15      1.15    2.300        0.0    2.98  0.0293  exato
+
+BARRAS
+  barra   ni   nf  perfil                       material        L (m)   peso (kg)
+      1    1    2  U 125 x 75 x 3               ASTM A36         0.981        6.13
+      2   34   35  U 125 x 75 x 3               ASTM A36         1.001        6.25
+      3    2    3  U 125 x 75 x 3               ASTM A36         0.981        6.13
+      4   35   36  U 125 x 75 x 3               ASTM A36         1.001        6.25
+      5    3    4  U 125 x 75 x 3               ASTM A36         0.981        6.13
+      6   36   37  U 125 x 75 x 3               ASTM A36         1.001        6.25
+      7    4    5  U 125 x 75 x 3               ASTM A36         0.981        6.13
+      8   37   38  U 125 x 75 x 3               ASTM A36         1.001        6.25
+      9    5    6  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     10   38   39  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     11    6    7  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     12   39   40  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     13    7    8  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     14   40   41  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     15    8    9  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     16   41   42  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     17    9   10  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     18   42   43  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     19   10   11  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     20   43   44  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     21   11   12  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     22   44   45  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     23   12   13  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     24   45   46  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     25   13   14  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     26   46   47  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     27   14   15  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     28   47   48  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     29   15   16  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     30   48   49  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     31   16   17  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     32   49   50  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     33   17   18  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     34   50   51  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     35   18   19  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     36   51   52  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     37   19   20  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     38   52   53  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     39   20   21  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     40   53   54  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     41   21   22  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     42   54   55  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     43   22   23  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     44   55   56  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     45   23   24  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     46   56   57  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     47   24   25  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     48   57   58  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     49   25   26  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     50   58   59  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     51   26   27  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     52   59   60  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     53   27   28  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     54   60   61  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     55   28   29  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     56   61   62  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     57   29   30  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     58   62   63  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     59   30   31  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     60   63   64  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     61   31   32  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     62   64   65  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     63   32   33  U 125 x 75 x 3               ASTM A36         0.981        6.13
+     64   65   66  U 125 x 75 x 3               ASTM A36         1.001        6.25
+     65    1   34  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     66    2   35  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     67    3   36  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     68    4   37  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     69    5   38  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     70    6   39  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     71    7   40  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     72    8   41  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     73    9   42  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     74   10   43  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     75   11   44  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     76   12   45  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     77   13   46  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     78   14   47  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     79   15   48  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     80   16   49  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     81   17   50  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     82   18   51  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     83   19   52  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     84   20   53  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     85   21   54  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     86   22   55  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     87   23   56  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     88   24   57  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     89   25   58  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     90   26   59  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     91   27   60  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     92   28   61  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     93   29   62  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     94   30   63  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     95   31   64  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     96   32   65  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     97   33   66  U 50 x 25 x 1.2              ASTM A36         0.600        0.54
+     98   34    2  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+     99   35    3  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    100   36    4  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    101   37    5  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    102   38    6  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    103   39    7  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    104   40    8  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    105   41    9  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    106   42   10  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    107   43   11  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    108   44   12  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    109   45   13  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    110   46   14  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    111   47   15  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    112   48   16  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    113   49   17  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    114   17   51  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    115   18   52  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    116   19   53  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    117   20   54  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    118   21   55  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    119   22   56  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    120   23   57  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    121   24   58  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    122   25   59  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    123   26   60  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    124   27   61  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    125   28   62  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    126   29   63  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    127   30   64  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    128   31   65  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    129   32   66  U 50 x 25 x 1.2              ASTM A36         1.158        1.05
+    130    1   67  RED 22                       ASTM A36        15.000       44.76
+    131   67   33  RED 22                       ASTM A36        15.000       44.76
+    132   17   67  RED 22                       ASTM A36         4.000       11.94
+
+RESUMO DE MATERIAIS
+  perfil                       material        qtd   compr. (m)    kg/m    peso (kg)
+  U 125 x 75 x 3               ASTM A36         64        63.43     6.24       396.01
+  RED 22                       ASTM A36          3        34.00     2.98       101.46
+  U 50 x 25 x 1.2              ASTM A36         65        56.87     0.90        51.45
+  TOTAL                                        132       154.30                548.92   (5.38 kN)
+
+CASOS DE CARGA
+  PP                 permanente  metalica       
+  TELHA              permanente  industrializados 
+  SC                 variavel    cobertura      
+
+COMBINACOES
+  ELU01      ELU       1.25*PP + 1.3*TELHA + 1.5*SC
+  ELS_rara01 ELS_rara  1*PP + 1*TELHA + 1*SC
+  ELS_freq01 ELS_freq  1*PP + 1*TELHA + 0.7*SC
+  ELS_qp01   ELS_qp    1*PP + 1*TELHA + 0.6*SC
+
+==============================================================================================================
+ANALISE DE 2a ORDEM (P-Delta + P-delta nas barras) - NBR 8800 4.9
+==============================================================================================================
+  B2 maximo = 1.000  ->  PEQUENA deslocabilidade  (pequena <= 1,10 < media <= 1,40 < grande)
+  Imperfeicoes geometricas (forcas nocionais 0,3% das cargas gravitacionais): sim, direcoes X
+  Imperfeicoes de material (rigidez EI e EA): integral   |  combinacoes ELU analisadas: 2  |  ELS em 2a ordem sem reducao
+  maiores B2: ELU01 NX-: 1.000  ELU01 NX+: 1.000
+
+==============================================================================================================
+ENVOLTORIA ELU (2 combinacoes)  -  N>0 tracao  -  (combinacao determinante)
+==============================================================================================================
+ barra perfil                     Nmin       Nmax      |Vy|      |Vz|       |T|      |My|      |Mz|
+     1 U 125 x 75 x 3           -78.307   -78.019     0.374     0.000     0.000     0.000     0.155
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+     2 U 125 x 75 x 3            -2.847    -2.673     0.210     0.000     0.000     0.000     0.170
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+     3 U 125 x 75 x 3           -74.344   -73.934     0.126     0.000     0.000     0.000     0.155
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+     4 U 125 x 75 x 3            -9.630    -9.349     0.197     0.000     0.000     0.000     0.170
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+     5 U 125 x 75 x 3           -67.455   -66.935     0.423     0.000     0.000     0.000     0.124
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+     6 U 125 x 75 x 3           -12.576   -12.195     0.257     0.000     0.000     0.000     0.150
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+     7 U 125 x 75 x 3           -62.418   -61.822     0.165     0.000     0.000     0.000     0.124
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+     8 U 125 x 75 x 3           -20.229   -19.788     0.150     0.000     0.000     0.000     0.150
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+     9 U 125 x 75 x 3           -54.603   -53.948     0.425     0.000     0.000     0.000     0.100
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+    10 U 125 x 75 x 3           -23.796   -23.299     0.331     0.000     0.000     0.000     0.127
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+    11 U 125 x 75 x 3           -49.142   -48.457     0.130     0.000     0.000     0.000     0.100
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+    12 U 125 x 75 x 3           -31.633   -31.120     0.087     0.000     0.000     0.000     0.127
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    13 U 125 x 75 x 3           -41.107   -40.407     0.382     0.000     0.000     0.000     0.077
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    14 U 125 x 75 x 3           -35.237   -34.705     0.404     0.000     0.000     0.000     0.105
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+    15 U 125 x 75 x 3           -35.849   -35.158     0.059     0.000     0.000     0.000     0.089
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    16 U 125 x 75 x 3           -42.674   -42.162     0.044     0.000     0.000     0.000     0.116
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+    17 U 125 x 75 x 3           -28.197   -27.529     0.317     0.000     0.000     0.000     0.089
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+    18 U 125 x 75 x 3           -45.813   -45.314     0.453     0.000     0.000     0.000     0.116
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    19 U 125 x 75 x 3           -23.676   -23.051     0.097     0.000     0.000     0.000     0.113
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    20 U 125 x 75 x 3           -52.359   -51.912     0.066     0.000     0.000     0.000     0.140
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+    21 U 125 x 75 x 3           -16.914   -16.341     0.256     0.000     0.000     0.000     0.113
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+    22 U 125 x 75 x 3           -54.629   -54.219     0.460     0.000     0.000     0.000     0.140
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    23 U 125 x 75 x 3           -13.565   -13.061     0.158     0.000     0.000     0.000     0.133
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    24 U 125 x 75 x 3           -59.900   -59.564     0.043     0.000     0.000     0.000     0.158
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    25 U 125 x 75 x 3            -8.091    -7.664     0.217     0.000     0.000     0.000     0.133
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+    26 U 125 x 75 x 3           -61.005   -60.725     0.423     0.000     0.000     0.000     0.158
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+    27 U 125 x 75 x 3            -6.234    -5.894     0.195     0.000     0.000     0.000     0.148
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    28 U 125 x 75 x 3           -64.714   -64.523     0.108     0.000     0.000     0.000     0.174
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    29 U 125 x 75 x 3            -2.349    -2.101     0.223     0.000     0.000     0.000     0.148
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    30 U 125 x 75 x 3           -64.543   -64.417     0.372     0.000     0.000     0.000     0.174
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+    31 U 125 x 75 x 3            -2.111    -1.960     0.326     0.000     0.000     0.000     0.254
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    32 U 125 x 75 x 3           -66.153   -66.124     0.324     0.000     0.000     0.000     0.274
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+    33 U 125 x 75 x 3            -2.056    -2.015     0.326     0.000     0.000     0.000     0.254
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    34 U 125 x 75 x 3           -66.168   -66.109     0.324     0.000     0.000     0.000     0.274
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    35 U 125 x 75 x 3            -2.292    -2.158     0.223     0.000     0.000     0.000     0.148
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    36 U 125 x 75 x 3           -64.498   -64.462     0.372     0.000     0.000     0.000     0.174
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+    37 U 125 x 75 x 3            -6.176    -5.952     0.195     0.000     0.000     0.000     0.148
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    38 U 125 x 75 x 3           -64.667   -64.569     0.109     0.000     0.000     0.000     0.174
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    39 U 125 x 75 x 3            -8.033    -7.722     0.217     0.000     0.000     0.000     0.133
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+    40 U 125 x 75 x 3           -60.957   -60.772     0.423     0.000     0.000     0.000     0.158
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+    41 U 125 x 75 x 3           -13.507   -13.119     0.158     0.000     0.000     0.000     0.133
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    42 U 125 x 75 x 3           -59.852   -59.612     0.044     0.000     0.000     0.000     0.158
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    43 U 125 x 75 x 3           -16.857   -16.398     0.256     0.000     0.000     0.000     0.113
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+    44 U 125 x 75 x 3           -54.581   -54.267     0.460     0.000     0.000     0.000     0.140
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    45 U 125 x 75 x 3           -23.621   -23.106     0.097     0.000     0.000     0.000     0.113
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    46 U 125 x 75 x 3           -52.312   -51.958     0.065     0.000     0.000     0.000     0.140
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    47 U 125 x 75 x 3           -28.144   -27.582     0.317     0.000     0.000     0.000     0.089
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+    48 U 125 x 75 x 3           -45.768   -45.359     0.452     0.000     0.000     0.000     0.116
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    49 U 125 x 75 x 3           -35.799   -35.208     0.059     0.000     0.000     0.000     0.089
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    50 U 125 x 75 x 3           -42.631   -42.205     0.044     0.000     0.000     0.000     0.116
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+    51 U 125 x 75 x 3           -41.061   -40.453     0.382     0.000     0.000     0.000     0.077
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    52 U 125 x 75 x 3           -35.197   -34.744     0.404     0.000     0.000     0.000     0.105
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+    53 U 125 x 75 x 3           -49.100   -48.499     0.130     0.000     0.000     0.000     0.100
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+    54 U 125 x 75 x 3           -31.598   -31.156     0.087     0.000     0.000     0.000     0.127
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    55 U 125 x 75 x 3           -54.566   -53.985     0.426     0.000     0.000     0.000     0.100
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+    56 U 125 x 75 x 3           -23.765   -23.331     0.330     0.000     0.000     0.000     0.127
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+    57 U 125 x 75 x 3           -62.387   -61.853     0.165     0.000     0.000     0.000     0.124
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+    58 U 125 x 75 x 3           -20.202   -19.815     0.150     0.000     0.000     0.000     0.150
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    59 U 125 x 75 x 3           -67.431   -66.960     0.422     0.000     0.000     0.000     0.124
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+    60 U 125 x 75 x 3           -12.555   -12.216     0.256     0.000     0.000     0.000     0.150
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+    61 U 125 x 75 x 3           -74.327   -73.951     0.125     0.000     0.000     0.000     0.155
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    62 U 125 x 75 x 3            -9.615    -9.363     0.197     0.000     0.000     0.000     0.170
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+    63 U 125 x 75 x 3           -78.297   -78.029     0.373     0.000     0.000     0.000     0.155
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+    64 U 125 x 75 x 3            -2.839    -2.681     0.210     0.000     0.000     0.000     0.170
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    65 U 50 x 25 x 1.2           -4.290    -4.201     0.006     0.000     0.000     0.000     0.000
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    66 U 50 x 25 x 1.2           -4.524    -4.455     0.009     0.000     0.000     0.000     0.000
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    67 U 50 x 25 x 1.2           -6.602    -6.545     0.017     0.000     0.000     0.000     0.000
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    68 U 50 x 25 x 1.2           -4.745    -4.712     0.015     0.000     0.000     0.000     0.000
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    69 U 50 x 25 x 1.2           -6.680    -6.658     0.024     0.000     0.000     0.000     0.000
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    70 U 50 x 25 x 1.2           -4.508    -4.498     0.018     0.000     0.000     0.000     0.000
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+    71 U 50 x 25 x 1.2           -6.354    -6.336     0.026     0.000     0.000     0.000     0.000
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+    72 U 50 x 25 x 1.2           -3.928    -3.895     0.016     0.000     0.000     0.000     0.000
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    73 U 50 x 25 x 1.2           -5.710    -5.671     0.023     0.000     0.000     0.000     0.000
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    74 U 50 x 25 x 1.2           -3.074    -3.023     0.012     0.000     0.000     0.000     0.000
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    75 U 50 x 25 x 1.2           -4.820    -4.766     0.017     0.000     0.000     0.000     0.000
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    76 U 50 x 25 x 1.2           -2.036    -1.974     0.007     0.000     0.000     0.000     0.000
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    77 U 50 x 25 x 1.2           -3.774    -3.710     0.010     0.000     0.000     0.000     0.000
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    78 U 50 x 25 x 1.2           -0.899    -0.830     0.002     0.000     0.000     0.000     0.000
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    79 U 50 x 25 x 1.2           -2.670    -2.602     0.004     0.000     0.000     0.000     0.000
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    80 U 50 x 25 x 1.2            0.346     0.414     0.000     0.000     0.000     0.000     0.000
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+    81 U 50 x 25 x 1.2           -2.319    -2.311     0.000     0.000     0.000     0.000     0.000
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX-
+    82 U 50 x 25 x 1.2            0.349     0.412     0.000     0.000     0.000     0.000     0.000
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+    83 U 50 x 25 x 1.2           -2.667    -2.604     0.004     0.000     0.000     0.000     0.000
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    84 U 50 x 25 x 1.2           -0.896    -0.832     0.002     0.000     0.000     0.000     0.000
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    85 U 50 x 25 x 1.2           -3.772    -3.712     0.010     0.000     0.000     0.000     0.000
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    86 U 50 x 25 x 1.2           -2.035    -1.975     0.007     0.000     0.000     0.000     0.000
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    87 U 50 x 25 x 1.2           -4.819    -4.767     0.017     0.000     0.000     0.000     0.000
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    88 U 50 x 25 x 1.2           -3.074    -3.024     0.012     0.000     0.000     0.000     0.000
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    89 U 50 x 25 x 1.2           -5.710    -5.671     0.023     0.000     0.000     0.000     0.000
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    90 U 50 x 25 x 1.2           -3.929    -3.894     0.016     0.000     0.000     0.000     0.000
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+    91 U 50 x 25 x 1.2           -6.355    -6.335     0.026     0.000     0.000     0.000     0.000
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+    92 U 50 x 25 x 1.2           -4.510    -4.497     0.018     0.000     0.000     0.000     0.000
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+    93 U 50 x 25 x 1.2           -6.678    -6.660     0.024     0.000     0.000     0.000     0.000
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    94 U 50 x 25 x 1.2           -4.742    -4.715     0.015     0.000     0.000     0.000     0.000
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    95 U 50 x 25 x 1.2           -6.598    -6.549     0.017     0.000     0.000     0.000     0.000
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    96 U 50 x 25 x 1.2           -4.520    -4.459     0.009     0.000     0.000     0.000     0.000
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    97 U 50 x 25 x 1.2           -4.286    -4.206     0.006     0.000     0.000     0.000     0.000
+                              ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX-
+    98 U 50 x 25 x 1.2            4.542     4.689     0.016     0.000     0.000     0.000     0.001
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+    99 U 50 x 25 x 1.2            7.934     8.064     0.031     0.000     0.000     0.000     0.001
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+   100 U 50 x 25 x 1.2            5.793     5.885     0.027     0.000     0.000     0.000     0.001
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+   101 U 50 x 25 x 1.2            9.011     9.085     0.045     0.000     0.000     0.000     0.001
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+   102 U 50 x 25 x 1.2            6.289     6.330     0.034     0.000     0.000     0.000     0.001
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+   103 U 50 x 25 x 1.2            9.271     9.295     0.052     0.000     0.000     0.000     0.001
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+   104 U 50 x 25 x 1.2            6.052     6.063     0.035     0.000     0.000     0.000     0.001
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+   105 U 50 x 25 x 1.2            8.811     8.837     0.050     0.000     0.000     0.000     0.001
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+
+   106 U 50 x 25 x 1.2            5.165     5.215     0.030     0.000     0.000     0.000     0.001
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+   107 U 50 x 25 x 1.2            7.751     7.813     0.041     0.000     0.000     0.000     0.001
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+   108 U 50 x 25 x 1.2            3.783     3.864     0.021     0.000     0.000     0.000     0.001
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+   109 U 50 x 25 x 1.2            6.237     6.327     0.029     0.000     0.000     0.000     0.001
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+   110 U 50 x 25 x 1.2            2.040     2.143     0.012     0.000     0.000     0.000     0.001
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+   111 U 50 x 25 x 1.2            4.385     4.494     0.016     0.000     0.000     0.000     0.001
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+   112 U 50 x 25 x 1.2            0.157     0.273     0.006     0.000     0.000     0.000     0.002
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+   113 U 50 x 25 x 1.2            1.902     2.020     0.007     0.000     0.000     0.000     0.001
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+   114 U 50 x 25 x 1.2            1.905     2.018     0.007     0.000     0.000     0.000     0.001
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+   115 U 50 x 25 x 1.2            0.159     0.271     0.006     0.000     0.000     0.000     0.002
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+   116 U 50 x 25 x 1.2            4.386     4.493     0.016     0.000     0.000     0.000     0.001
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+   117 U 50 x 25 x 1.2            2.040     2.142     0.012     0.000     0.000     0.000     0.001
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+   118 U 50 x 25 x 1.2            6.237     6.328     0.029     0.000     0.000     0.000     0.001
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+   119 U 50 x 25 x 1.2            3.782     3.865     0.021     0.000     0.000     0.000     0.001
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+   120 U 50 x 25 x 1.2            7.749     7.815     0.041     0.000     0.000     0.000     0.001
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+   121 U 50 x 25 x 1.2            5.163     5.218     0.030     0.000     0.000     0.000     0.001
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+   122 U 50 x 25 x 1.2            8.808     8.841     0.050     0.000     0.000     0.000     0.001
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+   123 U 50 x 25 x 1.2            6.048     6.067     0.035     0.000     0.000     0.000     0.001
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX-
+   124 U 50 x 25 x 1.2            9.277     9.290     0.052     0.000     0.000     0.000     0.001
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+   125 U 50 x 25 x 1.2            6.295     6.324     0.034     0.000     0.000     0.000     0.001
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+   126 U 50 x 25 x 1.2            9.018     9.078     0.045     0.000     0.000     0.000     0.001
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+   127 U 50 x 25 x 1.2            5.800     5.878     0.027     0.000     0.000     0.000     0.001
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+   128 U 50 x 25 x 1.2            7.942     8.056     0.031     0.000     0.000     0.000     0.001
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+   129 U 50 x 25 x 1.2            4.551     4.680     0.016     0.000     0.000     0.000     0.001
+                              ELU01 NX+ ELU01 NX- ELU01 NX- ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+
+   130 RED 22                    66.340    66.583     0.000     0.529     0.000     0.053     0.000
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX+
+   131 RED 22                    66.343    66.581     0.000     0.529     0.000     0.053     0.000
+                              ELU01 NX- ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX+ ELU01 NX- ELU01 NX+
+   132 RED 22                     0.061     0.214     0.000     0.000     0.000     0.000     0.000
+                              ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX+ ELU01 NX- ELU01 NX+
+
+REACOES DE APOIO - ENVOLTORIA ELU (min / max)
+   no                   Fx                   Fy                   Fz                   Mx                   My                   Mz
+    1      -0.25/0.25            0.00/0.00           41.74/41.80           0.00/0.00            0.00/0.00            0.00/0.00      
+   33       0.00/0.00            0.00/0.00           41.74/41.80           0.00/0.00            0.00/0.00            0.00/0.00      
+
+==============================================================================================================
+DESLOCAMENTOS - ELS (3 combinacoes)
+==============================================================================================================
+ barra perfil                      L (m)   flecha (mm)      L/f   combinacao
+     1 U 125 x 75 x 3              0.981         0.07     14010   ELS_rara01
+     2 U 125 x 75 x 3              1.001         0.08     13327   ELS_rara01
+     3 U 125 x 75 x 3              0.981         0.07     14250   ELS_rara01
+     4 U 125 x 75 x 3              1.001         0.07     15242   ELS_rara01
+     5 U 125 x 75 x 3              0.981         0.05     18640   ELS_rara01
+     6 U 125 x 75 x 3              1.001         0.06     17954   ELS_rara01
+     7 U 125 x 75 x 3              0.981         0.04     23783   ELS_rara01
+     8 U 125 x 75 x 3              1.001         0.04     23155   ELS_rara01
+     9 U 125 x 75 x 3              0.981         0.03     33317   ELS_rara01
+    10 U 125 x 75 x 3              1.001         0.03     30818   ELS_rara01
+    11 U 125 x 75 x 3              0.981         0.02     52740   ELS_rara01
+    12 U 125 x 75 x 3              1.001         0.02     45876   ELS_rara01
+    13 U 125 x 75 x 3              0.981         0.01    113109   ELS_rara01
+    14 U 125 x 75 x 3              1.001         0.01     80745   ELS_rara01
+    15 U 125 x 75 x 3              0.981         0.02     52645   ELS_rara01
+    16 U 125 x 75 x 3              1.001         0.02     44278   ELS_rara01
+    17 U 125 x 75 x 3              0.981         0.03     36835   ELS_rara01
+    18 U 125 x 75 x 3              1.001         0.03     33342   ELS_rara01
+    19 U 125 x 75 x 3              0.981         0.04     25774   ELS_rara01
+    20 U 125 x 75 x 3              1.001         0.04     23949   ELS_rara01
+    21 U 125 x 75 x 3              0.981         0.05     21504   ELS_rara01
+    22 U 125 x 75 x 3              1.001         0.05     20459   ELS_rara01
+    23 U 125 x 75 x 3              0.981         0.05     17924   ELS_rara01
+    24 U 125 x 75 x 3              1.001         0.06     17087   ELS_rara01
+    25 U 125 x 75 x 3              0.981         0.06     16279   ELS_rara01
+    26 U 125 x 75 x 3              1.001         0.06     15730   ELS_rara01
+    27 U 125 x 75 x 3              0.981         0.07     14489   ELS_rara01
+    28 U 125 x 75 x 3              1.001         0.07     13825   ELS_rara01
+    29 U 125 x 75 x 3              0.981         0.06     15522   ELS_rara01
+    30 U 125 x 75 x 3              1.001         0.07     15178   ELS_rara01
+    31 U 125 x 75 x 3              0.981         0.12      8425   ELS_rara01
+    32 U 125 x 75 x 3              1.001         0.12      8267   ELS_rara01
+    33 U 125 x 75 x 3              0.981         0.12      8425   ELS_rara01
+    34 U 125 x 75 x 3              1.001         0.12      8267   ELS_rara01
+    35 U 125 x 75 x 3              0.981         0.06     15522   ELS_rara01
+    36 U 125 x 75 x 3              1.001         0.07     15178   ELS_rara01
+    37 U 125 x 75 x 3              0.981         0.07     14489   ELS_rara01
+    38 U 125 x 75 x 3              1.001         0.07     13825   ELS_rara01
+    39 U 125 x 75 x 3              0.981         0.06     16279   ELS_rara01
+    40 U 125 x 75 x 3              1.001         0.06     15730   ELS_rara01
+    41 U 125 x 75 x 3              0.981         0.05     17924   ELS_rara01
+    42 U 125 x 75 x 3              1.001         0.06     17087   ELS_rara01
+    43 U 125 x 75 x 3              0.981         0.05     21504   ELS_rara01
+    44 U 125 x 75 x 3              1.001         0.05     20459   ELS_rara01
+    45 U 125 x 75 x 3              0.981         0.04     25774   ELS_rara01
+    46 U 125 x 75 x 3              1.001         0.04     23949   ELS_rara01
+    47 U 125 x 75 x 3              0.981         0.03     36835   ELS_rara01
+    48 U 125 x 75 x 3              1.001         0.03     33342   ELS_rara01
+    49 U 125 x 75 x 3              0.981         0.02     52645   ELS_rara01
+    50 U 125 x 75 x 3              1.001         0.02     44278   ELS_rara01
+    51 U 125 x 75 x 3              0.981         0.01    113109   ELS_rara01
+    52 U 125 x 75 x 3              1.001         0.01     80745   ELS_rara01
+    53 U 125 x 75 x 3              0.981         0.02     52740   ELS_rara01
+    54 U 125 x 75 x 3              1.001         0.02     45876   ELS_rara01
+    55 U 125 x 75 x 3              0.981         0.03     33317   ELS_rara01
+    56 U 125 x 75 x 3              1.001         0.03     30818   ELS_rara01
+    57 U 125 x 75 x 3              0.981         0.04     23783   ELS_rara01
+    58 U 125 x 75 x 3              1.001         0.04     23155   ELS_rara01
+    59 U 125 x 75 x 3              0.981         0.05     18640   ELS_rara01
+    60 U 125 x 75 x 3              1.001         0.06     17954   ELS_rara01
+    61 U 125 x 75 x 3              0.981         0.07     14250   ELS_rara01
+    62 U 125 x 75 x 3              1.001         0.07     15242   ELS_rara01
+    63 U 125 x 75 x 3              0.981         0.07     14010   ELS_rara01
+    64 U 125 x 75 x 3              1.001         0.08     13327   ELS_rara01
+    65 U 50 x 25 x 1.2             0.600         0.01    104771   ELS_rara01
+    66 U 50 x 25 x 1.2             0.600         0.01    110663   ELS_rara01
+    67 U 50 x 25 x 1.2             0.600         0.01    113244   ELS_rara01
+    68 U 50 x 25 x 1.2             0.600         0.00    125889   ELS_rara01
+    69 U 50 x 25 x 1.2             0.600         0.00    130705   ELS_rara01
+    70 U 50 x 25 x 1.2             0.600         0.00    148169   ELS_rara01
+    71 U 50 x 25 x 1.2             0.600         0.00    156646   ELS_rara01
+    72 U 50 x 25 x 1.2             0.600         0.00    181841   ELS_rara01
+    73 U 50 x 25 x 1.2             0.600         0.00    197081   ELS_rara01
+    74 U 50 x 25 x 1.2             0.600         0.00    236241   ELS_rara01
+    75 U 50 x 25 x 1.2             0.600         0.00    266020   ELS_rara01
+    76 U 50 x 25 x 1.2             0.600         0.00    335662   ELS_rara01
+    77 U 50 x 25 x 1.2             0.600         0.00    405540   ELS_rara01
+    78 U 50 x 25 x 1.2             0.600         0.00    569315   ELS_rara01
+    79 U 50 x 25 x 1.2             0.600         0.00    825858   ELS_rara01
+    80 U 50 x 25 x 1.2             0.600         0.00   1738079   ELS_qp01
+    81 U 50 x 25 x 1.2             0.600         0.00         -   ELS_rara01
+    82 U 50 x 25 x 1.2             0.600         0.00   1738079   ELS_qp01
+    83 U 50 x 25 x 1.2             0.600         0.00    825858   ELS_rara01
+    84 U 50 x 25 x 1.2             0.600         0.00    569315   ELS_rara01
+    85 U 50 x 25 x 1.2             0.600         0.00    405540   ELS_rara01
+    86 U 50 x 25 x 1.2             0.600         0.00    335662   ELS_rara01
+    87 U 50 x 25 x 1.2             0.600         0.00    266020   ELS_rara01
+    88 U 50 x 25 x 1.2             0.600         0.00    236241   ELS_rara01
+    89 U 50 x 25 x 1.2             0.600         0.00    197081   ELS_rara01
+    90 U 50 x 25 x 1.2             0.600         0.00    181841   ELS_rara01
+    91 U 50 x 25 x 1.2             0.600         0.00    156646   ELS_rara01
+    92 U 50 x 25 x 1.2             0.600         0.00    148169   ELS_rara01
+    93 U 50 x 25 x 1.2             0.600         0.00    130705   ELS_rara01
+    94 U 50 x 25 x 1.2             0.600         0.00    125889   ELS_rara01
+    95 U 50 x 25 x 1.2             0.600         0.01    113244   ELS_rara01
+    96 U 50 x 25 x 1.2             0.600         0.01    110663   ELS_rara01
+    97 U 50 x 25 x 1.2             0.600         0.01    104771   ELS_rara01
+    98 U 50 x 25 x 1.2             1.158         0.12      9706   ELS_qp01
+    99 U 50 x 25 x 1.2             1.158         0.11     10957   ELS_qp01
+   100 U 50 x 25 x 1.2             1.158         0.11     10165   ELS_qp01
+   101 U 50 x 25 x 1.2             1.158         0.10     11400   ELS_qp01
+   102 U 50 x 25 x 1.2             1.158         0.11     10420   ELS_qp01
+   103 U 50 x 25 x 1.2             1.158         0.10     11608   ELS_qp01
+   104 U 50 x 25 x 1.2             1.158         0.11     10469   ELS_qp01
+   105 U 50 x 25 x 1.2             1.158         0.10     11623   ELS_qp01
+   106 U 50 x 25 x 1.2             1.158         0.11     10341   ELS_qp01
+   107 U 50 x 25 x 1.2             1.158         0.10     11475   ELS_qp01
+   108 U 50 x 25 x 1.2             1.158         0.12     10067   ELS_qp01
+   109 U 50 x 25 x 1.2             1.158         0.10     11198   ELS_qp01
+   110 U 50 x 25 x 1.2             1.158         0.12      9685   ELS_qp01
+   111 U 50 x 25 x 1.2             1.158         0.11     10820   ELS_qp01
+   112 U 50 x 25 x 1.2             1.158         0.13      9178   ELS_rara01
+   113 U 50 x 25 x 1.2             1.158         0.11     10153   ELS_qp01
+   114 U 50 x 25 x 1.2             1.158         0.11     10153   ELS_qp01
+   115 U 50 x 25 x 1.2             1.158         0.13      9178   ELS_rara01
+   116 U 50 x 25 x 1.2             1.158         0.11     10820   ELS_qp01
+   117 U 50 x 25 x 1.2             1.158         0.12      9685   ELS_qp01
+   118 U 50 x 25 x 1.2             1.158         0.10     11198   ELS_qp01
+   119 U 50 x 25 x 1.2             1.158         0.12     10067   ELS_qp01
+   120 U 50 x 25 x 1.2             1.158         0.10     11475   ELS_qp01
+   121 U 50 x 25 x 1.2             1.158         0.11     10341   ELS_qp01
+   122 U 50 x 25 x 1.2             1.158         0.10     11623   ELS_qp01
+   123 U 50 x 25 x 1.2             1.158         0.11     10469   ELS_qp01
+   124 U 50 x 25 x 1.2             1.158         0.10     11608   ELS_qp01
+   125 U 50 x 25 x 1.2             1.158         0.11     10420   ELS_qp01
+   126 U 50 x 25 x 1.2             1.158         0.10     11400   ELS_qp01
+   127 U 50 x 25 x 1.2             1.158         0.11     10165   ELS_qp01
+   128 U 50 x 25 x 1.2             1.158         0.11     10957   ELS_qp01
+   129 U 50 x 25 x 1.2             1.158         0.12      9706   ELS_qp01
+   130 RED 22                     15.000        20.12       745   ELS_qp01
+   131 RED 22                     15.000        20.12       745   ELS_qp01
+   132 RED 22                      4.000         0.00         -   ELS_qp01
+MAIOR DESLOCAMENTO NODAL: no 50  |d| = 41.06 mm  (ELS_rara01)
+
+==============================================================================================================
+DIMENSIONAMENTO  (ELU: NBR 14762:2010 formados a frio - MRD/faixas finitas | NBR 8800:2024 laminados/soldados)
+==============================================================================================================
+ barra perfil                   norma      ELU   situacao  verificacao determinante          combinacao   ELS
+     1 U 125 x 75 x 3           NBR 14762    94%  OK        N+M (9.9)                        ELU01 NX-       2% (L/250)
+     2 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       2% (L/250)
+     3 U 125 x 75 x 3           NBR 14762    90%  OK        N+M (9.9)                        ELU01 NX-       2% (L/250)
+     4 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       2% (L/250)
+     5 U 125 x 75 x 3           NBR 14762    81%  OK        N+M (9.9)                        ELU01 NX-       1% (L/250)
+     6 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       1% (L/250)
+     7 U 125 x 75 x 3           NBR 14762    75%  OK        N+M (9.9)                        ELU01 NX-       1% (L/250)
+     8 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       1% (L/250)
+     9 U 125 x 75 x 3           NBR 14762    65%  OK        N+M (9.9)                        ELU01 NX-       1% (L/250)
+    10 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       1% (L/250)
+    11 U 125 x 75 x 3           NBR 14762    59%  OK        N+M (9.9)                        ELU01 NX-       0% (L/250)
+    12 U 125 x 75 x 3           NBR 14762    42%  OK        N+M (9.9)                        ELU01 NX+       1% (L/250)
+    13 U 125 x 75 x 3           NBR 14762    49%  OK        N+M (9.9)                        ELU01 NX-       0% (L/250)
+    14 U 125 x 75 x 3           NBR 14762    45%  OK        N+M (9.9)                        ELU01 NX+       0% (L/250)
+    15 U 125 x 75 x 3           NBR 14762    44%  OK        N+M (9.9)                        ELU01 NX-       0% (L/250)
+    16 U 125 x 75 x 3           NBR 14762    54%  OK        N+M (9.9)                        ELU01 NX+       1% (L/250)
+    17 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       1% (L/250)
+    18 U 125 x 75 x 3           NBR 14762    57%  OK        N+M (9.9)                        ELU01 NX+       1% (L/250)
+    19 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       1% (L/250)
+    20 U 125 x 75 x 3           NBR 14762    66%  OK        N+M (9.9)                        ELU01 NX+       1% (L/250)
+    21 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       1% (L/250)
+    22 U 125 x 75 x 3           NBR 14762    69%  OK        N+M (9.9)                        ELU01 NX+       1% (L/250)
+    23 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       1% (L/250)
+    24 U 125 x 75 x 3           NBR 14762    75%  OK        N+M (9.9)                        ELU01 NX+       1% (L/250)
+    25 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       2% (L/250)
+    26 U 125 x 75 x 3           NBR 14762    77%  OK        N+M (9.9)                        ELU01 NX+       2% (L/250)
+    27 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       2% (L/250)
+    28 U 125 x 75 x 3           NBR 14762    82%  OK        N+M (9.9)                        ELU01 NX+       2% (L/250)
+    29 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       2% (L/250)
+    30 U 125 x 75 x 3           NBR 14762    81%  OK        N+M (9.9)                        ELU01 NX+       2% (L/250)
+    31 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       3% (L/250)
+    32 U 125 x 75 x 3           NBR 14762    88%  OK        N+M (9.9)                        ELU01 NX+       3% (L/250)
+    33 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       3% (L/250)
+    34 U 125 x 75 x 3           NBR 14762    88%  OK        N+M (9.9)                        ELU01 NX+       3% (L/250)
+    35 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       2% (L/250)
+    36 U 125 x 75 x 3           NBR 14762    81%  OK        N+M (9.9)                        ELU01 NX-       2% (L/250)
+    37 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       2% (L/250)
+    38 U 125 x 75 x 3           NBR 14762    82%  OK        N+M (9.9)                        ELU01 NX-       2% (L/250)
+    39 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       2% (L/250)
+    40 U 125 x 75 x 3           NBR 14762    77%  OK        N+M (9.9)                        ELU01 NX-       2% (L/250)
+    41 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       1% (L/250)
+    42 U 125 x 75 x 3           NBR 14762    75%  OK        N+M (9.9)                        ELU01 NX-       1% (L/250)
+    43 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       1% (L/250)
+    44 U 125 x 75 x 3           NBR 14762    69%  OK        N+M (9.9)                        ELU01 NX-       1% (L/250)
+    45 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       1% (L/250)
+    46 U 125 x 75 x 3           NBR 14762    66%  OK        N+M (9.9)                        ELU01 NX-       1% (L/250)
+    47 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       1% (L/250)
+    48 U 125 x 75 x 3           NBR 14762    57%  OK        N+M (9.9)                        ELU01 NX-       1% (L/250)
+    49 U 125 x 75 x 3           NBR 14762    44%  OK        N+M (9.9)                        ELU01 NX+       0% (L/250)
+    50 U 125 x 75 x 3           NBR 14762    54%  OK        N+M (9.9)                        ELU01 NX-       1% (L/250)
+    51 U 125 x 75 x 3           NBR 14762    49%  OK        N+M (9.9)                        ELU01 NX+       0% (L/250)
+    52 U 125 x 75 x 3           NBR 14762    45%  OK        N+M (9.9)                        ELU01 NX-       0% (L/250)
+    53 U 125 x 75 x 3           NBR 14762    59%  OK        N+M (9.9)                        ELU01 NX+       0% (L/250)
+    54 U 125 x 75 x 3           NBR 14762    42%  OK        N+M (9.9)                        ELU01 NX-       1% (L/250)
+    55 U 125 x 75 x 3           NBR 14762    65%  OK        N+M (9.9)                        ELU01 NX+       1% (L/250)
+    56 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       1% (L/250)
+    57 U 125 x 75 x 3           NBR 14762    75%  OK        N+M (9.9)                        ELU01 NX+       1% (L/250)
+    58 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       1% (L/250)
+    59 U 125 x 75 x 3           NBR 14762    81%  OK        N+M (9.9)                        ELU01 NX+       1% (L/250)
+    60 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       1% (L/250)
+    61 U 125 x 75 x 3           NBR 14762    90%  OK        N+M (9.9)                        ELU01 NX+       2% (L/250)
+    62 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       2% (L/250)
+    63 U 125 x 75 x 3           NBR 14762    94%  OK        N+M (9.9)                        ELU01 NX+       2% (L/250)
+    64 U 125 x 75 x 3           NBR 14762    41%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+       2% (L/250)
+    65 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    66 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    67 U 50 x 25 x 1.2          NBR 14762    43%  OK        N+M (9.9)                        ELU01 NX+   -
+    68 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    69 U 50 x 25 x 1.2          NBR 14762    43%  OK        N+M (9.9)                        ELU01 NX+   -
+    70 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    71 U 50 x 25 x 1.2          NBR 14762    41%  OK        N+M (9.9)                        ELU01 NX-   -
+    72 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    73 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    74 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    75 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    76 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    77 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    78 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    79 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    80 U 50 x 25 x 1.2          NBR 14762     2%  OK        N+M (9.9)                        ELU01 NX+   -
+    81 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    82 U 50 x 25 x 1.2          NBR 14762     2%  OK        N+M (9.9)                        ELU01 NX-   -
+    83 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    84 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    85 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    86 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    87 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    88 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    89 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    90 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    91 U 50 x 25 x 1.2          NBR 14762    41%  OK        N+M (9.9)                        ELU01 NX+   -
+    92 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    93 U 50 x 25 x 1.2          NBR 14762    43%  OK        N+M (9.9)                        ELU01 NX-   -
+    94 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    95 U 50 x 25 x 1.2          NBR 14762    43%  OK        N+M (9.9)                        ELU01 NX-   -
+    96 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    97 U 50 x 25 x 1.2          NBR 14762    38%  OK        esbeltez KL/r <= 200 (compressao ELU01 NX+   -
+    98 U 50 x 25 x 1.2          NBR 14762    19%  OK        N+M (9.9)                        ELU01 NX+   -
+    99 U 50 x 25 x 1.2          NBR 14762    32%  OK        N+M (9.9)                        ELU01 NX+   -
+   100 U 50 x 25 x 1.2          NBR 14762    24%  OK        N+M (9.9)                        ELU01 NX+   -
+   101 U 50 x 25 x 1.2          NBR 14762    36%  OK        N+M (9.9)                        ELU01 NX+   -
+   102 U 50 x 25 x 1.2          NBR 14762    25%  OK        N+M (9.9)                        ELU01 NX+   -
+   103 U 50 x 25 x 1.2          NBR 14762    37%  OK        N+M (9.9)                        ELU01 NX+   -
+   104 U 50 x 25 x 1.2          NBR 14762    24%  OK        N+M (9.9)                        ELU01 NX-   -
+   105 U 50 x 25 x 1.2          NBR 14762    35%  OK        N+M (9.9)                        ELU01 NX-   -
+   106 U 50 x 25 x 1.2          NBR 14762    21%  OK        N+M (9.9)                        ELU01 NX-   -
+   107 U 50 x 25 x 1.2          NBR 14762    31%  OK        N+M (9.9)                        ELU01 NX-   -
+   108 U 50 x 25 x 1.2          NBR 14762    16%  OK        N+M (9.9)                        ELU01 NX-   -
+   109 U 50 x 25 x 1.2          NBR 14762    25%  OK        N+M (9.9)                        ELU01 NX-   -
+   110 U 50 x 25 x 1.2          NBR 14762    10%  OK        N+M (9.9)                        ELU01 NX-   -
+   111 U 50 x 25 x 1.2          NBR 14762    18%  OK        N+M (9.9)                        ELU01 NX-   -
+   112 U 50 x 25 x 1.2          NBR 14762     3%  OK        N+M (9.9)                        ELU01 NX-   -
+   113 U 50 x 25 x 1.2          NBR 14762     9%  OK        N+M (9.9)                        ELU01 NX-   -
+   114 U 50 x 25 x 1.2          NBR 14762     9%  OK        N+M (9.9)                        ELU01 NX+   -
+   115 U 50 x 25 x 1.2          NBR 14762     3%  OK        N+M (9.9)                        ELU01 NX+   -
+   116 U 50 x 25 x 1.2          NBR 14762    18%  OK        N+M (9.9)                        ELU01 NX+   -
+   117 U 50 x 25 x 1.2          NBR 14762    10%  OK        N+M (9.9)                        ELU01 NX+   -
+   118 U 50 x 25 x 1.2          NBR 14762    25%  OK        N+M (9.9)                        ELU01 NX+   -
+   119 U 50 x 25 x 1.2          NBR 14762    16%  OK        N+M (9.9)                        ELU01 NX+   -
+   120 U 50 x 25 x 1.2          NBR 14762    31%  OK        N+M (9.9)                        ELU01 NX+   -
+   121 U 50 x 25 x 1.2          NBR 14762    21%  OK        N+M (9.9)                        ELU01 NX+   -
+   122 U 50 x 25 x 1.2          NBR 14762    35%  OK        N+M (9.9)                        ELU01 NX+   -
+   123 U 50 x 25 x 1.2          NBR 14762    24%  OK        N+M (9.9)                        ELU01 NX+   -
+   124 U 50 x 25 x 1.2          NBR 14762    37%  OK        N+M (9.9)                        ELU01 NX-   -
+   125 U 50 x 25 x 1.2          NBR 14762    25%  OK        N+M (9.9)                        ELU01 NX-   -
+   126 U 50 x 25 x 1.2          NBR 14762    36%  OK        N+M (9.9)                        ELU01 NX-   -
+   127 U 50 x 25 x 1.2          NBR 14762    24%  OK        N+M (9.9)                        ELU01 NX-   -
+   128 U 50 x 25 x 1.2          NBR 14762    32%  OK        N+M (9.9)                        ELU01 NX-   -
+   129 U 50 x 25 x 1.2          NBR 14762    19%  OK        N+M (9.9)                        ELU01 NX-   -
+   130 RED 22                   NBR 8800     90%  OK        N+M (5.5.1.2)                    ELU01 NX-   -
+   131 RED 22                   NBR 8800     90%  OK        N+M (5.5.1.2)                    ELU01 NX-   -
+   132 RED 22                   NBR 8800      0%  OK        tracao                           ELU01 NX-       0% (L/300)
+  >> 132 barra(s) OK, 0 barra(s) NAO PASSAM.   Peso total: 548.9 kg
+
+DETALHAMENTO DAS RESISTENCIAS DE CALCULO (kN, kN.m)
+  Barra 1 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    N+M (9.9): 94% (ELU01 NX-) | compressao (global): 87% (ELU01 NX-) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 8% (ELU01 NX-) | cortante Vy: 1% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.98 m): NSd=-78.27  VySd=0.37  VzSd=0.00  MySd=0.000  MzSd=-0.155  TSd=-0.000
+    ELS flecha: 0.07 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 2 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 12% (ELU01 NX+) | flexao Mz: 9% (ELU01 NX-) | compressao (global): 3% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-2.85  VySd=-0.14  VzSd=-0.00  MySd=0.000  MzSd=0.000  TSd=-0.000
+    ELS flecha: 0.08 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 3 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    N+M (9.9): 90% (ELU01 NX-) | compressao (global): 82% (ELU01 NX-) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 8% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.00 m): NSd=-74.34  VySd=0.05  VzSd=-0.00  MySd=0.000  MzSd=-0.155  TSd=-0.000
+    ELS flecha: 0.07 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 4 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 19% (ELU01 NX+) | compressao (global): 11% (ELU01 NX+) | flexao Mz: 9% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-9.63  VySd=0.20  VzSd=0.00  MySd=-0.000  MzSd=0.170  TSd=-0.000
+    ELS flecha: 0.07 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 5 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    N+M (9.9): 81% (ELU01 NX-) | compressao (global): 75% (ELU01 NX-) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 6% (ELU01 NX-) | cortante Vy: 1% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.98 m): NSd=-67.42  VySd=0.42  VzSd=0.00  MySd=0.000  MzSd=-0.124  TSd=-0.000
+    ELS flecha: 0.05 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 6 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 22% (ELU01 NX+) | compressao (global): 14% (ELU01 NX+) | flexao Mz: 8% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-12.58  VySd=-0.19  VzSd=-0.00  MySd=0.000  MzSd=-0.025  TSd=-0.000
+    ELS flecha: 0.06 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 7 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    N+M (9.9): 75% (ELU01 NX-) | compressao (global): 69% (ELU01 NX-) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 6% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.00 m): NSd=-62.42  VySd=0.09  VzSd=-0.00  MySd=0.000  MzSd=-0.124  TSd=-0.000
+    ELS flecha: 0.04 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 8 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 30% (ELU01 NX+) | compressao (global): 23% (ELU01 NX+) | flexao Mz: 8% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-20.23  VySd=0.15  VzSd=0.00  MySd=-0.000  MzSd=0.149  TSd=-0.000
+    ELS flecha: 0.04 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 9 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    N+M (9.9): 65% (ELU01 NX-) | compressao (global): 60% (ELU01 NX-) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 5% (ELU01 NX-) | cortante Vy: 1% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.98 m): NSd=-54.57  VySd=0.43  VzSd=0.00  MySd=0.000  MzSd=-0.100  TSd=-0.000
+    ELS flecha: 0.03 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 10 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 33% (ELU01 NX+) | compressao (global): 27% (ELU01 NX+) | flexao Mz: 6% (ELU01 NX-) | cortante Vy: 1% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-23.80  VySd=-0.26  VzSd=-0.00  MySd=0.000  MzSd=-0.057  TSd=-0.000
+    ELS flecha: 0.03 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 11 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    N+M (9.9): 59% (ELU01 NX-) | compressao (global): 54% (ELU01 NX-) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 5% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.00 m): NSd=-49.14  VySd=0.06  VzSd=-0.00  MySd=0.000  MzSd=-0.100  TSd=-0.000
+    ELS flecha: 0.02 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 12 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    N+M (9.9): 42% (ELU01 NX+) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | compressao (global): 36% (ELU01 NX+) | flexao Mz: 6% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.00 m): NSd=-31.63  VySd=0.08  VzSd=0.00  MySd=-0.000  MzSd=0.126  TSd=-0.000
+    ELS flecha: 0.02 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 13 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    N+M (9.9): 49% (ELU01 NX-) | compressao (global): 45% (ELU01 NX-) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 4% (ELU01 NX-) | cortante Vy: 1% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.98 m): NSd=-41.08  VySd=0.38  VzSd=0.00  MySd=0.000  MzSd=-0.077  TSd=-0.000
+    ELS flecha: 0.01 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 14 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    N+M (9.9): 45% (ELU01 NX+) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | compressao (global): 40% (ELU01 NX+) | flexao Mz: 5% (ELU01 NX-) | cortante Vy: 1% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=1.00 m): NSd=-35.21  VySd=-0.40  VzSd=-0.00  MySd=-0.000  MzSd=0.103  TSd=-0.000
+    ELS flecha: 0.01 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 15 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    N+M (9.9): 44% (ELU01 NX-) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | compressao (global): 40% (ELU01 NX-) | flexao Mz: 4% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.98 m): NSd=-35.83  VySd=0.06  VzSd=-0.00  MySd=-0.000  MzSd=0.087  TSd=-0.000
+    ELS flecha: 0.02 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 16 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    N+M (9.9): 54% (ELU01 NX+) | compressao (global): 48% (ELU01 NX+) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 6% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=1.00 m): NSd=-42.65  VySd=-0.04  VzSd=0.00  MySd=0.000  MzSd=-0.116  TSd=-0.000
+    ELS flecha: 0.02 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 17 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 36% (ELU01 NX-) | compressao (global): 31% (ELU01 NX-) | flexao Mz: 4% (ELU01 NX+) | cortante Vy: 1% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-27.55  VySd=0.24  VzSd=0.00  MySd=-0.000  MzSd=0.089  TSd=-0.000
+    ELS flecha: 0.03 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 18 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    N+M (9.9): 57% (ELU01 NX+) | compressao (global): 52% (ELU01 NX+) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 6% (ELU01 NX+) | cortante Vy: 1% (ELU01 NX+) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.00 m): NSd=-45.81  VySd=-0.38  VzSd=-0.00  MySd=0.000  MzSd=-0.116  TSd=-0.000
+    ELS flecha: 0.03 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 19 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 32% (ELU01 NX-) | compressao (global): 26% (ELU01 NX-) | flexao Mz: 6% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-23.07  VySd=-0.10  VzSd=-0.00  MySd=0.000  MzSd=-0.053  TSd=-0.000
+    ELS flecha: 0.04 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 20 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    N+M (9.9): 66% (ELU01 NX+) | compressao (global): 59% (ELU01 NX+) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 7% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=1.00 m): NSd=-52.34  VySd=-0.07  VzSd=0.00  MySd=0.000  MzSd=-0.140  TSd=-0.000
+    ELS flecha: 0.04 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 21 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 24% (ELU01 NX-) | compressao (global): 19% (ELU01 NX-) | flexao Mz: 6% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-16.35  VySd=0.18  VzSd=0.00  MySd=-0.000  MzSd=0.113  TSd=-0.000
+    ELS flecha: 0.05 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 22 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.228 (local)
+    N+M (9.9): 69% (ELU01 NX+) | compressao (global): 61% (ELU01 NX+) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 7% (ELU01 NX+) | cortante Vy: 1% (ELU01 NX+) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.00 m): NSd=-54.63  VySd=-0.38  VzSd=-0.00  MySd=0.000  MzSd=-0.140  TSd=-0.000
+    ELS flecha: 0.05 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 23 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 22% (ELU01 NX-) | compressao (global): 15% (ELU01 NX-) | flexao Mz: 7% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-13.07  VySd=-0.16  VzSd=-0.00  MySd=0.000  MzSd=-0.034  TSd=-0.000
+    ELS flecha: 0.05 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 24 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.228 (local)
+    N+M (9.9): 75% (ELU01 NX+) | compressao (global): 67% (ELU01 NX+) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 8% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=1.00 m): NSd=-59.89  VySd=-0.04  VzSd=0.00  MySd=0.000  MzSd=-0.158  TSd=-0.000
+    ELS flecha: 0.06 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 25 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 16% (ELU01 NX-) | compressao (global): 9% (ELU01 NX-) | flexao Mz: 7% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-7.67  VySd=0.14  VzSd=0.00  MySd=-0.000  MzSd=0.133  TSd=-0.000
+    ELS flecha: 0.06 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 26 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    N+M (9.9): 77% (ELU01 NX+) | compressao (global): 69% (ELU01 NX+) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 8% (ELU01 NX+) | cortante Vy: 1% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.00 m): NSd=-61.01  VySd=-0.34  VzSd=-0.00  MySd=0.000  MzSd=-0.158  TSd=-0.000
+    ELS flecha: 0.06 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 27 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 14% (ELU01 NX-) | flexao Mz: 7% (ELU01 NX+) | compressao (global): 7% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-5.90  VySd=-0.20  VzSd=-0.00  MySd=0.000  MzSd=-0.020  TSd=-0.000
+    ELS flecha: 0.07 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 28 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    N+M (9.9): 82% (ELU01 NX+) | compressao (global): 73% (ELU01 NX+) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 9% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=1.00 m): NSd=-64.71  VySd=0.03  VzSd=0.00  MySd=0.000  MzSd=-0.174  TSd=-0.000
+    ELS flecha: 0.07 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 29 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 10% (ELU01 NX-) | flexao Mz: 7% (ELU01 NX+) | compressao (global): 3% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-2.10  VySd=0.15  VzSd=0.00  MySd=-0.000  MzSd=0.148  TSd=-0.000
+    ELS flecha: 0.06 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 30 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    N+M (9.9): 81% (ELU01 NX+) | compressao (global): 73% (ELU01 NX+) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 9% (ELU01 NX+) | cortante Vy: 1% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.00 m): NSd=-64.54  VySd=-0.29  VzSd=-0.00  MySd=0.000  MzSd=-0.174  TSd=-0.000
+    ELS flecha: 0.07 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 31 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 15% (ELU01 NX-) | flexao Mz: 13% (ELU01 NX-) | compressao (global): 2% (ELU01 NX-) | cortante Vy: 1% (ELU01 NX-) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-1.96  VySd=-0.33  VzSd=-0.00  MySd=0.000  MzSd=-0.030  TSd=-0.000
+    ELS flecha: 0.12 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 32 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    N+M (9.9): 88% (ELU01 NX+) | compressao (global): 74% (ELU01 NX+) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 14% (ELU01 NX-) | cortante Vy: 1% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=1.00 m): NSd=-66.15  VySd=0.25  VzSd=0.00  MySd=0.000  MzSd=-0.274  TSd=-0.000
+    ELS flecha: 0.12 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 33 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 15% (ELU01 NX+) | flexao Mz: 13% (ELU01 NX+) | compressao (global): 2% (ELU01 NX+) | cortante Vy: 1% (ELU01 NX+) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.98 m): NSd=-2.06  VySd=0.33  VzSd=0.00  MySd=0.000  MzSd=-0.030  TSd=-0.000
+    ELS flecha: 0.12 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 34 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    N+M (9.9): 88% (ELU01 NX+) | compressao (global): 74% (ELU01 NX+) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 14% (ELU01 NX-) | cortante Vy: 1% (ELU01 NX-) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.00 m): NSd=-66.17  VySd=-0.24  VzSd=-0.00  MySd=0.000  MzSd=-0.274  TSd=-0.000
+    ELS flecha: 0.12 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 35 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 10% (ELU01 NX+) | flexao Mz: 7% (ELU01 NX-) | compressao (global): 3% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.98 m): NSd=-2.29  VySd=-0.15  VzSd=-0.00  MySd=-0.000  MzSd=0.148  TSd=-0.000
+    ELS flecha: 0.06 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 36 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    N+M (9.9): 81% (ELU01 NX-) | compressao (global): 73% (ELU01 NX-) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 9% (ELU01 NX-) | cortante Vy: 1% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=1.00 m): NSd=-64.50  VySd=0.29  VzSd=0.00  MySd=0.000  MzSd=-0.174  TSd=-0.000
+    ELS flecha: 0.07 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 37 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 14% (ELU01 NX+) | flexao Mz: 7% (ELU01 NX-) | compressao (global): 7% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.98 m): NSd=-6.18  VySd=0.19  VzSd=0.00  MySd=0.000  MzSd=-0.021  TSd=-0.000
+    ELS flecha: 0.07 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 38 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    N+M (9.9): 82% (ELU01 NX-) | compressao (global): 73% (ELU01 NX-) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 9% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.00 m): NSd=-64.66  VySd=-0.03  VzSd=-0.00  MySd=0.000  MzSd=-0.174  TSd=-0.000
+    ELS flecha: 0.07 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 39 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 16% (ELU01 NX+) | compressao (global): 9% (ELU01 NX+) | flexao Mz: 7% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.98 m): NSd=-8.03  VySd=-0.14  VzSd=-0.00  MySd=-0.000  MzSd=0.132  TSd=-0.000
+    ELS flecha: 0.06 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 40 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    N+M (9.9): 77% (ELU01 NX-) | compressao (global): 69% (ELU01 NX-) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 8% (ELU01 NX-) | cortante Vy: 1% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=1.00 m): NSd=-60.96  VySd=0.34  VzSd=0.00  MySd=0.000  MzSd=-0.158  TSd=-0.000
+    ELS flecha: 0.06 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 41 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 22% (ELU01 NX+) | compressao (global): 15% (ELU01 NX+) | flexao Mz: 7% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.98 m): NSd=-13.51  VySd=0.16  VzSd=0.00  MySd=0.000  MzSd=-0.035  TSd=-0.000
+    ELS flecha: 0.05 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 42 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.228 (local)
+    N+M (9.9): 75% (ELU01 NX-) | compressao (global): 67% (ELU01 NX-) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 8% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.00 m): NSd=-59.84  VySd=0.04  VzSd=-0.00  MySd=0.000  MzSd=-0.158  TSd=-0.000
+    ELS flecha: 0.06 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 43 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 24% (ELU01 NX+) | compressao (global): 19% (ELU01 NX+) | flexao Mz: 6% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.98 m): NSd=-16.86  VySd=-0.18  VzSd=-0.00  MySd=-0.000  MzSd=0.112  TSd=-0.000
+    ELS flecha: 0.05 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 44 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.228 (local)
+    N+M (9.9): 69% (ELU01 NX-) | compressao (global): 61% (ELU01 NX-) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 7% (ELU01 NX-) | cortante Vy: 1% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=1.00 m): NSd=-54.58  VySd=0.38  VzSd=0.00  MySd=0.000  MzSd=-0.140  TSd=-0.000
+    ELS flecha: 0.05 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 45 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 32% (ELU01 NX+) | compressao (global): 26% (ELU01 NX+) | flexao Mz: 6% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.98 m): NSd=-23.62  VySd=0.09  VzSd=0.00  MySd=0.000  MzSd=-0.054  TSd=-0.000
+    ELS flecha: 0.04 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 46 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    N+M (9.9): 66% (ELU01 NX-) | compressao (global): 59% (ELU01 NX-) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 7% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.00 m): NSd=-52.30  VySd=0.07  VzSd=-0.00  MySd=0.000  MzSd=-0.140  TSd=-0.000
+    ELS flecha: 0.04 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 47 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 36% (ELU01 NX+) | compressao (global): 31% (ELU01 NX+) | flexao Mz: 4% (ELU01 NX-) | cortante Vy: 1% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.98 m): NSd=-28.14  VySd=-0.24  VzSd=-0.00  MySd=-0.000  MzSd=0.087  TSd=-0.000
+    ELS flecha: 0.03 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 48 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    N+M (9.9): 57% (ELU01 NX-) | compressao (global): 52% (ELU01 NX-) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 6% (ELU01 NX-) | cortante Vy: 1% (ELU01 NX-) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=1.00 m): NSd=-45.77  VySd=0.38  VzSd=0.00  MySd=0.000  MzSd=-0.116  TSd=-0.000
+    ELS flecha: 0.03 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 49 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    N+M (9.9): 44% (ELU01 NX+) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | compressao (global): 40% (ELU01 NX+) | flexao Mz: 4% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.00 m): NSd=-35.78  VySd=-0.06  VzSd=0.00  MySd=-0.000  MzSd=0.087  TSd=-0.000
+    ELS flecha: 0.02 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 50 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    N+M (9.9): 54% (ELU01 NX-) | compressao (global): 48% (ELU01 NX-) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 6% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.00 m): NSd=-42.61  VySd=0.04  VzSd=-0.00  MySd=0.000  MzSd=-0.116  TSd=-0.000
+    ELS flecha: 0.02 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 51 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    N+M (9.9): 49% (ELU01 NX+) | compressao (global): 45% (ELU01 NX+) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 4% (ELU01 NX+) | cortante Vy: 1% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.00 m): NSd=-41.04  VySd=-0.38  VzSd=-0.00  MySd=0.000  MzSd=-0.077  TSd=-0.000
+    ELS flecha: 0.01 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 52 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    N+M (9.9): 45% (ELU01 NX-) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | compressao (global): 40% (ELU01 NX-) | flexao Mz: 5% (ELU01 NX+) | cortante Vy: 1% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.00 m): NSd=-35.17  VySd=0.40  VzSd=0.00  MySd=-0.000  MzSd=0.104  TSd=-0.000
+    ELS flecha: 0.01 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 53 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    N+M (9.9): 59% (ELU01 NX+) | compressao (global): 54% (ELU01 NX+) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 5% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.98 m): NSd=-49.10  VySd=-0.06  VzSd=0.00  MySd=0.000  MzSd=-0.100  TSd=-0.000
+    ELS flecha: 0.02 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 54 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    N+M (9.9): 42% (ELU01 NX-) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | compressao (global): 36% (ELU01 NX-) | flexao Mz: 6% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=1.00 m): NSd=-31.60  VySd=-0.08  VzSd=-0.00  MySd=-0.000  MzSd=0.126  TSd=-0.000
+    ELS flecha: 0.02 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 55 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    N+M (9.9): 65% (ELU01 NX+) | compressao (global): 60% (ELU01 NX+) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 5% (ELU01 NX+) | cortante Vy: 1% (ELU01 NX+) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.00 m): NSd=-54.54  VySd=-0.43  VzSd=-0.00  MySd=0.000  MzSd=-0.100  TSd=-0.000
+    ELS flecha: 0.03 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 56 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 33% (ELU01 NX-) | compressao (global): 27% (ELU01 NX-) | flexao Mz: 6% (ELU01 NX+) | cortante Vy: 1% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=1.00 m): NSd=-23.36  VySd=0.25  VzSd=0.00  MySd=0.000  MzSd=-0.055  TSd=-0.000
+    ELS flecha: 0.03 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 57 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    N+M (9.9): 75% (ELU01 NX+) | compressao (global): 69% (ELU01 NX+) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 6% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.98 m): NSd=-62.39  VySd=-0.09  VzSd=0.00  MySd=0.000  MzSd=-0.124  TSd=-0.000
+    ELS flecha: 0.04 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 58 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 30% (ELU01 NX-) | compressao (global): 23% (ELU01 NX-) | flexao Mz: 8% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=1.00 m): NSd=-19.85  VySd=-0.15  VzSd=-0.00  MySd=-0.000  MzSd=0.150  TSd=-0.000
+    ELS flecha: 0.04 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 59 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    N+M (9.9): 81% (ELU01 NX+) | compressao (global): 75% (ELU01 NX+) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 6% (ELU01 NX+) | cortante Vy: 1% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.00 m): NSd=-67.40  VySd=-0.42  VzSd=-0.00  MySd=0.000  MzSd=-0.124  TSd=-0.000
+    ELS flecha: 0.05 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 60 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 22% (ELU01 NX-) | compressao (global): 14% (ELU01 NX-) | flexao Mz: 8% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=1.00 m): NSd=-12.25  VySd=0.18  VzSd=0.00  MySd=0.000  MzSd=-0.024  TSd=-0.000
+    ELS flecha: 0.06 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 61 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    N+M (9.9): 90% (ELU01 NX+) | compressao (global): 82% (ELU01 NX+) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 8% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.98 m): NSd=-74.33  VySd=-0.05  VzSd=0.00  MySd=0.000  MzSd=-0.155  TSd=-0.000
+    ELS flecha: 0.07 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 62 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 19% (ELU01 NX-) | compressao (global): 11% (ELU01 NX-) | flexao Mz: 9% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=1.00 m): NSd=-9.40  VySd=-0.20  VzSd=-0.00  MySd=-0.000  MzSd=0.170  TSd=-0.000
+    ELS flecha: 0.07 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 63 - U 125 x 75 x 3 (NBR 14762)  L=0.981 m  Ly=0.981  Lz=1.963  Lt=1.963  Lb=1.963
+    NcRd=90.50 (global; chi=0.546, lambda0=1.202, Ne=137.6)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.258 (local)
+    N+M (9.9): 94% (ELU01 NX+) | compressao (global): 87% (ELU01 NX+) | esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | flexao Mz: 8% (ELU01 NX+) | cortante Vy: 1% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.00 m): NSd=-78.26  VySd=-0.37  VzSd=-0.00  MySd=0.000  MzSd=-0.155  TSd=-0.000
+    ELS flecha: 0.07 mm  limite L/250 = 3.93 mm  (ELS_rara01)
+  Barra 64 - U 125 x 75 x 3 (NBR 14762)  L=1.001 m  Ly=1.001  Lz=2.002  Lt=2.002  Lb=2.002
+    NcRd=88.84 (global; chi=0.536, lambda0=1.220, Ne=133.5)  Nl=191.1  Ndist=inf
+    NtRd=180.76   VzRd=46.23   VyRd=56.45   MzRd=1.974 (local)
+    MyRd: Cb=1.00 -> 6.227 (local)
+    esbeltez KL/r <= 200 (compressao): 41% (ELU01 NX+) | N+M (9.9): 12% (ELU01 NX-) | flexao Mz: 9% (ELU01 NX+) | compressao (global): 3% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=1.00 m): NSd=-2.72  VySd=0.14  VzSd=0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+    ELS flecha: 0.08 mm  limite L/250 = 4.00 mm  (ELS_rara01)
+  Barra 65 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | N+M (9.9): 28% (ELU01 NX+) | compressao (global): 28% (ELU01 NX+) | flexao Mz: 0% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-4.29  VySd=-0.01  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 66 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | N+M (9.9): 29% (ELU01 NX+) | compressao (global): 29% (ELU01 NX+) | flexao Mz: 0% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-4.52  VySd=-0.01  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 67 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    N+M (9.9): 43% (ELU01 NX+) | compressao (global): 42% (ELU01 NX+) | esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | flexao Mz: 0% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.30 m): NSd=-6.60  VySd=-0.02  VzSd=-0.00  MySd=-0.000  MzSd=0.000  TSd=-0.000
+  Barra 68 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | N+M (9.9): 31% (ELU01 NX+) | compressao (global): 31% (ELU01 NX+) | flexao Mz: 0% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-4.75  VySd=-0.02  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 69 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    N+M (9.9): 43% (ELU01 NX+) | compressao (global): 43% (ELU01 NX+) | esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | flexao Mz: 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.30 m): NSd=-6.68  VySd=-0.02  VzSd=-0.00  MySd=-0.000  MzSd=0.000  TSd=-0.000
+  Barra 70 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | N+M (9.9): 29% (ELU01 NX-) | compressao (global): 29% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX+) | flexao Mz: 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-4.50  VySd=-0.02  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 71 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    N+M (9.9): 41% (ELU01 NX-) | compressao (global): 41% (ELU01 NX-) | esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | flexao Mz: 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.30 m): NSd=-6.35  VySd=-0.02  VzSd=-0.00  MySd=-0.000  MzSd=0.000  TSd=-0.000
+  Barra 72 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | N+M (9.9): 25% (ELU01 NX-) | compressao (global): 25% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX-) | flexao Mz: 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-3.90  VySd=-0.02  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 73 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | N+M (9.9): 37% (ELU01 NX-) | compressao (global): 37% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX-) | flexao Mz: 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-5.68  VySd=-0.02  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 74 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | N+M (9.9): 20% (ELU01 NX-) | compressao (global): 20% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX-) | flexao Mz: 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-3.03  VySd=-0.01  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 75 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | N+M (9.9): 31% (ELU01 NX-) | compressao (global): 31% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX-) | flexao Mz: 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-4.77  VySd=-0.02  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 76 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | N+M (9.9): 13% (ELU01 NX-) | compressao (global): 13% (ELU01 NX-) | flexao Mz: 0% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-1.98  VySd=-0.01  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 77 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | N+M (9.9): 24% (ELU01 NX-) | compressao (global): 24% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX-) | flexao Mz: 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-3.72  VySd=-0.01  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 78 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | N+M (9.9): 6% (ELU01 NX-) | compressao (global): 6% (ELU01 NX-) | flexao Mz: 0% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-0.84  VySd=-0.00  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 79 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | N+M (9.9): 17% (ELU01 NX-) | compressao (global): 17% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX-) | flexao Mz: 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-2.61  VySd=-0.00  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 80 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 25% (ELU01 NX+) | N+M (9.9): 2% (ELU01 NX+) | tracao: 2% (ELU01 NX+) | flexao Mz: 0% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.42 m): NSd=0.41  VySd=0.00  VzSd=0.00  MySd=-0.000  MzSd=0.000  TSd=0.000
+  Barra 81 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | compressao (global): 15% (ELU01 NX-) | N+M (9.9): 15% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX-) | flexao Mz: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-2.32  VySd=-0.00  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 82 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 25% (ELU01 NX+) | N+M (9.9): 2% (ELU01 NX-) | tracao: 2% (ELU01 NX-) | flexao Mz: 0% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.42 m): NSd=0.41  VySd=0.00  VzSd=0.00  MySd=-0.000  MzSd=0.000  TSd=-0.000
+  Barra 83 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | N+M (9.9): 17% (ELU01 NX+) | compressao (global): 17% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | flexao Mz: 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-2.67  VySd=-0.00  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 84 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | N+M (9.9): 6% (ELU01 NX+) | compressao (global): 6% (ELU01 NX+) | flexao Mz: 0% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-0.90  VySd=-0.00  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 85 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | N+M (9.9): 24% (ELU01 NX+) | compressao (global): 24% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | flexao Mz: 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-3.77  VySd=-0.01  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 86 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | N+M (9.9): 13% (ELU01 NX+) | compressao (global): 13% (ELU01 NX+) | flexao Mz: 0% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-2.03  VySd=-0.01  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 87 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | N+M (9.9): 31% (ELU01 NX+) | compressao (global): 31% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | flexao Mz: 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-4.82  VySd=-0.02  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 88 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | N+M (9.9): 20% (ELU01 NX+) | compressao (global): 20% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | flexao Mz: 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-3.07  VySd=-0.01  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 89 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | N+M (9.9): 37% (ELU01 NX+) | compressao (global): 37% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | flexao Mz: 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-5.71  VySd=-0.02  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 90 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | N+M (9.9): 25% (ELU01 NX+) | compressao (global): 25% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | flexao Mz: 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-3.93  VySd=-0.02  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 91 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    N+M (9.9): 41% (ELU01 NX+) | compressao (global): 41% (ELU01 NX+) | esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX-) | flexao Mz: 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.30 m): NSd=-6.35  VySd=-0.02  VzSd=-0.00  MySd=-0.000  MzSd=0.000  TSd=-0.000
+  Barra 92 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | N+M (9.9): 29% (ELU01 NX+) | compressao (global): 29% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX-) | flexao Mz: 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-4.51  VySd=-0.02  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 93 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    N+M (9.9): 43% (ELU01 NX-) | compressao (global): 43% (ELU01 NX-) | esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX-) | flexao Mz: 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.30 m): NSd=-6.67  VySd=-0.02  VzSd=-0.00  MySd=-0.000  MzSd=0.000  TSd=-0.000
+  Barra 94 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | N+M (9.9): 31% (ELU01 NX-) | compressao (global): 30% (ELU01 NX-) | flexao Mz: 0% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-4.72  VySd=-0.02  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 95 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    N+M (9.9): 43% (ELU01 NX-) | compressao (global): 42% (ELU01 NX-) | esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | flexao Mz: 0% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.30 m): NSd=-6.60  VySd=-0.02  VzSd=-0.00  MySd=-0.000  MzSd=0.000  TSd=-0.000
+  Barra 96 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | N+M (9.9): 29% (ELU01 NX-) | compressao (global): 29% (ELU01 NX-) | flexao Mz: 0% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-4.47  VySd=-0.01  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 97 - U 50 x 25 x 1.2 (NBR 14762)  L=0.600 m  Ly=0.600  Lz=0.600  Lt=0.600  Lb=0.600
+    NcRd=15.56 (global; chi=0.648, lambda0=1.018, Ne=27.8)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.393 (FLT)
+    esbeltez KL/r <= 200 (compressao): 38% (ELU01 NX+) | N+M (9.9): 28% (ELU01 NX-) | compressao (global): 28% (ELU01 NX-) | flexao Mz: 0% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (esbeltez KL/r <= 200 (compressao), ELU01 NX+, x=0.00 m): NSd=-4.21  VySd=-0.01  VzSd=-0.00  MySd=0.000  MzSd=-0.000  TSd=-0.000
+  Barra 98 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 19% (ELU01 NX+) | tracao: 18% (ELU01 NX+) | flexao Mz: 1% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.58 m): NSd=4.69  VySd=-0.01  VzSd=-0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 99 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 32% (ELU01 NX+) | tracao: 31% (ELU01 NX+) | flexao Mz: 1% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.58 m): NSd=8.06  VySd=-0.02  VzSd=-0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 100 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 24% (ELU01 NX+) | tracao: 22% (ELU01 NX+) | flexao Mz: 1% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.58 m): NSd=5.88  VySd=-0.02  VzSd=-0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 101 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 36% (ELU01 NX+) | tracao: 35% (ELU01 NX+) | flexao Mz: 1% (ELU01 NX-) | cortante Vy: 1% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.58 m): NSd=9.08  VySd=-0.04  VzSd=-0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 102 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 25% (ELU01 NX+) | tracao: 24% (ELU01 NX+) | flexao Mz: 1% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.58 m): NSd=6.33  VySd=-0.03  VzSd=-0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 103 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 37% (ELU01 NX+) | tracao: 35% (ELU01 NX+) | flexao Mz: 1% (ELU01 NX-) | cortante Vy: 1% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.58 m): NSd=9.29  VySd=-0.05  VzSd=-0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 104 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 24% (ELU01 NX-) | tracao: 23% (ELU01 NX-) | flexao Mz: 1% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.58 m): NSd=6.06  VySd=-0.03  VzSd=-0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 105 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 35% (ELU01 NX-) | tracao: 34% (ELU01 NX-) | flexao Mz: 1% (ELU01 NX+) | cortante Vy: 1% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.58 m): NSd=8.84  VySd=-0.04  VzSd=-0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 106 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 21% (ELU01 NX-) | tracao: 20% (ELU01 NX-) | flexao Mz: 1% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.58 m): NSd=5.21  VySd=-0.02  VzSd=-0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 107 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 31% (ELU01 NX-) | tracao: 30% (ELU01 NX-) | flexao Mz: 1% (ELU01 NX+) | cortante Vy: 1% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.58 m): NSd=7.81  VySd=-0.03  VzSd=-0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 108 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 16% (ELU01 NX-) | tracao: 15% (ELU01 NX-) | flexao Mz: 1% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.58 m): NSd=3.86  VySd=-0.01  VzSd=-0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 109 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 25% (ELU01 NX-) | tracao: 24% (ELU01 NX-) | flexao Mz: 1% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.58 m): NSd=6.32  VySd=-0.02  VzSd=-0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 110 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 10% (ELU01 NX-) | tracao: 8% (ELU01 NX-) | flexao Mz: 2% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.58 m): NSd=2.14  VySd=-0.01  VzSd=-0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 111 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 18% (ELU01 NX-) | tracao: 17% (ELU01 NX-) | flexao Mz: 1% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.58 m): NSd=4.49  VySd=-0.01  VzSd=-0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 112 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 3% (ELU01 NX-) | flexao Mz: 2% (ELU01 NX+) | tracao: 1% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.58 m): NSd=0.27  VySd=-0.00  VzSd=-0.00  MySd=-0.000  MzSd=0.002  TSd=-0.000
+  Barra 113 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 9% (ELU01 NX-) | tracao: 8% (ELU01 NX-) | flexao Mz: 2% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.58 m): NSd=2.02  VySd=-0.00  VzSd=-0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 114 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 9% (ELU01 NX+) | tracao: 8% (ELU01 NX+) | flexao Mz: 2% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.58 m): NSd=2.01  VySd=0.00  VzSd=0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 115 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 3% (ELU01 NX+) | flexao Mz: 2% (ELU01 NX-) | tracao: 1% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.58 m): NSd=0.27  VySd=0.00  VzSd=0.00  MySd=-0.000  MzSd=0.002  TSd=-0.000
+  Barra 116 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 18% (ELU01 NX+) | tracao: 17% (ELU01 NX+) | flexao Mz: 1% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.58 m): NSd=4.49  VySd=0.01  VzSd=0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 117 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 10% (ELU01 NX+) | tracao: 8% (ELU01 NX+) | flexao Mz: 2% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.58 m): NSd=2.14  VySd=0.01  VzSd=0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 118 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 25% (ELU01 NX+) | tracao: 24% (ELU01 NX+) | flexao Mz: 1% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.58 m): NSd=6.33  VySd=0.02  VzSd=0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 119 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 16% (ELU01 NX+) | tracao: 15% (ELU01 NX+) | flexao Mz: 1% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.58 m): NSd=3.86  VySd=0.01  VzSd=0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 120 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 31% (ELU01 NX+) | tracao: 30% (ELU01 NX+) | flexao Mz: 1% (ELU01 NX-) | cortante Vy: 1% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.58 m): NSd=7.81  VySd=0.04  VzSd=0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 121 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 21% (ELU01 NX+) | tracao: 20% (ELU01 NX+) | flexao Mz: 1% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.58 m): NSd=5.22  VySd=0.02  VzSd=0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 122 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 35% (ELU01 NX+) | tracao: 34% (ELU01 NX+) | flexao Mz: 1% (ELU01 NX-) | cortante Vy: 1% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.58 m): NSd=8.84  VySd=0.04  VzSd=0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 123 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 24% (ELU01 NX+) | tracao: 23% (ELU01 NX+) | flexao Mz: 1% (ELU01 NX-) | cortante Vy: 0% (ELU01 NX+) | flexao My: 0% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX+, x=0.58 m): NSd=6.07  VySd=0.03  VzSd=0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 124 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 37% (ELU01 NX-) | tracao: 35% (ELU01 NX-) | flexao Mz: 1% (ELU01 NX+) | cortante Vy: 1% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.58 m): NSd=9.29  VySd=0.05  VzSd=0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 125 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 25% (ELU01 NX-) | tracao: 24% (ELU01 NX-) | flexao Mz: 1% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.58 m): NSd=6.32  VySd=0.03  VzSd=0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 126 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 36% (ELU01 NX-) | tracao: 35% (ELU01 NX-) | flexao Mz: 1% (ELU01 NX+) | cortante Vy: 1% (ELU01 NX-) | M+V alma (9.8.4): 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.58 m): NSd=9.08  VySd=0.04  VzSd=0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 127 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 24% (ELU01 NX-) | tracao: 22% (ELU01 NX-) | flexao Mz: 1% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.58 m): NSd=5.88  VySd=0.02  VzSd=0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 128 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 32% (ELU01 NX-) | tracao: 31% (ELU01 NX-) | flexao Mz: 1% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.58 m): NSd=8.06  VySd=0.02  VzSd=0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 129 - U 50 x 25 x 1.2 (NBR 14762)  L=1.158 m  Ly=1.158  Lz=1.158  Lt=1.158  Lb=1.158
+    NcRd=7.72 (global; chi=0.322, lambda0=1.651, Ne=10.6)  Nl=36.7  Ndist=inf
+    NtRd=26.19   VzRd=7.40   VyRd=7.40   MzRd=0.090 (escoamento)
+    MyRd: Cb=1.00 -> 0.266 (FLT)
+    esbeltez L/r <= 300 (tracao, recomendacao): 49% (ELU01 NX+) | N+M (9.9): 19% (ELU01 NX-) | tracao: 18% (ELU01 NX-) | flexao Mz: 1% (ELU01 NX+) | cortante Vy: 0% (ELU01 NX-) | flexao My: 0% (ELU01 NX+) | M+V alma (9.8.4): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (N+M (9.9), ELU01 NX-, x=0.58 m): NSd=4.68  VySd=0.01  VzSd=0.00  MySd=-0.000  MzSd=0.001  TSd=-0.000
+  Barra 130 - RED 22 (NBR 8800)  L=15.000 m  Ly=15.000  Lz=30.000  Lt=30.000  Lb=30.000
+    NcRd=0.02 (chi=0.00 Q=1.00; chi=0.000, lambda0=61.385, Ne=0.0)
+    NtRd=86.39   VzRd=38.88   VyRd=38.88   MzRd=0.356 (plast)
+    MyRd: Cb=1.00 -> 0.356 (plast)
+    esbeltez L/r <= 300 (tracao, recomendacao): 1818% (ELU01 NX+) | N+M (5.5.1.2): 90% (ELU01 NX-) | tracao: 77% (ELU01 NX+) | flexao My (plast): 15% (ELU01 NX-) | cortante Vz: 1% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (5.5.1.2), ELU01 NX-, x=15.00 m): NSd=66.34  VySd=-0.00  VzSd=0.03  MySd=0.053  MzSd=0.000  TSd=-0.000
+  Barra 131 - RED 22 (NBR 8800)  L=15.000 m  Ly=15.000  Lz=30.000  Lt=30.000  Lb=30.000
+    NcRd=0.02 (chi=0.00 Q=1.00; chi=0.000, lambda0=61.385, Ne=0.0)
+    NtRd=86.39   VzRd=38.88   VyRd=38.88   MzRd=0.356 (plast)
+    MyRd: Cb=1.00 -> 0.356 (plast)
+    esbeltez L/r <= 300 (tracao, recomendacao): 1818% (ELU01 NX+) | N+M (5.5.1.2): 90% (ELU01 NX-) | tracao: 77% (ELU01 NX+) | flexao My (plast): 15% (ELU01 NX-) | cortante Vz: 1% (ELU01 NX+)
+    Solicitantes no ponto critico (N+M (5.5.1.2), ELU01 NX-, x=0.00 m): NSd=66.34  VySd=-0.00  VzSd=-0.03  MySd=0.053  MzSd=0.000  TSd=-0.000
+  Barra 132 - RED 22 (NBR 8800)  L=4.000 m  Ly=4.000  Lz=4.000  Lt=4.000  Lb=4.000
+    NcRd=1.13 (chi=0.01 Q=1.00; chi=0.013, lambda0=8.185, Ne=1.4)
+    NtRd=86.39   VzRd=38.88   VyRd=38.88   MzRd=0.356 (plast)
+    MyRd: Cb=2.27 -> 0.356 (plast)   Cb=2.27 -> 0.356 (plast)   (faixa de Cb das combinacoes)
+    esbeltez L/r <= 300 (tracao, recomendacao): 242% (ELU01 NX+) | tracao: 0% (ELU01 NX-) | N+M (5.5.1.2): 0% (ELU01 NX-) | flexao My (plast): 0% (ELU01 NX-) | cortante Vz: 0% (ELU01 NX-)
+    Solicitantes no ponto critico (tracao, ELU01 NX-, x=0.00 m): NSd=0.21  VySd=-0.00  VzSd=0.00  MySd=-0.000  MzSd=0.000  TSd=-0.000
+    ELS deslocamento horizontal: 0.00 mm  limite L/300 = 13.33 mm  (ELS_rara01)

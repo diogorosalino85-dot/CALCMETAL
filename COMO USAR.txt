@@ -1,0 +1,207 @@
+CALCMETAL - COMO USAR
+=====================
+
+INTERFACE GRAFICA (recomendado)
+  Dois cliques em  abrir_interface.bat  -> abre o CalcMetal numa janela propria.
+  Fechar a janela encerra o programa. O relatorio para imprimir abre no navegador padrao.
+  Para usar no navegador (modo antigo): abrir_no_navegador.bat  (http://127.0.0.1:8765).
+  Mantenha a janela preta aberta enquanto usa; feche-a para encerrar.
+
+  Barra superior
+    Novo ▾        Portico de galpao / Trelica plana (geradores) / modelo vazio
+    Abrir         modelos .json da pasta exemplos\
+    Importar .lsf projetos do mCalcLSF (lista os recentes)
+    Salvar        Ctrl+S  (grava em exemplos\)
+    Otimizar perfis  dimensionamento automatico: cada grupo de barras com o mesmo perfil passa para o
+                  perfil mais leve do mesmo tipo (Ue, U, CA, L, W...) que atende ELU e ELS; a analise e
+                  refeita ate os perfis nao mudarem. Se o resultado nao for mais leve que o original
+                  (que ja passava), mantem o original. Ctrl+Z desfaz. Confira travamentos e ligacoes.
+    Calcular      F5
+
+  Desenho 3D (navegacao estilo AutoCAD)
+    botao direito arrastar = girar | botao do meio arrastar = mover | roda = zoom | duplo clique no meio = enquadrar
+    clique = seleciona | arrastar esquerdo = janela (-> dentro / <- cruzando) | Shift+clique = remove | Ctrl+clique = alterna
+    botao direito (clique simples) = Enter
+    painel "Selecao": 1 item -> edita/mostra resultados; varios -> aplica perfil, travamentos, rotulas, apoio a todos
+
+  Apoios, rotulas e giro do perfil (atalhos)
+    Paleta na barra da vista: Engaste | Articulado | Rolete | Livre | Rotula no no | Girar -90 | Girar +90
+      com nos/barras selecionados -> aplica na selecao
+      sem selecao -> vira ferramenta: cada clique num no/barra aplica (Esc ou botao direito sai)
+    Botao direito sobre um no ou barra (sem comando ativo) -> menu rapido (apoios, rotula, giro)
+    Teclas [ e ]  -> giram -90 / +90 graus as barras selecionadas
+    Cartao "Vinculacao" no painel Selecao: botoes de giro, campo beta, apoios e rotula
+    Rotula no no: rotula todas as barras do no menos uma (a mais vertical), que fica continua
+    No desenho (modo Modelo): circulo vazado = rotula; secao do perfil desenhada no meio da barra
+
+  MODELAGEM CAD - linha de comando abaixo do desenho (basta comecar a digitar)
+    B / L      BARRA   barras em sequencia (F = fecha, D = desfaz ultimo trecho, Enter termina)
+    N          NO      cria no (sobre uma barra, divide a barra)
+    E / Del    APAGAR        M   MOVER        CO  COPIAR       MI  ESPELHAR
+    AR         MATRIZ  copias repetidas (ex.: porticos a cada 5 m:  AR  4  @0,5,0)
+    DIV        DIVIDIR barras em partes      P   PERFIL (da selecao e das proximas barras)
+    AP         APOIO   (Engaste/Articulado/Rolete/Livre)        RT  ROTULA (Inicio/Fim/Ambas/Nenhuma)
+    GI         GIRAR perfil (soma o angulo; =45 define beta)    RN  ROTULA NO NO (liga/desliga)
+    CA         CARGA distribuida nas barras selecionadas         PL  PLANO de trabalho (XZ/XY/YZ + nivel)
+    EX / ES    ESTICAR barras ate as barras limite   TR  APARAR barras nas barras limite
+               (selecione os limites e Enter -- ou Enter direto = todas as barras sao limite --,
+                depois clique cada barra: ESTICAR perto da ponta, APARAR no trecho a remover)
+    CT         COTA alinhada: 1o ponto, 2o ponto, posicao da linha. Fica salva no modelo e acompanha
+               os nos. D apaga a ultima, L apaga todas. Exibir > "mostrar cotas" liga/desliga.
+    GR GRADE · OR ORTO · OS OSNAP · SN PASSO · Z ZOOM · U desfazer · RE refazer · DI distancia · LI lista · ? ajuda
+    Enter ou Espaco repete o ultimo comando. Esc cancela.
+
+    Pontos digitados (decimal com PONTO):
+      x,y,z  absoluto  |  u,v  no plano de trabalho  |  @dx,dy,dz  relativo  |  @d<ang  polar
+      um numero so = distancia na direcao do mouse (use com ORTO F8)
+    Teclas: F3 OSNAP  F7 GRADE  F8 ORTO  F9 PASSO  Ctrl+Z/Ctrl+Y  Ctrl+A tudo  F5 calcula
+    Snaps (OSNAP): quadrado = no, triangulo = meio, X com circulo = INTERSECAO de duas barras,
+      X = sobre a barra. Criar no/barra na intersecao liga (divide) as duas barras.
+    Arrastar no: selecione a barra ou o no; aparecem quadradinhos azuis nos nos. Arraste um deles
+      (ou clique nele e depois clique/digite o destino, ex.: @0,0,1). Solto sobre outro no = funde;
+      sobre uma barra = liga nela. Esc cancela, Ctrl+Z desfaz.
+
+  TELA (layout 2026-11)
+    Topo: etapas Geometria > Cargas > Calcular > Resultados > Relatorio (clique leva a etapa; o mensagem
+      de status agora fica na barra de baixo, ao lado de ORTO/OSNAP).
+    Aba Modelo dividida em Nos | Barras | Cargas | Paineis.
+    Aba Cargas: resumo por caso e o quadro "Tambem entram no calculo" (vento NBR 6123, peso proprio,
+      paineis) com botoes para ver/desligar. Ctrl+Z desfaz.
+    Faixa amarela acima do desenho: "Caso exibido" (as cargas novas entram nesse caso), + Distribuida,
+      + Forca, + Nodal, setas liga/desliga e os selos VENTO ON / PP ON / PAINEIS.
+    Painel direito (Selecao) abre sozinho ao selecionar e fecha ao limpar a selecao; se voce abrir pela
+      orelha, ele fica aberto. Os paineis podem ser alargados arrastando a borda.
+    Linha de comando: comando ativo em amarelo; clique no historico para ver as ultimas linhas.
+    Textos de ajuda das tabelas ficam no botao "? ajuda".
+
+  CARGAS NAS BARRAS (aba Modelo > Cargas)
+    Clique no campo "barra(s)" da linha e depois clique nas barras do desenho (ou faca uma janela).
+    Clicar de novo numa barra (ou Shift+clique) tira ela. Tambem pode digitar: 1,2,5.
+    Enter (ou botao direito) confirma e a carga aparece no desenho; Esc cancela.
+    "+ carga em barra" ja abre a linha nova escolhendo as barras (se houver selecao, ela entra).
+    Mesmo jeito no campo "barra" das forcas concentradas (um clique so).
+    Regras automaticas: pontos coincidentes viram o mesmo no; barra nova que passa por nos
+    existentes e dividida neles; no criado sobre uma barra divide essa barra.
+    Modo: Modelo | Aproveitamento (cores) | Diagramas (N, V, M, T) | Deformada
+    Combinacao: Envoltoria ELU, cada ELU/ELS ou caso de carga
+
+  Painel esquerdo
+    Modelo  - tabelas de nos, barras, cargas (editaveis)
+    Acoes   - classificacao dos casos, combinacoes, aco, 2a ordem, vento NBR 6123
+    Perfis  - consulta de propriedades e desenho de qualquer perfil
+    JSON    - edicao avancada do modelo completo
+
+MODELAR COM O CLAUDE (servidor MCP: mcp_calcmetal.py)
+  O Claude cria e altera barras, nos, apoios, cargas e acoes, calcula, le resultados e otimiza perfis.
+  Com a interface aberta, cada alteracao do Claude aparece no desenho em ~1 s (Ctrl+Z desfaz) e o que
+  voce muda na tela o Claude tambem enxerga. Sem a interface, o modelo fica em exemplos\_claude_atual.json.
+
+  Claude Code: abra o Claude Code nesta pasta (CalcMetal). O arquivo .mcp.json ja registra o servidor
+    "calcmetal"; aprove-o quando o Claude Code perguntar (ou use /mcp para conferir).
+  Claude Desktop (aba de conversa): Configuracoes > Desenvolvedor > Editar configuracao e acrescente em
+    claude_desktop_config.json (depois feche e abra o Claude):
+      "mcpServers": {
+        "calcmetal": {
+          "command": "C:/<PASTA_DO_CALCMETAL>/.venv/Scripts/python.exe",
+          "args": ["C:/<PASTA_DO_CALCMETAL>/mcp_calcmetal.py"]
+        }
+      }
+  Exemplos de pedido:
+    "Gere um galpao de 15 m de vao, pe-direito 6 m, porticos a cada 5 m, vento V0 = 35 m/s, e calcule."
+    "Troque as tercas por Ue 150x60x20x2 e coloque travamento a cada 1,5 m nas vigas."
+    "Por que a barra 7 nao passa? Otimize os perfis e salve como galpao15."
+  Ferramentas: estado, ler_modelo, novo_modelo, gerar_galpao, gerar_trelica, adicionar_nos,
+    adicionar_barras, editar_nos, editar_barras, dividir_barra, remover, definir_acoes, adicionar_cargas,
+    remover_cargas, atualizar_campos (vento, paineis, opcoes), definir_modelo, calcular, resultado_barra,
+    otimizar_perfis, buscar_perfis, propriedades_perfil, listar_modelos, abrir_modelo, salvar_modelo.
+
+LINHA DE COMANDO
+  calcular.bat              arraste um .json sobre ele (gera _resultado.txt e CSVs)
+  importar_e_calcular.bat   arraste um .lsf sobre ele
+
+PERFIS COMPOSTOS (2 perfis formados a frio iguais)
+  2L b1 x b2 x t [e afast.]   dupla cantoneira costa com costa, abas b2 para fora em baixo  ex.: 2L 50x50x3   2L 60x40x2 e8
+  2U bw x bf x t [e afast.]   I formado por 2 U simples costa com costa                     ex.: 2U 150x50x2  2U 150x50x2 e10
+  CU bw x bf x t              caixa de 2 U simples com as pontas das mesas encostadas      ex.: CU 150x50x2
+  2LF b1 x b2 x t e afast.    cantoneiras DE FRENTE (U aberto em baixo), e = folga entre as pontas  ex.: 2LF 30x30x2 e20
+  2RED D e afast.             2 barras redondas paralelas (lado a lado), e = folga entre as barras  ex.: 2RED 10 e30
+  e = afastamento entre os perfis (mm, chapas espacadoras); sem e = encostados.
+  2LF e 2RED sao para banzos, montantes e diagonais de trelica (nao para pilares).
+    Sem "a" (ligacoes) informado, na compressao contam como 2 barras isoladas (conservador).
+    Os 2 perfis ficam lado a lado no eixo y local (fora do plano da trelica): o afastamento ajuda
+    so na flambagem fora do plano. Use beta = 90 para deixa-los no plano.
+  Gerador de trelica (Novo > Trelica plana): campos "ligacoes nos banzos" e "ligacoes em
+    diagonais/montantes" preenchem o "a" de todas as barras.
+  Tambem em Perfis > "+ Meu perfil" (familias 2L, 2U, CU) e no grupo "Compostos (2 perfis)".
+  Ligacoes (2L e 2U): no painel da barra, campo "a — ligacoes" = distancia entre chapas/ligacoes.
+    Verifica a/ri <= 1/2 da esbeltez maxima da barra composta (ri = menor raio de um perfil isolado).
+    Sem "a" essa verificacao nao e feita: o conjunto e tratado como perfil unico.
+  Caixa CU: considerada fechada (pontas soldadas continuamente), como a caixa CA.
+
+CONVENCOES
+  Unidades: kN, m.  Eixo Z para cima (gravidade = carga negativa em z).
+  Eixo local z da barra = altura do perfil. Pilar vertical com beta=0: altura do perfil em X.
+  N > 0 = tracao.  Travamentos: Ly, Lz, Lt, Lb por barra (padrao = comprimento da barra).
+  Cb: Lb < L sem Cb informado -> travamentos igualmente espacados e Cb calculado em cada trecho.
+      Balanco (ponta livre: no sem apoio e sem outra barra) -> Cb = 1,0.
+  Flechas (ELS) - campo "Funcao" da barra (NBR 8800:2024 Anexo B, Tabela B.1):
+      viga L/250 | terca L/250 | travessa L/250 | viga de piso L/350 | viga que apoia pilar L/500
+      pilar de galpao H/300 | pilar de edificio entre pisos h/500 (automatico com 2+ niveis de vigas)
+      pilar de fechamento H/250 | diagonal/trelica sem ELS
+      balanco: flecha da ponta livre, limite 2L/250 (detectado automaticamente)
+  Esbeltez: compressao KL/r <= 200 reprova (NBR 14762 9.7.4); tracao L/r <= 300 so e informada.
+  Travamento lateral nos nos (terca, mao-francesa, escora): botao do triangulo laranja na paleta da
+      vista, botao direito no no, painel Selecao ou comando TL (liga/desliga). JSON: "travado": true no no.
+      Lz, Lt e Lb das barras continuas (desvio <= 25 graus) sao medidos entre nos travados ou apoios;
+      Ly continua = comprimento da barra. Valor explicito em "flambagem" da barra prevalece.
+      Desenho: triangulo laranja sobre o no. Trecho travado maior que a barra -> Cb = 1,0.
+  FLT com carga na mesa superior (desestabilizante): chave "aplicacao": "superior" em "flambagem"
+      -> Cb = 1,0 e Lb x 1,2. Padrao "superior" nas barras com funcao "terca"; "centro" nas demais.
+  Tracao (NBR 14762 9.6.2), chaves em "flambagem" da barra (aba JSON):
+      An0_Ag  = An0/Ag fora da ligacao (gama 1,35; padrao 1,0)
+      Ct_An   = Ct*An/Ag na ligacao (gama 1,65)  -- ou deixe o programa calcular o Ct:
+      ligacao = {"tipo": "parafusada", "Lc": 0.10, "An_Ag": 0.85}   (Lc = 1o ao ultimo parafuso, m)
+                {"todos": true} se todos os elementos do perfil estao conectados (Ct = 1,0)
+                cantoneira e perfil U parafusados: Ct = 1 - 1,2 x/Lc (0,4 a 0,9)
+                perfil U com soldas longitudinais ("tipo": "soldada"): Ct = 1 - 0,36 x/Lc (0,5 a 0,9)
+                (x = excentricidade, automatica; 1 parafuso so: informe Ct_An = 2,5 d/g x An/Ag)
+
+NOVIDADES (2026-11-17)
+  Normas
+    Acoes: gama_g da NBR 8800:2024 Tabela 1 conferido (industrializados/pre-moldados 1,30; categoria nova
+      "agrupadas" 1,35). Variaveis novas: temperatura_equipamentos (1,50) e truncada (1,20).
+    Vento NBR 6123:2023: Tabela 6 corrigida (D = -0,3 em 3/2 < h/b <= 6, a/b >= 2); telhado de UMA agua pela
+      Tabela 8 (metade alta H / metade baixa L, vento vindo do lado alto, do lado baixo e paralelo); o valor
+      uniforme antigo so vale se "cpe_uma_agua" for informado no JSON.
+      Casos "VLOC cpi..." (modo paineis): cpe medio nas faixas de borda (paredes: min(0,2b; h) junto as
+      arestas; telhado: y = min(h; 0,15b) ao longo do contorno de cada agua), S2 classe A. Valem SO para as
+      barras que recebem a carga dos paineis (tercas, travessas): nao entram nas outras barras, nas reacoes
+      nem nos deslocamentos. Desligar: "cpe_medio": false no vento. CONFERIR as larguras com as figuras.
+    Deslocamento global H/400 (edificio de 2+ pavimentos): cada pilar verifica o topo da sua prumada em
+      relacao a base, alem do h/500 entre pisos (o pior dos dois aparece no ELS).
+    FLT de cantoneira simples (NBR 14762 Anexo E): parametro j calculado pela geometria; FLT tambem na
+      flexao em torno do eixo de menor inercia. Sentido do momento desfavoravel e Cm = 1,0 (a favor da
+      seguranca). Aviso nos perfis compostos: faixas finitas de UM perfil do par.
+  Analise
+    Tirante (so tracao): caixa "so tracao" no painel da barra (ou "so_tracao": true). Nas combinacoes,
+      tirante comprimido sai da analise (tambem na 2a ordem); casos isolados continuam lineares.
+    Carga em trecho: "a" e "b" (m, a partir do no inicial) na carga em barra (colunas "de a / ate b").
+    Forca concentrada no vao: tabela "Cargas concentradas em barras" (JSON "cargas_pontuais":
+      [{"caso", "barra", "a", "F": [Fx, Fy, Fz]}]).
+    Carga movel (trem-tipo): tabela "Cargas moveis". Caminho de barras em ordem, rodas "d:F" (ex.: 0:50; 3,2:50),
+      passo. Cada posicao vira um caso do mesmo grupo (as combinacoes pegam uma posicao por vez).
+    Painel em 2 direcoes (laje): "distribuicao": 2 no painel (JSON). Cada ponto vai para a barra mais proxima
+      (triangulos e trapezios); a carga entra por trechos, sem perder o momento do vao.
+  Interface
+    Painel da barra: "Carga (FLT)" (centro / mesa superior / inferior) e "so tracao"; tambem na selecao multipla.
+    Aviso quando a barra usa um perfil que nao existe em "Meus perfis" nem no catalogo (ex.: perfil renomeado).
+    Menu Ferramentas: calculadora de ligacoes (parafusos, solda de filete, placa de base - NBR 8800 / 14762),
+      lista de material (plano de corte em barras de 6 m, CSV), exportar DXF (camada por perfil, cor pela taxa),
+      recarregar motor de calculo.
+    O servidor recarrega sozinho os .py da pasta calcmetal quando eles mudam (antes de calcular). Mudancas
+      no proprio servidor.py ainda exigem fechar e abrir o abrir_interface.bat.
+    Relatorio: sumario com links, tabela das barras mais solicitadas com a combinacao por extenso, lista de
+      material, tirantes desligados e cargas moveis; botao PDF (abre a impressao: "Salvar como PDF").
+
+  Setas do vento: aba Acoes > Vento > botao "Ver setas" (ou Exibir > caso exibido > grupo "Vento NBR 6123").
+    Mostra as cargas de vento geradas (kN/m) do caso escolhido; os casos de vento sao refeitos a cada calculo.

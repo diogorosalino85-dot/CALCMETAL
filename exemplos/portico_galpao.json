@@ -1,0 +1,40 @@
+﻿{
+  "descricao": "Portico transversal de galpao: vao 10 m, pe-direito 5 m, telhado 2 aguas (10%), porticos a cada 5 m, comprimento 30 m",
+  "peso_proprio": "PP",
+  "material_padrao": "ZAR-250",
+  "nos": [
+    {"id": 1, "x": 0,  "y": 0, "z": 0,   "apoio": "engaste"},
+    {"id": 2, "x": 10, "y": 0, "z": 0,   "apoio": "engaste"},
+    {"id": 3, "x": 0,  "y": 0, "z": 5.0},
+    {"id": 4, "x": 5,  "y": 0, "z": 5.5},
+    {"id": 5, "x": 10, "y": 0, "z": 5.0}
+  ],
+  "barras": [
+    {"id": 1, "ni": 1, "nf": 3, "secao": "CA 250 x 85 x 25 x 3", "funcao": "pilar",
+     "flambagem": {"Lz": 2.5, "Lt": 2.5, "Lb": 2.5, "_obs": "longarinas de fechamento a cada 2,5 m"}},
+    {"id": 2, "ni": 2, "nf": 5, "secao": "CA 250 x 85 x 25 x 3", "funcao": "pilar",
+     "flambagem": {"Lz": 2.5, "Lt": 2.5, "Lb": 2.5}},
+    {"id": 3, "ni": 3, "nf": 4, "secao": "Ue 250 x 85 x 25 x 3", "funcao": "viga",
+     "flambagem": {"Lz": 1.25, "Lt": 1.25, "Lb": 1.25, "_obs": "tercas a cada 1,25 m"}},
+    {"id": 4, "ni": 4, "nf": 5, "secao": "Ue 250 x 85 x 25 x 3", "funcao": "viga",
+     "flambagem": {"Lz": 1.25, "Lt": 1.25, "Lb": 1.25}}
+  ],
+  "cargas_barras": [
+    {"caso": "TELHA", "barra": [3, 4], "q": [0, 0, -0.60], "_obs": "telha+tercas 0,12 kN/m2 x 5 m"},
+    {"caso": "SC",    "barra": [3, 4], "q": [0, 0, -1.25], "_obs": "sobrecarga cobertura 0,25 kN/m2 x 5 m"}
+  ],
+  "acoes": {
+    "PP":    {"natureza": "permanente", "categoria": "metalica"},
+    "TELHA": {"natureza": "permanente", "categoria": "industrializados"},
+    "SC":    {"natureza": "variavel",   "categoria": "cobertura"}
+  },
+  "vento": {
+    "V0": 35, "S1": 1.0, "categoria": "IV", "classe": "auto", "grupo_S3": 2,
+    "a": 30, "b": 10, "h": 5,
+    "largura_influencia": 5.0,
+    "zona": "intermediaria",
+    "cpi": [0.2, -0.3],
+    "barras": {"parede_esq": [1], "parede_dir": [2], "telhado_esq": [3], "telhado_dir": [4]}
+  },
+  "gerar_combinacoes": true
+}

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CalcMetal</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header id="topo">
+  <div class="marca">Calc<b>Metal</b></div>
+  <div id="arquivo-atual" title="Arquivo atual">sem arquivo</div>
+  <nav>
+    <div class="menu">
+      <button class="btn">Novo ▾</button>
+      <div class="menu-itens">
+        <button data-acao="novo-galpao">Pórtico de galpão…</button>
+        <button data-acao="novo-trelica">Treliça plana…</button>
+        <button data-acao="novo-vazio">Modelo vazio</button>
+      </div>
+    </div>
+    <button class="btn" data-acao="abrir">Abrir</button>
+    <button class="btn" data-acao="importar">Importar .lsf</button>
+    <button class="btn" data-acao="salvar">Salvar</button>
+    <button class="btn" data-acao="json" title="Edição avançada do modelo em JSON (vento, combinações manuais, opções)">{ } JSON</button>
+    <div class="menu">
+      <button class="btn">Ferramentas ▾</button>
+      <div class="menu-itens">
+        <button data-acao="ligacoes" title="Parafusos, solda de filete e placa de base (NBR 8800 / NBR 14762)">Calculadora de ligações…</button>
+        <button data-acao="ligacoes-soldadas" title="Detecta o banzo em cada nó e dimensiona a solda de cada diagonal / montante, com padronização dos detalhes">Ligações soldadas das treliças…</button>
+        <button data-acao="lista-material" title="Peças por perfil, comprimentos de corte e barras comerciais">Lista de material…</button>
+        <button data-acao="dxf" title="Desenho das barras para o CAD (.dxf)">Exportar DXF…</button>
+        <button data-acao="recarregar" title="Relê os arquivos .py do motor de cálculo sem fechar o programa">Recarregar motor de cálculo</button>
+      </div>
+    </div>
+    <button class="btn" data-acao="otimizar" id="btn-otimizar" title="Dimensionamento automático: troca cada grupo de barras (mesmo perfil) pelo perfil mais leve do mesmo tipo que atende ELU e ELS">⚙ Otimizar perfis</button>
+    <button class="btn primario" data-acao="calcular" id="btn-calcular">▶ Calcular</button>
+    <div class="unidades" title="Unidades da interface (o cálculo e os arquivos continuam em kN e m)">
+      <select id="un-forca"><option>kN</option><option>kgf</option></select>
+      <select id="un-comp"><option>m</option><option>cm</option></select>
+    </div>
+  </nav>
+  <nav id="etapas" aria-label="Etapas do trabalho">
+    <button data-etapa="geometria" title="Nós e barras: desenhar a estrutura">Geometria</button><span>›</span>
+    <button data-etapa="cargas" title="Cargas nas barras e nós, vento e peso próprio">Cargas</button><span>›</span>
+    <button data-etapa="calcular" title="Calcular (F5)">Calcular</button><span>›</span>
+    <button data-etapa="resultados" title="Diagramas e verificação das barras">Resultados</button><span>›</span>
+    <button data-etapa="relatorio" title="Relatório para imprimir / PDF">Relatório</button>
+  </nav>
+</header>
+
+<main>
+  <nav class="orelhas" data-grupo="esq" data-lado="esquerda">
+    <button class="orelha" data-aba="modelo" title="Modelo: nós, barras e cargas (clique abre/fecha)">Modelo</button>
+    <button class="orelha" data-aba="acoes" title="Ações e combinações (clique abre/fecha)">Ações</button>
+    <button class="orelha" data-aba="camadas" title="Camadas (clique abre/fecha)">Camadas</button>
+    <button class="orelha" data-aba="perfis" title="Navegador de perfis (clique abre/fecha)">Perfis</button>
+    <button class="orelha" data-aba="calc" title="Calculadora de capacidade de um perfil isolado (clique abre/fecha)">Calculadora</button>
+  </nav>
+  <aside id="esquerda">
+    <section class="painel ativo" data-painel="modelo">
+      <div class="subabas" role="tablist">
+        <button role="tab" data-sub="nos">Nós <span class="cont-sub" id="sub-cont-nos"></span></button>
+        <button role="tab" data-sub="barras">Barras <span class="cont-sub" id="sub-cont-barras"></span></button>
+        <button role="tab" data-sub="cargas">Cargas <span class="cont-sub" id="sub-cont-cargas"></span></button>
+        <button role="tab" data-sub="paineis">Painéis <span class="cont-sub" id="sub-cont-paineis"></span></button>
+      </div>
+      <div class="sub" data-sub="nos">
+      <details open><summary>Nós <span class="cont" id="cont-nos"></span></summary>
+        <div class="filtro-tab"><input data-filtro="tab-nos" autocomplete="off" spellcheck="false" placeholder="filtrar: 3, 10-20 (ids) ou texto"
+          title="Números e faixas filtram pelo id; texto procura em qualquer coluna"><label title="Mostrar só os nós selecionados no desenho"><input type="checkbox" data-so-sel="tab-nos"> só seleção</label></div>
+        <div id="tab-nos"></div></details>
+      </div>
+      <div class="sub" data-sub="barras">
+      <details open><summary>Barras <span class="cont" id="cont-barras"></span></summary>
+        <div class="filtro-tab"><input data-filtro="tab-barras" autocomplete="off" spellcheck="false" placeholder="filtrar: 3, 10-20 (ids) ou ue 200, cobertura…"
+          title="Números e faixas filtram pelo id; texto procura em perfil, camada e demais colunas"><label title="Mostrar só as barras selecionadas no desenho"><input type="checkbox" data-so-sel="tab-barras"> só seleção</label></div>
+        <div id="tab-barras"></div></details>
+      </div>
+      <div class="sub" data-sub="cargas">
+      <div id="cargas-resumo"></div>
+      <details open id="det-cb"><summary>Distribuídas em barras <span class="cont" id="cont-cb"></span></summary><div id="tab-cb"></div></details>
+      <details id="det-cp"><summary>Forças concentradas em barras <span class="cont" id="cont-cp"></span></summary><div id="tab-cp"></div></details>
+      <details id="det-cn"><summary>Cargas nodais <span class="cont" id="cont-cn"></span></summary><div id="tab-cn"></div></details>
+      <details id="det-cm"><summary>Cargas móveis (trem-tipo) <span class="cont" id="cont-cm"></span></summary><div id="tab-cm"></div></details>
+      </div>
+      <div class="sub" data-sub="paineis">
+      <details open><summary title="Cargas por m² em polígonos planos de nós, distribuídas nas barras (ex.: telha, sobrecarga e vento no telhado)">Painéis de carga <span class="cont" id="cont-pain"></span></summary><div id="tab-paineis"></div></details>
+      </div>
+    </section>
+    <section class="painel" data-painel="acoes"><div id="form-acoes"></div></section>
+    <section class="painel" data-painel="camadas"><div id="lista-camadas"></div></section>
+    <section class="painel" data-painel="perfis">
+      <div class="campo-linha">
+        <input id="perfil-busca" autocomplete="off" spellcheck="false" placeholder="buscar: ue 200 · w 150 · tubo 48">
+        <button class="btn" id="perfil-limpar" title="Limpar busca">✕</button>
+        <button class="btn primario" id="perfil-novo" title="Criar um perfil com nome e dimensões próprias">+ Meu perfil</button>
+      </div>
+      <div class="campo-linha">
+        <select id="perfil-grupo" title="Família"></select>
+        <span id="perfil-cont" class="dica"></span>
+      </div>
+      <div id="perfil-lista" class="lista-perfis" tabindex="0"></div>
+      <div id="perfil-editor" hidden></div>
+      <div id="perfil-resultado" class="dica">Escolha um perfil na lista ou digite o nome e tecle Enter (ex.: Ue 200x75x20x2 — qualquer dimensão é aceita).</div>
+    </section>
+    <section class="painel" data-painel="calc"><div id="calc"></div></section>
+  </aside>
+  <div class="divisor" data-painel="esquerda" title="Arraste para redimensionar · duplo clique restaura"></div>
+
+  <section id="centro">
+    <div id="barra-cargas">
+      <label title="Caso de carga desenhado (as cargas novas entram neste caso)">Caso exibido <select id="caso-cargas"></select></label>
+      <span class="sep"></span>
+      <button class="mini" id="bc-dist" title="Nova carga distribuída: depois clique nas barras do desenho e tecle Enter">+ Distribuída</button>
+      <button class="mini" id="bc-forca" title="Nova força concentrada numa barra: depois clique a barra">+ Força</button>
+      <button class="mini" id="bc-nodal" title="Nova carga nodal (vai para a tabela de cargas nodais)">+ Nodal</button>
+      <label title="Desenhar as setas das cargas"><input type="checkbox" id="ver-cargas" checked> setas</label>
+      <span class="flex1"></span>
+      <button class="selo" id="selo-vento" hidden title="Vento NBR 6123 entra no cálculo (clique para ver/desligar)">VENTO ON</button>
+      <button class="selo" id="selo-pp" hidden title="Peso próprio automático entra no cálculo (clique para ver/desligar)">PP ON</button>
+      <button class="selo" id="selo-pain" hidden title="Painéis de carga entram no cálculo (aba Painéis)">PAINÉIS</button>
+    </div>
+    <div id="barra-vista">
+      <div class="grupo">
+        <button class="mini" data-vista="3d" title="Perspectiva">3D</button>
+        <button class="mini" data-vista="xz" title="Frontal (plano XZ)">XZ</button>
+        <button class="mini" data-vista="xy" title="Planta (plano XY)">XY</button>
+        <button class="mini" data-vista="yz" title="Lateral (plano YZ)">YZ</button>
+        <button class="mini" data-vista="ajustar" title="Enquadrar">⤢</button>
+      </div>
+      <div class="grupo">
+        <button class="mini" id="btn-medir" title="Medir distância entre dois pontos (comando DIST). Mede várias seguidas; Esc apaga as cotas.">📏 Medir</button>
+        <input id="localizar" class="localizar" autocomplete="off" spellcheck="false" placeholder="🔍 localizar: 150 · n 29"
+          title="Localizar pelo número (Ctrl+F): 150 ou b150 = barra 150 · n29 = nó 29 · b10,12,15 = várias barras. Enter centraliza e seleciona.">
+      </div>
+      <div class="grupo">
+        <select id="modo">
+          <option value="modelo">Modelo</option>
+          <option value="solido">Sólido 3D (perfis)</option>
+          <option value="aproveitamento">Aproveitamento</option>
+          <option value="diagrama">Diagramas</option>
+          <option value="deformada">Deformada</option>
+        </select>
+        <select id="comp" title="Esforço">
+          <option>My</option><option>Mz</option><option>N</option><option>Vz</option><option>Vy</option><option>T</option>
+        </select>
+        <select id="comb" title="Combinação / caso"></select>
+        <label class="escala" title="Escala do diagrama / deformada">escala <input type="range" id="escala" min="-2" max="2" step="0.1" value="0"></label>
+      </div>
+      <div class="grupo" title="Camada atual: as barras novas entram nela (gerenciar na seção Camadas)">
+        <label>camada <select id="camada-atual"></select></label>
+      </div>
+      <div class="grupo exibir">
+        <button class="mini" id="exibir-btn" title="Opções de exibição">Exibir ▾</button>
+        <div id="exibir-menu" hidden>
+          <div class="tit">Rótulos</div>
+          <label><input type="checkbox" id="ver-ids-nos"> ids dos nós</label>
+          <label><input type="checkbox" id="ver-ids-barras" checked> ids das barras</label>
+          <label title="Desenho 2D do perfil e ângulo β no meio de cada barra (modo Modelo)"><input type="checkbox" id="ver-secoes" checked> seção dos perfis e β</label>
+          <label title="Escreve os valores (máximo e extremidades) sobre os diagramas de esforço"><input type="checkbox" id="ver-valores-diag" checked> valores nos diagramas</label>
+          <div class="tit">Cargas</div>
+          <label title="Cotas criadas com o comando COTA"><input type="checkbox" id="ver-cotas" checked> mostrar cotas</label>
+          <div class="tit">Painéis</div>
+          <label title="Depois de calcular, oculta o painel esquerdo e mostra o direito com os resultados"><input type="checkbox" id="recolher-ao-calcular"> ocultar painel esquerdo ao calcular</label>
+        </div>
+      </div>
+    </div>
+    <canvas id="tela"></canvas>
+    <div id="legenda"></div>
+    <div id="desatualizado" hidden>Modelo alterado — clique em <b>Calcular</b> para atualizar os resultados.</div>
+    <div id="cad-dica"></div>
+    <div id="cmd">
+      <div id="cmd-hist"></div>
+      <div class="cmd-linha"><span id="cmd-prompt">Comando:</span><input id="cmd-input" autocomplete="off" spellcheck="false"
+        placeholder="digite um comando (B = barra, ? = ajuda)"></div>
+      <div id="cad-status">
+        <button data-t="orto" title="F8">ORTO</button>
+        <button data-t="osnap" title="F3 - snap em nós, meios e barras">OSNAP</button>
+        <button data-t="grade" title="F7">GRADE</button>
+        <button data-t="passo" title="F9 - prende o cursor na grade">PASSO</button>
+        <span id="cad-plano" title="Plano de trabalho (comando PLANO)"></span>
+        <span id="cad-coord"></span>
+        <div id="status"></div>
+      </div>
+    </div>
+  </section>
+  <div class="divisor" data-painel="direita" title="Arraste para redimensionar · duplo clique restaura"></div>
+
+  <aside id="direita">
+    <section class="painel ativo" data-painel="selecao"><div id="selecao" class="dica">Clique numa barra ou nó no desenho.</div></section>
+    <section class="painel" data-painel="resultados"><div id="resultados" class="dica">Calcule o modelo para ver os resultados.</div></section>
+    <section class="painel" data-painel="relatorio">
+      <div class="campo-linha" style="flex-wrap:wrap">
+        <button class="btn primario" id="rel-janela" title="Abre o relatório em tela cheia, pronto para imprimir ou salvar em PDF">Tela cheia / imprimir</button>
+        <button class="btn" id="rel-pdf" title="Abre o relatório e a janela de impressão: escolha 'Salvar como PDF'">PDF</button>
+        <button class="btn" id="rel-html" title="Baixa o relatório como página .html">.html</button>
+        <button class="btn" id="baixar-rel" title="Baixa o relatório em texto">.txt</button>
+      </div>
+      <div id="relatorio"><div class="rel"><p class="exp">Calcule o modelo (F5) para gerar o relatório.</p></div></div>
+    </section>
+  </aside>
+  <nav class="orelhas dir" data-grupo="dir" data-lado="direita">
+    <button class="orelha" data-aba="selecao" title="Propriedades do que está selecionado (clique abre/fecha)">Seleção</button>
+    <button class="orelha" data-aba="resultados" title="Resultados do cálculo (clique abre/fecha)">Resultados</button>
+    <button class="orelha" data-aba="relatorio" title="Relatório (clique abre/fecha)">Relatório</button>
+  </nav>
+</main>
+
+<div id="modal" hidden><div class="caixa"><h3 id="modal-titulo"></h3><div id="modal-corpo"></div>
+  <div class="rodape"><button class="btn" id="modal-cancelar">Cancelar</button><button class="btn primario" id="modal-ok">OK</button></div></div></div>
+<datalist id="lista-perfis"></datalist>
+<datalist id="lista-casos"></datalist>
+<script src="unidades.js"></script>
+<script src="app.js"></script>
+<script src="cad.js"></script>
+<script src="camadas.js"></script>
+<script src="vinculos.js"></script>
+<script src="memoria_vento.js"></script>
+<script src="relatorio.js"></script>
+<script src="vento.js"></script>
+<script src="paineis.js"></script>
+<script src="calculadora.js"></script>
+<script src="ferramentas.js"></script>
+</body>
+</html>

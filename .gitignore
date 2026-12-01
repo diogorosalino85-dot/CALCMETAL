@@ -1,0 +1,26 @@
+# Ambiente Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Arquivos locais da máquina
+.servidor_url
+.mcp.json
+perfis_usuario.json
+
+# Ferramentas de IA (locais)
+.reversa/
+.claude/
+.agents/
+CLAUDE.md
+
+# Projetos reais de clientes (não publicar)
+exemplos/importados/
+TELHADO.lsf
+exemplos/TELHADO.lsf
+
+# Rascunhos e arquivo gerado pelo MCP
+exemplos/_claude_atual.json
+exemplos/teste.json
+exemplos/telhado_3_trelicas teste.json

@@ -1,0 +1,1434 @@
+{
+ "descricao": "Telhado 1 agua: 3 trelicas Pratt 4,2 m (h 0,5/0,8 m) a cada 4,5 m, pilares 3 m engastados, 3 linhas de tercas",
+ "peso_proprio": "PP",
+ "material_padrao": "ZAR-250",
+ "nos": [
+  {
+   "id": 1,
+   "x": 0,
+   "y": 0.0,
+   "z": 3.0,
+   "apoio": "livre"
+  },
+  {
+   "id": 2,
+   "x": 0.7,
+   "y": 0.0,
+   "z": 3.0,
+   "apoio": "livre"
+  },
+  {
+   "id": 3,
+   "x": 1.4,
+   "y": 0.0,
+   "z": 3.0,
+   "apoio": "livre"
+  },
+  {
+   "id": 4,
+   "x": 2.1,
+   "y": 0.0,
+   "z": 3.0,
+   "apoio": "livre"
+  },
+  {
+   "id": 5,
+   "x": 2.8,
+   "y": 0.0,
+   "z": 3.0,
+   "apoio": "livre"
+  },
+  {
+   "id": 6,
+   "x": 3.5,
+   "y": 0.0,
+   "z": 3.0,
+   "apoio": "livre"
+  },
+  {
+   "id": 7,
+   "x": 4.2,
+   "y": 0.0,
+   "z": 3.0,
+   "apoio": "livre"
+  },
+  {
+   "id": 8,
+   "x": 0,
+   "y": 0.0,
+   "z": 3.5,
+   "apoio": "livre"
+  },
+  {
+   "id": 9,
+   "x": 0.7,
+   "y": 0.0,
+   "z": 3.55,
+   "apoio": "livre"
+  },
+  {
+   "id": 10,
+   "x": 1.4,
+   "y": 0.0,
+   "z": 3.6,
+   "apoio": "livre"
+  },
+  {
+   "id": 11,
+   "x": 2.1,
+   "y": 0.0,
+   "z": 3.65,
+   "apoio": "livre"
+  },
+  {
+   "id": 12,
+   "x": 2.8,
+   "y": 0.0,
+   "z": 3.7,
+   "apoio": "livre"
+  },
+  {
+   "id": 13,
+   "x": 3.5,
+   "y": 0.0,
+   "z": 3.75,
+   "apoio": "livre"
+  },
+  {
+   "id": 14,
+   "x": 4.2,
+   "y": 0.0,
+   "z": 3.8,
+   "apoio": "livre"
+  },
+  {
+   "id": 15,
+   "x": 0.0,
+   "y": 0.0,
+   "z": 0.0,
+   "apoio": "engaste"
+  },
+  {
+   "id": 16,
+   "x": 4.2,
+   "y": 0.0,
+   "z": 0.0,
+   "apoio": "engaste"
+  },
+  {
+   "id": 17,
+   "x": 0,
+   "y": 4.5,
+   "z": 3.0,
+   "apoio": "livre"
+  },
+  {
+   "id": 18,
+   "x": 0.7,
+   "y": 4.5,
+   "z": 3.0,
+   "apoio": "livre"
+  },
+  {
+   "id": 19,
+   "x": 1.4,
+   "y": 4.5,
+   "z": 3.0,
+   "apoio": "livre"
+  },
+  {
+   "id": 20,
+   "x": 2.1,
+   "y": 4.5,
+   "z": 3.0,
+   "apoio": "livre"
+  },
+  {
+   "id": 21,
+   "x": 2.8,
+   "y": 4.5,
+   "z": 3.0,
+   "apoio": "livre"
+  },
+  {
+   "id": 22,
+   "x": 3.5,
+   "y": 4.5,
+   "z": 3.0,
+   "apoio": "livre"
+  },
+  {
+   "id": 23,
+   "x": 4.2,
+   "y": 4.5,
+   "z": 3.0,
+   "apoio": "livre"
+  },
+  {
+   "id": 24,
+   "x": 0,
+   "y": 4.5,
+   "z": 3.5,
+   "apoio": "livre"
+  },
+  {
+   "id": 25,
+   "x": 0.7,
+   "y": 4.5,
+   "z": 3.55,
+   "apoio": "livre"
+  },
+  {
+   "id": 26,
+   "x": 1.4,
+   "y": 4.5,
+   "z": 3.6,
+   "apoio": "livre"
+  },
+  {
+   "id": 27,
+   "x": 2.1,
+   "y": 4.5,
+   "z": 3.65,
+   "apoio": "livre"
+  },
+  {
+   "id": 28,
+   "x": 2.8,
+   "y": 4.5,
+   "z": 3.7,
+   "apoio": "livre"
+  },
+  {
+   "id": 29,
+   "x": 3.5,
+   "y": 4.5,
+   "z": 3.75,
+   "apoio": "livre"
+  },
+  {
+   "id": 30,
+   "x": 4.2,
+   "y": 4.5,
+   "z": 3.8,
+   "apoio": "livre"
+  },
+  {
+   "id": 31,
+   "x": 0.0,
+   "y": 4.5,
+   "z": 0.0,
+   "apoio": "engaste"
+  },
+  {
+   "id": 32,
+   "x": 4.2,
+   "y": 4.5,
+   "z": 0.0,
+   "apoio": "engaste"
+  },
+  {
+   "id": 33,
+   "x": 0,
+   "y": 9.0,
+   "z": 3.0,
+   "apoio": "livre"
+  },
+  {
+   "id": 34,
+   "x": 0.7,
+   "y": 9.0,
+   "z": 3.0,
+   "apoio": "livre"
+  },
+  {
+   "id": 35,
+   "x": 1.4,
+   "y": 9.0,
+   "z": 3.0,
+   "apoio": "livre"
+  },
+  {
+   "id": 36,
+   "x": 2.1,
+   "y": 9.0,
+   "z": 3.0,
+   "apoio": "livre"
+  },
+  {
+   "id": 37,
+   "x": 2.8,
+   "y": 9.0,
+   "z": 3.0,
+   "apoio": "livre"
+  },
+  {
+   "id": 38,
+   "x": 3.5,
+   "y": 9.0,
+   "z": 3.0,
+   "apoio": "livre"
+  },
+  {
+   "id": 39,
+   "x": 4.2,
+   "y": 9.0,
+   "z": 3.0,
+   "apoio": "livre"
+  },
+  {
+   "id": 40,
+   "x": 0,
+   "y": 9.0,
+   "z": 3.5,
+   "apoio": "livre"
+  },
+  {
+   "id": 41,
+   "x": 0.7,
+   "y": 9.0,
+   "z": 3.55,
+   "apoio": "livre"
+  },
+  {
+   "id": 42,
+   "x": 1.4,
+   "y": 9.0,
+   "z": 3.6,
+   "apoio": "livre"
+  },
+  {
+   "id": 43,
+   "x": 2.1,
+   "y": 9.0,
+   "z": 3.65,
+   "apoio": "livre"
+  },
+  {
+   "id": 44,
+   "x": 2.8,
+   "y": 9.0,
+   "z": 3.7,
+   "apoio": "livre"
+  },
+  {
+   "id": 45,
+   "x": 3.5,
+   "y": 9.0,
+   "z": 3.75,
+   "apoio": "livre"
+  },
+  {
+   "id": 46,
+   "x": 4.2,
+   "y": 9.0,
+   "z": 3.8,
+   "apoio": "livre"
+  },
+  {
+   "id": 47,
+   "x": 0.0,
+   "y": 9.0,
+   "z": 0.0,
+   "apoio": "engaste"
+  },
+  {
+   "id": 48,
+   "x": 4.2,
+   "y": 9.0,
+   "z": 0.0,
+   "apoio": "engaste"
+  }
+ ],
+ "barras": [
+  {
+   "id": 1,
+   "ni": 1,
+   "nf": 2,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 1",
+   "flambagem": {
+    "Lz": 4.2,
+    "Lt": 4.2,
+    "Lb": 4.2
+   }
+  },
+  {
+   "id": 2,
+   "ni": 2,
+   "nf": 3,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 1",
+   "flambagem": {
+    "Lz": 4.2,
+    "Lt": 4.2,
+    "Lb": 4.2
+   }
+  },
+  {
+   "id": 3,
+   "ni": 3,
+   "nf": 4,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 1",
+   "flambagem": {
+    "Lz": 4.2,
+    "Lt": 4.2,
+    "Lb": 4.2
+   }
+  },
+  {
+   "id": 4,
+   "ni": 4,
+   "nf": 5,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 1",
+   "flambagem": {
+    "Lz": 4.2,
+    "Lt": 4.2,
+    "Lb": 4.2
+   }
+  },
+  {
+   "id": 5,
+   "ni": 5,
+   "nf": 6,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 1",
+   "flambagem": {
+    "Lz": 4.2,
+    "Lt": 4.2,
+    "Lb": 4.2
+   }
+  },
+  {
+   "id": 6,
+   "ni": 6,
+   "nf": 7,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 1",
+   "flambagem": {
+    "Lz": 4.2,
+    "Lt": 4.2,
+    "Lb": 4.2
+   }
+  },
+  {
+   "id": 7,
+   "ni": 8,
+   "nf": 9,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 1",
+   "flambagem": {
+    "Lz": 2.1,
+    "Lt": 2.1,
+    "Lb": 2.1
+   }
+  },
+  {
+   "id": 8,
+   "ni": 9,
+   "nf": 10,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 1",
+   "flambagem": {
+    "Lz": 2.1,
+    "Lt": 2.1,
+    "Lb": 2.1
+   }
+  },
+  {
+   "id": 9,
+   "ni": 10,
+   "nf": 11,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 1",
+   "flambagem": {
+    "Lz": 2.1,
+    "Lt": 2.1,
+    "Lb": 2.1
+   }
+  },
+  {
+   "id": 10,
+   "ni": 11,
+   "nf": 12,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 1",
+   "flambagem": {
+    "Lz": 2.1,
+    "Lt": 2.1,
+    "Lb": 2.1
+   }
+  },
+  {
+   "id": 11,
+   "ni": 12,
+   "nf": 13,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 1",
+   "flambagem": {
+    "Lz": 2.1,
+    "Lt": 2.1,
+    "Lb": 2.1
+   }
+  },
+  {
+   "id": 12,
+   "ni": 13,
+   "nf": 14,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 1",
+   "flambagem": {
+    "Lz": 2.1,
+    "Lt": 2.1,
+    "Lb": 2.1
+   }
+  },
+  {
+   "id": 13,
+   "ni": 1,
+   "nf": 8,
+   "secao": "CA 100 x 40 x 17 x 1.2",
+   "funcao": "pilar",
+   "camada": "pilares"
+  },
+  {
+   "id": 14,
+   "ni": 2,
+   "nf": 9,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 1",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 15,
+   "ni": 3,
+   "nf": 10,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 1",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 16,
+   "ni": 4,
+   "nf": 11,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 1",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 17,
+   "ni": 5,
+   "nf": 12,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 1",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 18,
+   "ni": 6,
+   "nf": 13,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 1",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 19,
+   "ni": 7,
+   "nf": 14,
+   "secao": "CA 100 x 40 x 17 x 1.2",
+   "funcao": "pilar",
+   "camada": "pilares"
+  },
+  {
+   "id": 20,
+   "ni": 8,
+   "nf": 2,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 1",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 21,
+   "ni": 9,
+   "nf": 3,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 1",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 22,
+   "ni": 10,
+   "nf": 4,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 1",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 23,
+   "ni": 4,
+   "nf": 12,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 1",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 24,
+   "ni": 5,
+   "nf": 13,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 1",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 25,
+   "ni": 6,
+   "nf": 14,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 1",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 26,
+   "ni": 15,
+   "nf": 1,
+   "secao": "CA 100 x 40 x 17 x 1.2",
+   "funcao": "pilar",
+   "camada": "pilares",
+   "flambagem": {
+    "Ky": 2.0,
+    "Kz": 2.0,
+    "Lt": 3.0,
+    "Lb": 3.0,
+    "Cb": 1.0
+   }
+  },
+  {
+   "id": 27,
+   "ni": 16,
+   "nf": 7,
+   "secao": "CA 100 x 40 x 17 x 1.2",
+   "funcao": "pilar",
+   "camada": "pilares",
+   "flambagem": {
+    "Ky": 2.0,
+    "Kz": 2.0,
+    "Lt": 3.0,
+    "Lb": 3.0,
+    "Cb": 1.0
+   }
+  },
+  {
+   "id": 28,
+   "ni": 17,
+   "nf": 18,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 2",
+   "flambagem": {
+    "Lz": 4.2,
+    "Lt": 4.2,
+    "Lb": 4.2
+   }
+  },
+  {
+   "id": 29,
+   "ni": 18,
+   "nf": 19,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 2",
+   "flambagem": {
+    "Lz": 4.2,
+    "Lt": 4.2,
+    "Lb": 4.2
+   }
+  },
+  {
+   "id": 30,
+   "ni": 19,
+   "nf": 20,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 2",
+   "flambagem": {
+    "Lz": 4.2,
+    "Lt": 4.2,
+    "Lb": 4.2
+   }
+  },
+  {
+   "id": 31,
+   "ni": 20,
+   "nf": 21,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 2",
+   "flambagem": {
+    "Lz": 4.2,
+    "Lt": 4.2,
+    "Lb": 4.2
+   }
+  },
+  {
+   "id": 32,
+   "ni": 21,
+   "nf": 22,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 2",
+   "flambagem": {
+    "Lz": 4.2,
+    "Lt": 4.2,
+    "Lb": 4.2
+   }
+  },
+  {
+   "id": 33,
+   "ni": 22,
+   "nf": 23,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 2",
+   "flambagem": {
+    "Lz": 4.2,
+    "Lt": 4.2,
+    "Lb": 4.2
+   }
+  },
+  {
+   "id": 34,
+   "ni": 24,
+   "nf": 25,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 2",
+   "flambagem": {
+    "Lz": 2.1,
+    "Lt": 2.1,
+    "Lb": 2.1
+   }
+  },
+  {
+   "id": 35,
+   "ni": 25,
+   "nf": 26,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 2",
+   "flambagem": {
+    "Lz": 2.1,
+    "Lt": 2.1,
+    "Lb": 2.1
+   }
+  },
+  {
+   "id": 36,
+   "ni": 26,
+   "nf": 27,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 2",
+   "flambagem": {
+    "Lz": 2.1,
+    "Lt": 2.1,
+    "Lb": 2.1
+   }
+  },
+  {
+   "id": 37,
+   "ni": 27,
+   "nf": 28,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 2",
+   "flambagem": {
+    "Lz": 2.1,
+    "Lt": 2.1,
+    "Lb": 2.1
+   }
+  },
+  {
+   "id": 38,
+   "ni": 28,
+   "nf": 29,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 2",
+   "flambagem": {
+    "Lz": 2.1,
+    "Lt": 2.1,
+    "Lb": 2.1
+   }
+  },
+  {
+   "id": 39,
+   "ni": 29,
+   "nf": 30,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 2",
+   "flambagem": {
+    "Lz": 2.1,
+    "Lt": 2.1,
+    "Lb": 2.1
+   }
+  },
+  {
+   "id": 40,
+   "ni": 17,
+   "nf": 24,
+   "secao": "CA 100 x 40 x 17 x 1.2",
+   "funcao": "pilar",
+   "camada": "pilares"
+  },
+  {
+   "id": 41,
+   "ni": 18,
+   "nf": 25,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 2",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 42,
+   "ni": 19,
+   "nf": 26,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 2",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 43,
+   "ni": 20,
+   "nf": 27,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 2",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 44,
+   "ni": 21,
+   "nf": 28,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 2",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 45,
+   "ni": 22,
+   "nf": 29,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 2",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 46,
+   "ni": 23,
+   "nf": 30,
+   "secao": "CA 100 x 40 x 17 x 1.2",
+   "funcao": "pilar",
+   "camada": "pilares"
+  },
+  {
+   "id": 47,
+   "ni": 24,
+   "nf": 18,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 2",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 48,
+   "ni": 25,
+   "nf": 19,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 2",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 49,
+   "ni": 26,
+   "nf": 20,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 2",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 50,
+   "ni": 20,
+   "nf": 28,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 2",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 51,
+   "ni": 21,
+   "nf": 29,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 2",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 52,
+   "ni": 22,
+   "nf": 30,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 2",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 53,
+   "ni": 31,
+   "nf": 17,
+   "secao": "CA 100 x 40 x 17 x 1.2",
+   "funcao": "pilar",
+   "camada": "pilares",
+   "flambagem": {
+    "Ky": 2.0,
+    "Kz": 2.0,
+    "Lt": 3.0,
+    "Lb": 3.0,
+    "Cb": 1.0
+   }
+  },
+  {
+   "id": 54,
+   "ni": 32,
+   "nf": 23,
+   "secao": "CA 100 x 40 x 17 x 1.2",
+   "funcao": "pilar",
+   "camada": "pilares",
+   "flambagem": {
+    "Ky": 2.0,
+    "Kz": 2.0,
+    "Lt": 3.0,
+    "Lb": 3.0,
+    "Cb": 1.0
+   }
+  },
+  {
+   "id": 55,
+   "ni": 33,
+   "nf": 34,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 3",
+   "flambagem": {
+    "Lz": 4.2,
+    "Lt": 4.2,
+    "Lb": 4.2
+   }
+  },
+  {
+   "id": 56,
+   "ni": 34,
+   "nf": 35,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 3",
+   "flambagem": {
+    "Lz": 4.2,
+    "Lt": 4.2,
+    "Lb": 4.2
+   }
+  },
+  {
+   "id": 57,
+   "ni": 35,
+   "nf": 36,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 3",
+   "flambagem": {
+    "Lz": 4.2,
+    "Lt": 4.2,
+    "Lb": 4.2
+   }
+  },
+  {
+   "id": 58,
+   "ni": 36,
+   "nf": 37,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 3",
+   "flambagem": {
+    "Lz": 4.2,
+    "Lt": 4.2,
+    "Lb": 4.2
+   }
+  },
+  {
+   "id": 59,
+   "ni": 37,
+   "nf": 38,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 3",
+   "flambagem": {
+    "Lz": 4.2,
+    "Lt": 4.2,
+    "Lb": 4.2
+   }
+  },
+  {
+   "id": 60,
+   "ni": 38,
+   "nf": 39,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 3",
+   "flambagem": {
+    "Lz": 4.2,
+    "Lt": 4.2,
+    "Lb": 4.2
+   }
+  },
+  {
+   "id": 61,
+   "ni": 40,
+   "nf": 41,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 3",
+   "flambagem": {
+    "Lz": 2.1,
+    "Lt": 2.1,
+    "Lb": 2.1
+   }
+  },
+  {
+   "id": 62,
+   "ni": 41,
+   "nf": 42,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 3",
+   "flambagem": {
+    "Lz": 2.1,
+    "Lt": 2.1,
+    "Lb": 2.1
+   }
+  },
+  {
+   "id": 63,
+   "ni": 42,
+   "nf": 43,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 3",
+   "flambagem": {
+    "Lz": 2.1,
+    "Lt": 2.1,
+    "Lb": 2.1
+   }
+  },
+  {
+   "id": 64,
+   "ni": 43,
+   "nf": 44,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 3",
+   "flambagem": {
+    "Lz": 2.1,
+    "Lt": 2.1,
+    "Lb": 2.1
+   }
+  },
+  {
+   "id": 65,
+   "ni": 44,
+   "nf": 45,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 3",
+   "flambagem": {
+    "Lz": 2.1,
+    "Lt": 2.1,
+    "Lb": 2.1
+   }
+  },
+  {
+   "id": 66,
+   "ni": 45,
+   "nf": 46,
+   "secao": "Ue 100 x 50 x 17 x 1.5",
+   "funcao": "viga",
+   "camada": "trelica 3",
+   "flambagem": {
+    "Lz": 2.1,
+    "Lt": 2.1,
+    "Lb": 2.1
+   }
+  },
+  {
+   "id": 67,
+   "ni": 33,
+   "nf": 40,
+   "secao": "CA 100 x 40 x 17 x 1.2",
+   "funcao": "pilar",
+   "camada": "pilares"
+  },
+  {
+   "id": 68,
+   "ni": 34,
+   "nf": 41,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 3",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 69,
+   "ni": 35,
+   "nf": 42,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 3",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 70,
+   "ni": 36,
+   "nf": 43,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 3",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 71,
+   "ni": 37,
+   "nf": 44,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 3",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 72,
+   "ni": 38,
+   "nf": 45,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 3",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 73,
+   "ni": 39,
+   "nf": 46,
+   "secao": "CA 100 x 40 x 17 x 1.2",
+   "funcao": "pilar",
+   "camada": "pilares"
+  },
+  {
+   "id": 74,
+   "ni": 40,
+   "nf": 34,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 3",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 75,
+   "ni": 41,
+   "nf": 35,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 3",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 76,
+   "ni": 42,
+   "nf": 36,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 3",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 77,
+   "ni": 36,
+   "nf": 44,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 3",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 78,
+   "ni": 37,
+   "nf": 45,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 3",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 79,
+   "ni": 38,
+   "nf": 46,
+   "secao": "U 50 x 25 x 1.2",
+   "funcao": "diagonal",
+   "camada": "trelica 3",
+   "lib_i": "rotula",
+   "lib_f": "rotula"
+  },
+  {
+   "id": 80,
+   "ni": 47,
+   "nf": 33,
+   "secao": "CA 100 x 40 x 17 x 1.2",
+   "funcao": "pilar",
+   "camada": "pilares",
+   "flambagem": {
+    "Ky": 2.0,
+    "Kz": 2.0,
+    "Lt": 3.0,
+    "Lb": 3.0,
+    "Cb": 1.0
+   }
+  },
+  {
+   "id": 81,
+   "ni": 48,
+   "nf": 39,
+   "secao": "CA 100 x 40 x 17 x 1.2",
+   "funcao": "pilar",
+   "camada": "pilares",
+   "flambagem": {
+    "Ky": 2.0,
+    "Kz": 2.0,
+    "Lt": 3.0,
+    "Lb": 3.0,
+    "Cb": 1.0
+   }
+  },
+  {
+   "id": 82,
+   "ni": 8,
+   "nf": 24,
+   "secao": "Ue 200 x 75 x 20 x 2",
+   "funcao": "terca",
+   "camada": "tercas",
+   "flambagem": {
+    "Ly": 4.5,
+    "Lz": 4.5,
+    "Lt": 4.5,
+    "Lb": 4.5
+   }
+  },
+  {
+   "id": 83,
+   "ni": 24,
+   "nf": 40,
+   "secao": "Ue 200 x 75 x 20 x 2",
+   "funcao": "terca",
+   "camada": "tercas",
+   "flambagem": {
+    "Ly": 4.5,
+    "Lz": 4.5,
+    "Lt": 4.5,
+    "Lb": 4.5
+   }
+  },
+  {
+   "id": 84,
+   "ni": 11,
+   "nf": 27,
+   "secao": "Ue 200 x 75 x 20 x 2",
+   "funcao": "terca",
+   "camada": "tercas",
+   "flambagem": {
+    "Ly": 4.5,
+    "Lz": 4.5,
+    "Lt": 4.5,
+    "Lb": 4.5
+   }
+  },
+  {
+   "id": 85,
+   "ni": 27,
+   "nf": 43,
+   "secao": "Ue 200 x 75 x 20 x 2",
+   "funcao": "terca",
+   "camada": "tercas",
+   "flambagem": {
+    "Ly": 4.5,
+    "Lz": 4.5,
+    "Lt": 4.5,
+    "Lb": 4.5
+   }
+  },
+  {
+   "id": 86,
+   "ni": 14,
+   "nf": 30,
+   "secao": "Ue 200 x 75 x 20 x 2",
+   "funcao": "terca",
+   "camada": "tercas",
+   "flambagem": {
+    "Ly": 4.5,
+    "Lz": 4.5,
+    "Lt": 4.5,
+    "Lb": 4.5
+   }
+  },
+  {
+   "id": 87,
+   "ni": 30,
+   "nf": 46,
+   "secao": "Ue 200 x 75 x 20 x 2",
+   "funcao": "terca",
+   "camada": "tercas",
+   "flambagem": {
+    "Ly": 4.5,
+    "Lz": 4.5,
+    "Lt": 4.5,
+    "Lb": 4.5
+   }
+  }
+ ],
+ "cargas_barras": [],
+ "cargas_nodais": [],
+ "paineis": [
+  {
+   "id": 1,
+   "nome": "cobertura",
+   "nos": [
+    8,
+    14,
+    46,
+    40
+   ],
+   "receptoras": {
+    "camada": "tercas"
+   },
+   "cargas": [
+    {
+     "caso": "TELHA",
+     "valor": 0.1275,
+     "direcao": "Z",
+     "area": "real"
+    },
+    {
+     "caso": "SC",
+     "valor": 0.2453,
+     "direcao": "Z",
+     "area": "projetada"
+    },
+    {
+     "caso": "PS",
+     "valor": 0.2453,
+     "direcao": "Z",
+     "area": "real"
+    }
+   ]
+  }
+ ],
+ "acoes": {
+  "PP": {
+   "natureza": "permanente",
+   "categoria": "metalica"
+  },
+  "TELHA": {
+   "natureza": "permanente",
+   "categoria": "industrializados"
+  },
+  "PS": {
+   "natureza": "permanente",
+   "categoria": "geral"
+  },
+  "SC": {
+   "natureza": "variavel",
+   "categoria": "cobertura"
+  }
+ },
+ "vento": {
+  "modo": "paineis",
+  "V0": 35,
+  "categoria": "IV",
+  "S1": 1.0,
+  "grupo_S3": 2,
+  "cpi": [
+   0.0
+  ],
+  "papeis": {
+   "1": "telhado"
+  }
+ },
+ "gerar_combinacoes": true
+}

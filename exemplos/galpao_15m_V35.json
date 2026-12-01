@@ -1,0 +1,202 @@
+{
+ "descricao": "Galpao gerado: vao 15.0 m, pe-direito 6.0 m, porticos a cada 5.0 m",
+ "peso_proprio": "PP",
+ "material_padrao": "ZAR-250",
+ "nos": [
+  {
+   "id": 1,
+   "x": 0,
+   "y": 0,
+   "z": 0,
+   "apoio": "engaste"
+  },
+  {
+   "id": 2,
+   "x": 15.0,
+   "y": 0,
+   "z": 0,
+   "apoio": "engaste"
+  },
+  {
+   "id": 3,
+   "x": 0.0,
+   "y": 0,
+   "z": 6.0
+  },
+  {
+   "id": 4,
+   "x": 3.75,
+   "y": 0,
+   "z": 6.25
+  },
+  {
+   "id": 5,
+   "x": 7.5,
+   "y": 0,
+   "z": 6.5
+  },
+  {
+   "id": 6,
+   "x": 11.25,
+   "y": 0,
+   "z": 6.25
+  },
+  {
+   "id": 7,
+   "x": 15.0,
+   "y": 0,
+   "z": 6.0
+  }
+ ],
+ "barras": [
+  {
+   "id": 1,
+   "ni": 1,
+   "nf": 3,
+   "secao": "CA 300 x 100 x 25 x 3",
+   "funcao": "pilar",
+   "flambagem": {
+    "Lz": 2.5,
+    "Lt": 2.5,
+    "Lb": 2.5
+   }
+  },
+  {
+   "id": 2,
+   "ni": 2,
+   "nf": 7,
+   "secao": "CA 300 x 100 x 25 x 3",
+   "funcao": "pilar",
+   "flambagem": {
+    "Lz": 2.5,
+    "Lt": 2.5,
+    "Lb": 2.5
+   }
+  },
+  {
+   "id": 3,
+   "ni": 3,
+   "nf": 4,
+   "secao": "Ue 300 x 100 x 25 x 4.75",
+   "funcao": "viga",
+   "flambagem": {
+    "Lz": 1.25,
+    "Lt": 1.25,
+    "Lb": 1.25
+   }
+  },
+  {
+   "id": 4,
+   "ni": 4,
+   "nf": 5,
+   "secao": "Ue 300 x 100 x 25 x 4.75",
+   "funcao": "viga",
+   "flambagem": {
+    "Lz": 1.25,
+    "Lt": 1.25,
+    "Lb": 1.25
+   }
+  },
+  {
+   "id": 5,
+   "ni": 5,
+   "nf": 6,
+   "secao": "Ue 300 x 100 x 25 x 4.75",
+   "funcao": "viga",
+   "flambagem": {
+    "Lz": 1.25,
+    "Lt": 1.25,
+    "Lb": 1.25
+   }
+  },
+  {
+   "id": 6,
+   "ni": 6,
+   "nf": 7,
+   "secao": "Ue 300 x 100 x 25 x 4.75",
+   "funcao": "viga",
+   "flambagem": {
+    "Lz": 1.25,
+    "Lt": 1.25,
+    "Lb": 1.25
+   }
+  }
+ ],
+ "cargas_barras": [
+  {
+   "caso": "TELHA",
+   "barra": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "q": [
+    0,
+    0,
+    -0.6
+   ]
+  },
+  {
+   "caso": "SC",
+   "barra": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "q": [
+    0,
+    0,
+    -1.25
+   ]
+  }
+ ],
+ "acoes": {
+  "PP": {
+   "natureza": "permanente",
+   "categoria": "metalica"
+  },
+  "TELHA": {
+   "natureza": "permanente",
+   "categoria": "industrializados"
+  },
+  "SC": {
+   "natureza": "variavel",
+   "categoria": "cobertura"
+  }
+ },
+ "gerar_combinacoes": true,
+ "vento": {
+  "V0": 35.0,
+  "S1": 1.0,
+  "categoria": "IV",
+  "classe": "auto",
+  "grupo_S3": 2,
+  "a": 30.0,
+  "b": 15.0,
+  "h": 6.0,
+  "largura_influencia": 5.0,
+  "zona": "intermediaria",
+  "cpi": [
+   0.2,
+   -0.3
+  ],
+  "barras": {
+   "parede_esq": [
+    1
+   ],
+   "parede_dir": [
+    2
+   ],
+   "telhado_esq": [
+    3,
+    4
+   ],
+   "telhado_dir": [
+    5,
+    6
+   ]
+  }
+ }
+}
