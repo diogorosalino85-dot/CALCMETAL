@@ -42,6 +42,8 @@ def de_dict(d) -> Modelo:
              tuple(n.get('molas', (0,) * 6)))
         if n.get('travado'):                 # travamento lateral no no (terca, mao-francesa, escora)
             m.travados.add(n['id'])
+        if n.get('travamento'):              # deslocamento impedido por elemento nao modelado: [X, Y, Z]
+            m.nos[n['id']].travamento = tuple(bool(x) for x in n['travamento'])
     padrao_mat = d.get('material_padrao', 'Aco')
     padrao_conc = d.get('concreto_padrao', 'C25')
     padrao_aco = d.get('aco_padrao') or (padrao_mat if padrao_mat not in materiais.CONCRETOS else 'ASTM A572 GR50')

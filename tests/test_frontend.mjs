@@ -24,6 +24,7 @@ import { removerBarras } from '../web/cad.js';
 import { lerVaos, vaosTexto, nomePadrao, eixosDosNos, validarFamilia, cantosEixos, planejarLancamento } from '../web/eixos.js';
 import { cargasDaBarra, tirarCarga, tirarCargas, separarCarga, copiarCargas, semCargas } from '../web/cargas_barra.js';
 import { lerMista, montarMista, aceitaMista, gruposDirecao, cadeias, faixas, aplicarLajes, removerLaje, pesoLaje } from '../web/laje_mista.js';
+import { lerNos, travarNos, cartaoMecanismo } from '../web/travamentos.js';
 import { itensDoCampo, filtrarPerfis } from '../web/seletor_perfil.js';
 import { corBarra } from '../web/camadas.js';
 import { extrairEsforcosLigacao } from '../web/ferramentas.js';
@@ -621,4 +622,18 @@ test('laje mista: copia em outro nivel ganha laje igual; barra apagada sai; erro
 test('cargas da laje mista nao se apagam nem se copiam por barra', () => {
   const m = piso(); m.lajes_mistas = [JSON.parse(JSON.stringify(LJ))]; aplicarLajes(m); const n = m.cargas_barras.length;
   assert.equal(cargasDaBarra(m, 2).length, 0); assert.equal(tirarCargas(m, [2, 3]), 0); assert.equal(m.cargas_barras.length, n);
+});
+
+test('Travamentos: leitura dos nós, trava/solta e cartão da estrutura hipostática', () => {
+  assert.deepEqual(lerNos('2, 4;6-8', [2, 4, 6, 7]), {nos: [2, 4, 6, 7], fora: [8]});
+  assert.ok(lerNos('2, x', [2]).erro);
+  const m = {nos: [{id: 1}, {id: 2, travamento: [1, 0, 0]}]};
+  travarNos(m, [1, 2], 1);
+  assert.deepEqual(m.nos.map(n => n.travamento), [[0, 1, 0], [1, 1, 0]]);
+  travarNos(m, [1], 1, false);
+  assert.ok(!('travamento' in m.nos[0]));
+  const mec = {n: 2, parcial: false, carregado: true, casos: [{caso: '<b>', parcela: 0.57}], direcoes: [{eixo: 'Y', nos: [2, 4], sugestao: [4]}]};
+  const h = cartaoMecanismo(mec);
+  assert.match(h, /Grave/); assert.match(h, /&lt;b&gt; \(57,0 %\)/); assert.match(h, /value="4"/);
+  assert.doesNotMatch(cartaoMecanismo({...mec, carregado: false, casos: []}), /Grave/);
 });

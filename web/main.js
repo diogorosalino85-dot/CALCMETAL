@@ -3,6 +3,7 @@ import { estado } from './estado.js';
 import { UN } from './unidades.js';
 import { CAD, initCad } from './cad.js';
 import { VINC, initVinculos } from './vinculos.js';
+import { initTravamentos } from './travamentos.js';
 import { initEixos } from './eixos.js';
 import { initCargasBarra } from './cargas_barra.js';
 import { initSeletorPerfil } from './seletor_perfil.js';
@@ -25,6 +26,7 @@ window.CalcMetal = { estado, CAD, VINC, UN, carregarModelo, calcular };
 
 initCad();
 initVinculos();
+initTravamentos();
 initEixos();
 initCargasBarra();
 initSeletorPerfil();

@@ -44,7 +44,7 @@ def executar(m, nome='modelo', base=None, detalhado=False):
     try:
         an = Analise(m)
     except (ErroAnalise, ErroAcoes, ErroVento, ValueError) as ex:
-        return {'erro': str(ex)}
+        return {'erro': str(ex), 'mecanismo': getattr(ex, 'mecanismo', None)}
     L = []; p = L.append
     p('CALCMETAL - RELATORIO DE ANALISE E DIMENSIONAMENTO')
     p(f'Modelo: {nome}')

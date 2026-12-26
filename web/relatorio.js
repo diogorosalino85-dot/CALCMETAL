@@ -305,8 +305,9 @@ export function gerarRelatorio() {
       `<td class="n" title="${re(e[c][1])}">${rfS(UN.E(c, e[c][0]))}</td><td class="n" title="${re(e[c][3])}">${rfS(UN.E(c, e[c][2]))}</td>`).join('')}</tr>`; }).join('')}
     </tbody></table></div>
     <h2 style="margin-top:14px">Reações de apoio <small>envoltória ELU, mín / máx</small></h2>
+    ${M.nos.some(n => (n.travamento || []).some(Boolean)) ? '<p class="exp">Nós com “(trav.)” não são bases: a reação vem só das cargas do modelo e não inclui a força de contenção da flambagem. Dimensione a terça ou o contraventamento à parte.</p>' : ''}
     <div class="tab-wrap"><table><thead><tr><th>nó</th>${['Fx', 'Fy', 'Fz'].map(k => `<th class="n">${k} (${UN.f})</th>`).join('')}${['Mx', 'My', 'Mz'].map(k => `<th class="n">${k} (${UN.m})</th>`).join('')}</tr></thead><tbody>
-    ${Object.entries(R.reacoes).map(([no, l]) => `<tr><td>${no}</td>${l.map((v, iv) => `<td class="n" title="mín: ${re(v[1])}\nmáx: ${re(v[3])}">${Math.abs(v[0]) < 1e-9 && Math.abs(v[2]) < 1e-9 ? '—' : `${rfS(UN.E(iv < 3 ? 'F' : 'M', v[0]))} / ${rfS(UN.E(iv < 3 ? 'F' : 'M', v[2]))}`}</td>`).join('')}</tr>`).join('')}
+    ${Object.entries(R.reacoes).map(([no, l]) => `<tr><td>${no}${((M.nos.find(n => String(n.id) === no) || {}).travamento || []).some(Boolean) ? ' (trav.)' : ''}</td>${l.map((v, iv) => `<td class="n" title="mín: ${re(v[1])}\nmáx: ${re(v[3])}">${Math.abs(v[0]) < 1e-9 && Math.abs(v[2]) < 1e-9 ? '—' : `${rfS(UN.E(iv < 3 ? 'F' : 'M', v[0]))} / ${rfS(UN.E(iv < 3 ? 'F' : 'M', v[2]))}`}</td>`).join('')}</tr>`).join('')}
     </tbody></table></div></section>`;
 
   // 8. deslocamentos

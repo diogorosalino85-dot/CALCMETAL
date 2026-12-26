@@ -82,6 +82,14 @@ class No:
     z: float
     apoio: Bool6 = LIVRE
     molas: Vec6 = (0.0,) * 6      # rigidez de mola por GDL (kN/m ou kN.m/rad)
+    travamento: Tuple[bool, bool, bool] = (False,) * 3   # deslocamento X, Y, Z impedido por elemento NAO modelado
+                                                         # (terca, contraventamento): hipotese do projetista, nao e base
+
+    @property
+    def restricoes(self) -> Bool6:
+        """GDL impedidos na analise: apoio + travamentos declarados."""
+        t = (*self.travamento, False, False, False)
+        return tuple(bool(a or b) for a, b in zip(self.apoio, t))
 
 
 @dataclass

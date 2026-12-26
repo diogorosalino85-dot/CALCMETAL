@@ -403,7 +403,7 @@ def api_calcular(modelo):
     m = de_dict(modelo)
     r = calcular.executar(m, modelo.get('descricao', 'modelo')[:60])
     if r.get('erro'):
-        return {'ok': False, 'erro': r['erro'], 'texto': r.get('texto', '')}
+        return {'ok': False, 'erro': r['erro'], 'texto': r.get('texto', ''), 'mecanismo': r.get('mecanismo')}
     an = r['an']
     with TRAVA:
         ESTADO['res'], ESTADO['m'], ESTADO['hash'] = r, m, hash_modelo(modelo)

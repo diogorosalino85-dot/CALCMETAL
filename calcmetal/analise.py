@@ -16,7 +16,7 @@ COMPONENTES = ('N', 'Vy', 'Vz', 'T', 'My', 'Mz')
 
 
 class ErroAnalise(Exception):
-    pass
+    mecanismo = None      # estrutura hipostatica: diagnostico dos nos soltos (ver Analise._diagnosticar)
 
 
 @dataclass
@@ -211,6 +211,13 @@ class Analise:
                                   list(getattr(modelo, 'avisos_moveis', []) or []) +
                                   list(getattr(modelo, 'avisos_combinacoes', []) or []))
         self.barras_calc: Dict[int, _BarraCalc] = {}
+        trav = [f'{e}: nos {", ".join(str(n.id) for n in modelo.nos.values() if n.travamento[k])}'
+                for k, e in enumerate('XYZ') if any(n.travamento[k] for n in modelo.nos.values())]
+        if trav:
+            self.avisos.append('HIPOTESE DO PROJETISTA - travamentos declarados por elementos fora do modelo (tercas, '
+                               'contraventamento), que precisam existir na obra. A reacao nesses nos nao inclui a forca de contencao da flambagem: '
+                               'dimensione o elemento de travamento a parte. Direcao '
+                               + '; direcao '.join(trav))
         self._K_extra = None
         self._Kff_extra = None
         self._montar()
@@ -255,7 +262,7 @@ class Analise:
                           shape=(self.ngdl, self.ngdl))
         restr = np.zeros(self.ngdl, bool)
         for n in m.nos.values():
-            restr[6 * self.idx_no[n.id]:6 * self.idx_no[n.id] + 6] = n.apoio
+            restr[6 * self.idx_no[n.id]:6 * self.idx_no[n.id] + 6] = n.restricoes
         if self._eh_plano_xz():
             for i in self.idx_no.values():
                 restr[[6 * i + 1, 6 * i + 3, 6 * i + 5]] = True
@@ -340,21 +347,87 @@ class Analise:
         """Modos de energia nula so de rotacao (ex.: barra girando em torno do proprio eixo entre
         apoios rotulados) recebem rigidez artificial desprezivel. Mecanismos com translacao: erro."""
         n = Kff.shape[0]
-        if n > 4000:
-            raise ErroAnalise('Estrutura hipostatica (mecanismo) - verifique apoios e rotulas.')
-        w, V = np.linalg.eigh(Kff.toarray())
+        grande, parcial = n > 4000, False
+        if grande:                               # matriz grande: so os modos de menor rigidez
+            nm = 80
+            try:
+                w, V = spla.eigsh(Kff, k=nm, sigma=-1e-7 * escala)
+            except Exception:
+                raise ErroAnalise('Estrutura hipostatica (mecanismo) - verifique apoios e rotulas.')
+            parcial = int((w < 1e-9 * escala).sum()) == nm
+        else:
+            w, V = np.linalg.eigh(Kff.toarray())
         nulos = V[:, w < 1e-9 * escala]
-        rot = np.array([g % 6 >= 3 for g in self.livres])
-        ids = list(self.m.nos)
-        for v in nulos.T:
-            if np.linalg.norm(v[~rot]) > 1e-6 * np.linalg.norm(v):
-                gl = self.livres[np.argsort(-np.abs(v))[:4]]
-                nomes = 'ux uy uz rx ry rz'.split()
-                raise ErroAnalise('Estrutura hipostatica (mecanismo com translacao) - verifique apoios e rotulas. '
-                                  'GDL envolvidos: ' + ', '.join(f'no {ids[g // 6]}:{nomes[g % 6]}' for g in gl))
+        transl = np.array([g % 6 < 3 for g in self.livres])
+        if nulos.shape[1]:
+            # separa os mecanismos com translacao dos que sao so giro de barra
+            _, sv, Vt = np.linalg.svd(nulos[transl], full_matrices=False)
+            modos = nulos @ Vt.T[:, sv > 1e-6]
+            if modos.shape[1]:
+                self._diagnosticar(modos, transl, parcial)
+        if grande:
+            raise ErroAnalise('Estrutura hipostatica (mecanismo) - verifique apoios e rotulas.')
         self.avisos.append(f'{nulos.shape[1]} mecanismo(s) so de rotacao (giro de barra em torno do eixo) '
                            'estabilizado(s) com rigidez desprezivel')
         return sp.csc_matrix(1e-6 * escala * nulos @ nulos.T)
+
+    def _diagnosticar(self, modos, transl, parcial=False):
+        """Levanta ErroAnalise com .mecanismo = {n, parcial, carregado, casos, direcoes}:
+          direcoes: [{eixo, nos (todos os que se movem nessa direcao), sugestao (nos que bastam travar)}]
+          nos_giro: so quando o mecanismo e quase todo giro de barra (excesso de rotulas): nos que mais giram;
+            travar deslocamento ali distorce os esforcos, por isso nao ha sugestao;
+          casos: [{caso, parcela}] - casos de carga que empurram o mecanismo (parcela da carga sem equilibrio).
+        A sugestao da preferencia as direcoes horizontais: travar em Z equivale a criar um apoio vertical."""
+        ids = list(self.m.nos)
+        gdl = self.livres[transl]
+        B = modos[transl]                                    # linhas = translacoes livres, colunas = mecanismos
+        move = np.linalg.norm(B, axis=1)
+        sug, R = {0: [], 1: [], 2: []}, B.copy()
+        for grupo in ((0, 1), (2,)):                         # pivoteamento: um travamento elimina um mecanismo
+            idx = np.where(np.isin(gdl % 6, grupo))[0]
+            while idx.size and sum(map(len, sug.values())) < B.shape[1]:
+                nr = np.linalg.norm(R[idx], axis=1)
+                i = idx[int(nr.argmax())]
+                if nr.max() < 1e-3:
+                    break
+                sug[int(gdl[i] % 6)].append(ids[gdl[i] // 6])
+                q = R[i] / np.linalg.norm(R[i])
+                R = R - np.outer(R @ q, q)
+        # so os nos que se movem de forma relevante (1 % do modo), mais os da sugestao
+        nos = {k: sorted({ids[g // 6] for g, x in zip(gdl, move) if g % 6 == k and x > 1e-2} | set(sug[k])) for k in range(3)}
+        giro = []
+        if not any(sug.values()):
+            nos = {k: [] for k in range(3)}
+            rot = {}
+            for g, x in zip(self.livres[~transl], np.linalg.norm(modos[~transl], axis=1)):
+                rot[ids[g // 6]] = max(rot.get(ids[g // 6], 0.0), float(x))
+            giro = sorted(n for n, x in rot.items() if x > 0.1 * max(rot.values()))
+        casos = []
+        for caso in self.m.casos:
+            P = self._vetor_cargas(caso)[0][self.livres]
+            tot = np.linalg.norm(P)
+            parcela = float(np.linalg.norm(modos.T @ P) / tot) if tot > 1e-9 else 0.0
+            if parcela > 1e-6:
+                casos.append({'caso': caso, 'parcela': parcela})
+        casos.sort(key=lambda c: -c['parcela'])
+        dirs = [{'eixo': 'XYZ'[k], 'nos': nos[k], 'sugestao': sorted(sug[k])} for k in range(3) if nos[k]]
+        lista = lambda v: ', '.join(map(str, v[:40])) + (f'... (+{len(v) - 40})' if len(v) > 40 else '')
+        txt = ['Estrutura hipostatica (mecanismo com translacao): ha nos que podem se deslocar sem nenhuma barra resistir.']
+        txt += [f'  Direcao {d["eixo"]} (u{d["eixo"].lower()}): {len(d["nos"])} no(s) solto(s): {lista(d["nos"])}' for d in dirs]
+        if giro:
+            txt.append(f'  O movimento e quase todo giro de barra: reveja rotulas e liberacoes nos nos {lista(giro)}.')
+        if parcial:
+            txt.append('  Modelo grande: a lista de nos pode estar incompleta.')
+        if casos:
+            txt.append('GRAVE: a carga empurra o mecanismo (nao ha equilibrio) nos casos: '
+                       + ', '.join(c['caso'] for c in casos) + '.')
+        else:
+            txt.append('As cargas atuais nao empurram o mecanismo, mas sem travamento a estrutura e instavel nessa direcao.')
+        txt.append('Modele as barras que faltam (tercas, contraventamento), corrija apoios e rotulas ou declare o '
+                   'travamento dos nos onde ele existir na obra.')
+        erro = ErroAnalise('\n'.join(txt))
+        erro.mecanismo = dict(n=int(B.shape[1]), parcial=parcial, carregado=bool(casos), casos=casos, direcoes=dirs, nos_giro=giro)
+        raise erro
 
     # ------------------------------------------------------------------------------
     def _vetor_cargas(self, caso, bruto=False):
@@ -427,8 +500,8 @@ class Analise:
         reac = {}
         for n in self.m.nos.values():
             i = 6 * self.idx_no[n.id]
-            if any(n.apoio) or any(n.molas):
-                ap = np.array(n.apoio, bool)
+            if any(n.restricoes) or any(n.molas):
+                ap = np.array(n.restricoes, bool)
                 r = np.where(ap, Ku[i:i + 6] - P[i:i + 6], 0.0)
                 r = r - np.where(ap, 0.0, np.array(n.molas, float) * u[i:i + 6])
                 reac[n.id] = r
@@ -501,8 +574,8 @@ class Analise:
         reac = {}
         for n in self.m.nos.values():
             i = 6 * self.idx_no[n.id]
-            if any(n.apoio) or any(n.molas):
-                ap = np.array(n.apoio, bool)
+            if any(n.restricoes) or any(n.molas):
+                ap = np.array(n.restricoes, bool)
                 r = np.where(ap, Ku[i:i + 6] - P[i:i + 6], 0.0)
                 r = r - np.where(ap, 0.0, np.array(n.molas, float) * u[i:i + 6])
                 reac[n.id] = r
@@ -656,8 +729,8 @@ class Analise:
         reac = {}
         for nn in self.m.nos.values():
             i = 6 * self.idx_no[nn.id]
-            if any(nn.apoio) or any(nn.molas):
-                ap = np.array(nn.apoio, bool)
+            if any(nn.restricoes) or any(nn.molas):
+                ap = np.array(nn.restricoes, bool)
                 r = np.where(ap, Ku[i:i + 6] - P[i:i + 6], 0.0)
                 r = r - np.where(ap, 0.0, np.array(nn.molas, float) * u[i:i + 6])
                 reac[nn.id] = r

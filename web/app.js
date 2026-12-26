@@ -23,6 +23,7 @@ import { renderCalc, limparGeoCalc } from './calculadora.js';
 import { CAD, salvarEstado, atualizarSelecao, limparResultadoBarra } from './cad.js';
 import { abrirStudioPranchas, atualizarPainelPranchas } from './pranchas.js';
 import { ROTULOS_CAT } from './cargas_ui.js';
+import { mostrarMecanismo, limparMecanismo, travarNos } from './travamentos.js';
 
 export { corUso, corPerfil };
 
@@ -1616,6 +1617,8 @@ function renderSelNo(el) {
     ${['x', 'y', 'z'].map(k => `<label>${k} (${UN.l})<input data-c="${k}" value="${vUN(UN.L(n[k]))}"></label>`).join('')}<label>&nbsp;</label>
     <div class="larga dica">Restrições (apoio):</div>
     <div class="larga" style="display:flex;gap:10px">${nomes.map((k, i) => `<label style="flex-direction:row;gap:3px;align-items:center"><input type="checkbox" data-r="${i}" ${ap[i] ? 'checked' : ''}>${k}</label>`).join('')}</div>
+    <div class="larga dica">Travamento por elemento fora do modelo (terça, contraventamento; não é base):</div>
+    <div class="larga" style="display:flex;gap:10px">${['X', 'Y', 'Z'].map((k, i) => `<label style="flex-direction:row;gap:3px;align-items:center"><input type="checkbox" data-t="${i}" ${(n.travamento || [])[i] ? 'checked' : ''}>${k}</label>`).join('')}</div>
   </div></div>`;
   if (estado.DIAG && estado.DIAG.nos && estado.DIAG.nos[n.id]) {
     const u = estado.DIAG.nos[n.id];
@@ -1633,6 +1636,7 @@ function renderSelNo(el) {
   }
   el.innerHTML = h;
   $$('[data-c]', el).forEach(inp => inp.onchange = () => { n[inp.dataset.c] = UN.iL(num(inp.value)); renderNos(); alterado(); });
+  $$('[data-t]', el).forEach(inp => inp.onchange = () => { travarNos(estado.M, [n.id], +inp.dataset.t, inp.checked); alterado(); });
   $$('[data-r]', el).forEach(inp => inp.onchange = () => {
     const v = apoioVet(n.apoio).slice(); v[+inp.dataset.r] = inp.checked ? 1 : 0;
     const nome = apoioNome(v); n.apoio = nome === 'personalizado' ? v : nome; renderNos(); alterado();
@@ -1756,9 +1760,15 @@ export async function calcular() {
     if (seq !== CALC_SEQ) return;
     if (!r.ok) {
       estado.RES = null; status('Erro no cálculo', 'erro'); atualizarBarraVista();
+      if (r.mecanismo) {
+        status('Estrutura hipostática: há nós sem travamento', 'erro');
+        abrirAba('dir', 'resultados'); mostrarMecanismo($('#resultados'), r.mecanismo); return;
+      }
+      limparMecanismo();
       $('#resultados').innerHTML = `<div class="erro">${esc(r.erro)}</div>` + (r.texto ? `<pre class="dica">${esc(r.texto)}</pre>` : '');
       abrirAba('dir', 'resultados'); return;
     }
+    limparMecanismo();
     estado.RES = r; estado.DESATUALIZADO = false; $('#desatualizado').hidden = true;
     preencherCombs(); renderResultados();
     REL.env = null; atualizarRelatorio();
