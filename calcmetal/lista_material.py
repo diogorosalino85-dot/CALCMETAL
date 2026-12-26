@@ -65,8 +65,10 @@ def pecas_fisicas(m, unir_banzos=True):
     continuo num no (detalhamento.topologia) viram uma peca so. Devolve [{'barras': [ids em ordem], 'L' (m),
     'corte': [graus na ponta 1, graus na ponta 2], 'secao', 'material', 'papel'}]."""
     from .detalhamento import angulos_corte, papel_barras, topologia, recuos
+    from .dimensionamento.comum import CONCRETO_TIPOS
     ang, papel, rec = angulos_corte(m), papel_barras(m), recuos(m)
-    pai = {bid: bid for bid in m.barras}
+    barras_met = {bid: b for bid, b in m.barras.items() if m.secoes[b.secao].tipo not in CONCRETO_TIPOS}
+    pai = {bid: bid for bid in barras_met}
 
     def raiz(x):
         while pai[x] != x:
@@ -79,8 +81,8 @@ def pecas_fisicas(m, unir_banzos=True):
             if par and par[0].secao == par[1].secao and par[0].material == par[1].material:
                 pai[raiz(par[0].id)] = raiz(par[1].id)
     grupos = {}
-    for bid in m.barras:
-        grupos.setdefault(raiz(bid), []).append(m.barras[bid])
+    for bid in barras_met:
+        grupos.setdefault(raiz(bid), []).append(barras_met[bid])
     out = []
     for bs in grupos.values():
         cont = {}
@@ -216,6 +218,15 @@ def lista(m, comprimento_barra=6.0, corte_mm=3.0, perda_pct=0.0, agrupar_mm=1.0,
          'total_compra_kg': sum(p['kg_compra'] for p in perfis), 'comprimento_barra': Lc,
          'corte_mm': corte_mm, 'perda_pct': perda_pct, 'sobra_min_mm': sobra_min_mm, 'encaixe': encaixe,
          'folga_mm': folga_mm}
+    from .dimensionamento.comum import CONCRETO_TIPOS
+    conc_barras = [b for b in m.barras.values() if m.secoes[b.secao].tipo in CONCRETO_TIPOS]
+    if conc_barras:
+        vol_conc = sum(_comprimento(m, b) * m.secoes[b.secao].A for b in conc_barras)
+        r['resumo_concreto'] = {
+            'n_barras': len(conc_barras),
+            'volume_m3': vol_conc,
+            'peso_kg': sum(_comprimento(m, b) * (m.secoes[b.secao].massa or m.secoes[b.secao].A * 2500.0) for b in conc_barras),
+        }
     r['chapas'] = chapas_lista(solda)
     r['total_chapas_kg'] = sum(c['kg'] for c in r['chapas'])
     r['conjuntos'], r['avulsas'] = conjuntos(m, fis, marcas, solda)
@@ -254,7 +265,7 @@ def _planos_conjuntos(m, papel):
                 if not any(float(n @ n2) > math.cos(math.radians(1)) and abs(off - o2) < 1e-3 for n2, o2 in cand):
                     cand.append((n, off))
     no_plano = lambda n, off, b: abs(float(n @ P[b.ni]) - off) < 1e-3 and abs(float(n @ P[b.nf]) - off) < 1e-3
-    livres = {b.id for b in m.barras.values() if papel[b.id] != 'P'}
+    livres = {b.id for b in m.barras.values() if b.id in papel and papel[b.id] != 'P'}
     grupos = []
     for n, off in sorted(cand, key=lambda c: -sum(1 for b in m.barras.values() if no_plano(c[0], c[1], b))):
         ids = [bid for bid in sorted(livres) if no_plano(n, off, m.barras[bid])]

@@ -33,6 +33,13 @@ class Material:
     gamma: float = 78.5     # kN/m3
     fy: float = 250e3       # kN/m2  (250 MPa)
     fu: float = 400e3       # kN/m2  (400 MPa)
+    tipo: str = 'aco'       # 'aco' | 'concreto' | 'armadura'
+    fck: float = 0.0        # kN/m2  (ex.: C25 = 25000 kN/m2)
+    fctm: float = 0.0       # kN/m2
+    caa: str = 'II'         # Classe de Agressividade Ambiental NBR 6118 (I a IV)
+    cobrimento: float = 0.030   # m (padrao 30 mm)
+    aco_armadura: str = 'CA-50'
+    aco_estribo: str = 'CA-50'
 
 
 @dataclass
@@ -59,6 +66,7 @@ class Secao:
     dims: list = field(default_factory=list)   # dimensoes (m)
     fonte: str = 'usuario'
     geometria: list = field(default_factory=list, repr=False)  # para desenho / etapa 4
+    meta: dict = field(default_factory=dict, repr=False)       # dados extras (concreto / vigas mistas)
 
     @property
     def peso(self) -> float:
@@ -90,6 +98,8 @@ class Barra:
     funcao: Optional[str] = None                   # viga | pilar | diagonal (ELS)
     limite_flecha: Optional[float] = None          # ex.: 250 -> L/250
     so_tracao: bool = False                        # tirante: sai da analise (rigidez axial nula) se comprimido
+    armadura: dict = field(default_factory=dict)   # overrides de armadura / conectores (UI / pranchas)
+    mista: dict = field(default_factory=dict)      # faixa de laje da viga mista: b1_mm, b2_mm, trib_m, borda_mm, laje
 
 
 @dataclass

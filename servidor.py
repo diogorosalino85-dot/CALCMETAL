@@ -2,7 +2,7 @@
 CalcMetal - servidor local da interface grafica.
 Abre http://127.0.0.1:8765 no navegador. Somente conexoes locais; grava apenas dentro da pasta do projeto.
 """
-import json, math, os, sys, threading, traceback, urllib.parse, webbrowser
+import json, math, os, sys, threading, time, traceback, urllib.parse, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
@@ -55,6 +55,62 @@ def _dentro(caminho):
     if not c.startswith(os.path.realpath(PASTA_MODELOS) + os.sep):
         raise ValueError('Caminho fora da pasta de modelos')
     return c
+
+
+# "Salvar como" / "Abrir" com a janela do Windows (so na janela propria, janela.py). O usuario pode escolher
+# qualquer pasta; so os caminhos escolhidos nessa janela ficam liberados para ler e gravar fora de exemplos/.
+JANELA = None                       # webview.Window, definida por janela.py
+LIBERADOS = set()
+
+
+def _caminho_modelo(arq):
+    """Caminho real de um modelo: relativo a exemplos/ ou absoluto escolhido na janela do Windows."""
+    arq = str(arq)
+    if os.path.isabs(arq):
+        c = os.path.realpath(arq)
+        if c in LIBERADOS:
+            return c
+        if not c.startswith(os.path.realpath(PASTA_MODELOS) + os.sep):
+            raise ValueError('Pasta nao liberada: use Salvar como ou Abrir para escolher o arquivo')
+        return c
+    return _dentro(arq)
+
+
+def _nome_modelo(c):
+    """Nome mostrado na interface: relativo a exemplos/ se estiver nela, senao o caminho completo."""
+    base = os.path.realpath(PASTA_MODELOS) + os.sep
+    return (c[len(base):] if c.startswith(base) else c).replace('\\', '/')
+
+
+def _dialogo_windows(salvar, nome=''):
+    """Caminho escolhido na janela do Windows; '' se o usuario cancelou; None se nao ha janela propria
+    (navegador) ou se ela falhou: a interface mostra entao o dialogo dela."""
+    if JANELA is None:
+        return None
+    t0 = time.monotonic()
+    try:
+        import webview
+        fd = getattr(webview, 'FileDialog', None)
+        tipo = (fd.SAVE if salvar else fd.OPEN) if fd else (webview.SAVE_DIALOG if salvar else webview.OPEN_DIALOG)
+        r = JANELA.create_file_dialog(tipo, directory=os.path.realpath(PASTA_MODELOS), save_filename=nome, file_types=('Modelo CalcMetal (*.json)',))
+    except Exception:
+        traceback.print_exc()
+        return None
+    c = r if isinstance(r, str) else (r[0] if r else '')
+    if not c:                       # o pywebview devolve None tambem em caso de erro: volta na hora, sem janela
+        return None if time.monotonic() - t0 < 0.3 else ''
+    if salvar and not c.lower().endswith('.json'):
+        c += '.json'
+    c = os.path.realpath(c)
+    LIBERADOS.add(c)
+    return c
+
+
+def _gravar_modelo(c, modelo):
+    from calcmetal.gravacao import gravar_json
+    if not isinstance(modelo, dict) or 'nos' not in modelo:
+        raise ValueError('Modelo invalido')
+    gravar_json(c, modelo, ensure_ascii=False, indent=1)
 
 
 _LISTA = None
@@ -120,13 +176,22 @@ def lista_perfis():
                 vals = l.replace(',', '.').split()[:n]
                 if len(vals) == n:
                     nomes.append(pref + ' ' + ' x '.join(vals))
-    # compostos de 2 perfis gerados a partir das cantoneiras e U simples da lista
-    nomes += ['2' + n for n in nomes if n.split()[0] in ('L', 'U')] + ['CU' + n[1:] for n in nomes if n.split()[0] == 'U']
+    # compostos de 2 perfis gerados a partir das cantoneiras e perfis U / Ue da lista
+    nomes += ['2' + n for n in nomes if n.split()[0] in ('L', 'U', 'Ue')] + ['CU' + n[1:] for n in nomes if n.split()[0] == 'U']
     nomes += [k.replace(' X ', ' x ') for k in S.catalogo()]
     # barras redondas macicas: bitolas CA-50/CA-60 (mm) e redondo laminado em polegadas (1/4" a 2")
     diam = ['5', '6.3', '8', '10', '12.5', '16', '20', '25', '32',
             '6.35', '7.94', '9.53', '12.7', '15.88', '19.05', '22.23', '25.4', '31.75', '38.1', '44.45', '50.8']
     nomes += ['RED ' + d for d in diam] + ['2RED ' + d for d in diam]
+    nomes += [
+        'CONC 150x400', 'CONC 200x400', 'CONC 200x500', 'CONC 250x400',
+        'CONC 250x500', 'CONC 300x300', 'CONC 300x400', 'CONC_CIRC 350',
+        'CONC_T 600x120x200x500', 'VMISTA W 250 x 32.7 + 120x1500',
+        'VMISTA IPE 240 + 120x1500',
+        'PMISTA BOX 200x200x6.3 C30', 'PMISTA BOX 250x250x8 C30',
+        'PMISTA TUBO 219x6.3 C30', 'PMISTA TUBO 273x8 C30',
+        'PMISTA_REV W 200 x 35.9 + 350x350 C30',
+    ]
     _LISTA = sorted(set(nomes), key=lambda s: (s.split()[0], [float(x) if x.replace('.', '').isdigit() else 0
                                                               for x in s.split()[1:] if x != 'x']))
     return _LISTA
@@ -134,13 +199,14 @@ def lista_perfis():
 
 # grupos exibidos no navegador de perfis (prefixo do nome -> grupo)
 GRUPOS = [('Formados a frio', ('Ue', 'U', 'Ze', 'Z', 'Cr', 'L', 'CA', 'IE', 'IENR')),
-          ('Compostos (2 perfis)', ('2L', '2LF', '2U', 'CU', '2RED')),
+          ('Compostos (2 perfis)', ('2L', '2LF', '2U', '2Ue', 'CU', '2RED')),
           ('Tubos e caixas', ('BOX', 'TR', 'TUBO', 'TC')),
           ('Laminados W / HP', ('W', 'HP', 'HP_EN', 'WT')),
           ('Laminados europeus', ('IPE', 'HE', 'HL', 'HD')),
           ('Soldados', ('CS', 'CVS', 'VS', 'I', 'PS')),
           ('U e cantoneiras laminados', ('ULAM', 'LLM')),
-          ('Barras', ('RET', 'RED'))]
+          ('Barras', ('RET', 'RED')),
+          ('Concreto / Mistas', ('CONC', 'CONC_T', 'CONC_CIRC', 'VMISTA', 'PMISTA', 'PMISTA_REV'))]
 
 
 def perfis_agrupados():
@@ -154,13 +220,37 @@ def perfis_agrupados():
         p = n.split()[0]
         g = pref.get(p, 'Outros')
         cat.append(((ordem.get(g, 99), ordem_fam.get(p, 99), k), {'grupo': g, 'familia': p, 'nome': n}))
-    return out + [d for _, d in sorted(cat, key=lambda x: x[0])]
+    itens = out + [d for _, d in sorted(cat, key=lambda x: x[0])]
+    for d in itens:
+        d['kg'] = _massa_perfil(d['nome'])
+    return itens
+
+
+_MASSA = {}
+
+
+def _massa_perfil(nome):
+    """kg/m para o seletor de perfis (None se o perfil nao puder ser montado). Perfil do usuario pode ser
+    editado, por isso nao fica guardado."""
+    if nome in _MASSA:
+        return _MASSA[nome]
+    try:
+        kg = round(float(S.por_nome(nome).massa), 2)
+    except Exception:
+        kg = None
+    if nome not in S.perfis_usuario():
+        _MASSA[nome] = kg
+    return kg
 
 
 def api_perfil(nome=None, sec=None):
     s = sec or S.por_nome(nome)
     props = {k: getattr(s, k) for k in ('A', 'Iy', 'Iz', 'J', 'Cw', 'Wy', 'Wz', 'ry', 'rz', 'y0', 'z0', 'r0', 'alpha', 'massa')}
-    return {'nome': s.nome, 'tipo': s.tipo, 'fonte': s.fonte, 'props': props, 'peso': s.peso, 'svg': perfil_cli.svg(s, 220)}
+    out = {'nome': s.nome, 'tipo': s.tipo, 'fonte': s.fonte, 'props': props, 'peso': s.peso, 'svg': perfil_cli.svg(s, 220)}
+    if getattr(s, 'dims_editor', None):
+        out['dims'] = s.dims_editor
+    out['dims_mm'] = [round(float(v) * 1000, 2) for v in (s.dims or [])]
+    return out
 
 
 def api_combinacoes(modelo):
@@ -284,7 +374,10 @@ def api_otimizar(modelo, por_barra=False, barras=None, limite=1.0):
     kg = 1000 / 9.80665
     return {'modelo': novo, 'trocas': [{k: v for k, v in t.items()} for t in r['trocas']],
             'sem_solucao': r['sem_solucao'], 'iteracoes': r['iteracoes'], 'convergiu': r['convergiu'],
-            'peso_antes': r['peso_antes'] * kg, 'peso_depois': r['peso_depois'] * kg}
+            'mantido_original': bool(r.get('mantido_original', False)),
+            'peso_antes': r['peso_antes'] * kg, 'peso_depois': r['peso_depois'] * kg,
+            'peso_aco_antes': r.get('peso_aco_antes', 0.0), 'peso_aco_depois': r.get('peso_aco_depois', 0.0),
+            'vol_conc_antes': r.get('vol_conc_antes', 0.0), 'vol_conc_depois': r.get('vol_conc_depois', 0.0)}
 
 
 def hash_modelo(modelo):
@@ -319,20 +412,54 @@ def api_calcular(modelo):
         if d.get('erro'):
             dim[bid] = {'erro': d['erro'], 'perfil': d['perfil'], 'norma': d['norma']}
             continue
+        norma_d = d['norma']
+        els_d = ({'razao': d['els']['razao'], 'tipo': d['els']['tipo'], 'L_lim': d['els']['L_lim'],
+                  'desloc': d['els']['desloc'], 'comb': d['els']['comb'],
+                  'limite': d['els'].get('limite'),
+                  **({'wk_mm': d['els']['wk_mm'], 'wk_lim_mm': d['els']['wk_lim_mm']} if 'wk_mm' in d['els'] else {})}
+                 if d.get('els') else None)
+        if norma_d == 'NBR 6118' and d.get('concreto'):
+            dim[bid] = {
+                'razao': d['razao'], 'verif': d['verif'], 'comb': d['comb'], 'x': d['x'], 'norma': norma_d,
+                'perfil': d['perfil'], 'por_verif': {k: v[0] for k, v in d['por_verif'].items()},
+                'por_verif_comb': {k: v[1] for k, v in d['por_verif'].items()},
+                'sd_verif': {k: {'comb': v[1], 'x': v[2], 'Cb': v[3], **(v[4] if len(v) > 4 else {})}
+                             for k, v in d['por_verif'].items()},
+                'els': els_d, 'det': {'L': d['L'], 'comp': d['comp']}, 'concreto': d['concreto'],
+            }
+            continue
+        if norma_d == 'NBR 8800 (Mista)' and d.get('mista'):
+            dim[bid] = {
+                'razao': d['razao'], 'verif': d['verif'], 'comb': d['comb'], 'x': d['x'], 'norma': norma_d,
+                'perfil': d['perfil'], 'por_verif': {k: v[0] for k, v in d['por_verif'].items()},
+                'por_verif_comb': {k: v[1] for k, v in d['por_verif'].items()},
+                'sd_verif': {k: {'comb': v[1], 'x': v[2], 'Cb': v[3], **(v[4] if len(v) > 4 else {})}
+                             for k, v in d['por_verif'].items()},
+                'els': els_d, 'det': {'L': d['L'], 'comp': d['comp']}, 'mista': d['mista'],
+            }
+            continue
+        if norma_d == 'NBR 8800 (Pilar Misto)' and d.get('pilar_misto'):
+            dim[bid] = {
+                'razao': d['razao'], 'verif': d['verif'], 'comb': d['comb'], 'x': d['x'], 'norma': norma_d,
+                'perfil': d['perfil'], 'por_verif': {k: v[0] for k, v in d['por_verif'].items()},
+                'por_verif_comb': {k: v[1] for k, v in d['por_verif'].items()},
+                'sd_verif': {k: {'comb': v[1], 'x': v[2], 'Cb': v[3], **(v[4] if len(v) > 4 else {})}
+                             for k, v in d['por_verif'].items()},
+                'els': els_d, 'det': {'L': d['L'], 'comp': d['comp']}, 'pilar_misto': d['pilar_misto'],
+            }
+            continue
         R = d['R']
         cp = R['comp']
         det = {'NcRd': cp['NcRd'], 'modo_c': cp['modo'], 'chi': cp['chi'], 'lam0': cp['lam0'], 'Ne': cp['Ne'],
                'NtRd': R['NtRd'], 'VzRd': R['VzRd'], 'VyRd': R['VyRd'], 'MzRd': R['MzRd']['MRd'],
                'MyRd': min(v['MRd'] for v in d['MyRd'].values()) if d['MyRd'] else None,
                'modo_My': min(d['MyRd'].values(), key=lambda v: v['MRd'])['modo'] if d['MyRd'] else '',
-               'Nl': cp.get('Nl'), 'Ndist': cp.get('Ndist'), 'comp': d['comp'], 'L': d['L']}
-        dim[bid] = {'razao': d['razao'], 'verif': d['verif'], 'comb': d['comb'], 'x': d['x'], 'norma': d['norma'],
+               'Nl': cp.get('Nl'), 'Ndist': cp.get('Ndist'), 'comp': d['comp'], 'L': d['L'], 'tirante': d.get('tirante')}
+        dim[bid] = {'razao': d['razao'], 'verif': d['verif'], 'comb': d['comb'], 'x': d['x'], 'norma': norma_d,
                     'perfil': d['perfil'], 'por_verif': {k: v[0] for k, v in d['por_verif'].items()},
-                    'els': ({'razao': d['els']['razao'], 'tipo': d['els']['tipo'], 'L_lim': d['els']['L_lim'],
-                             'desloc': d['els']['desloc'], 'comb': d['els']['comb']} if d['els'] else None),
-                    'det': det}
+                    'els': els_d, 'det': det}
     for bid, d in r['dim'].items():           # detalhes extras para o relatorio
-        if d.get('erro'):
+        if d.get('erro') or d['norma'] in ('NBR 6118', 'NBR 8800 (Mista)', 'NBR 8800 (Pilar Misto)'):
             continue
         R, c = d['R'], d['comp']
         dim[bid]['det'].update({'Ly': c['Ly'], 'Lz': c['Lz'], 'Lt': c['Lt'], 'Lb': c['Lb'],
@@ -356,7 +483,8 @@ def api_calcular(modelo):
     return _num({'ok': True, **extras, 'texto': r['texto'], 'avisos': an.avisos, 'info2': an.info2, 'peso_total': r['peso_total'],
                  'n_ok': r['n_ok'], 'n_falha': r['n_falha'], 'dim': dim, 'eixos': eixos,
                  'combinacoes': combs + casos,
-                 'reacoes_env': r['ev']['reacoes'], 'vento': (m.info_vento and {k: m.info_vento[k] for k in
+                 'reacoes_env': r['ev']['reacoes'], 'reacoes_els_env': r['es']['reacoes'],
+                 'vento': (m.info_vento and {k: m.info_vento[k] for k in
                                                               ('q', 'Vk', 'S2', 'S3', 'classe', 'theta')}),
                  'relatorio': dados_relatorio(m, r)})
 
@@ -605,6 +733,216 @@ def api_ligacao(corpo):
     return ligacoes.calcular(corpo['tipo'], corpo.get('params') or {})
 
 
+def api_esforcos_ligacao(corpo):
+    """Extrai esforcos ELU exatos no no comum (ou envoltoria) para 1 ou 2 barras selecionadas."""
+    modelo = corpo.get('modelo')
+    r, m = _calculo_do_modelo(modelo) if modelo else (None, None)
+    if r is None or m is None:
+        with TRAVA:
+            r, m = ESTADO['res'], ESTADO['m']
+    if r is None or m is None:
+        raise ValueError('Calcule o modelo primeiro para importar esforços da ligação')
+
+    brutos = corpo.get('barras') or []
+    bids = []
+    for x in brutos:
+        try:
+            bi = int(x)
+        except (TypeError, ValueError):
+            continue
+        if bi in m.barras and bi not in bids:
+            bids.append(bi)
+        if len(bids) == 2:
+            break
+    if not bids:
+        raise ValueError('Selecione 1 ou 2 barras válidas do modelo')
+
+    def _dir_saindo(barra, nid):
+        outro_id = barra.nf if barra.ni == nid else barra.ni
+        n0, n1 = m.nos[nid], m.nos[outro_id]
+        vx, vy, vz = n1.x - n0.x, n1.y - n0.y, n1.z - n0.z
+        L = math.hypot(vx, vy, vz) or 1.0
+        return (vx / L, vy / L, vz / L)
+
+    no_comum = None
+    angulo_graus = None
+    if len(bids) == 2:
+        b1, b2 = m.barras[bids[0]], m.barras[bids[1]]
+        comuns = {b1.ni, b1.nf} & {b2.ni, b2.nf}
+        if comuns:
+            no_comum = next(iter(comuns))
+            u1, u2 = _dir_saindo(b1, no_comum), _dir_saindo(b2, no_comum)
+            dot = max(-1.0, min(1.0, u1[0] * u2[0] + u1[1] * u2[1] + u1[2] * u2[2]))
+            angulo_graus = round(math.degrees(math.acos(dot)), 1)
+
+    ev_barras = (r.get('ev') or {}).get('barras') or {}
+    an = r.get('an')
+    elus = r.get('elu') or []
+    itens = []
+    for bid in bids:
+        b = m.barras[bid]
+        n_tr = n_cp = n_abs = vy_m = vz_m = v_res = f_res = my_m = mz_m = 0.0
+        comb_f = ''
+        fonte = 'envoltoria'
+        if no_comum is not None and an is not None and elus:
+            idx = 0 if b.ni == no_comum else -1
+            fonte = f'no_{no_comum}'
+            for comb in elus:
+                e = an.resultado(comb).esforcos(bid, 21)
+                N = float(e['N'][idx])
+                Vy = float(e['Vy'][idx])
+                Vz = float(e['Vz'][idx])
+                My = float(e['My'][idx])
+                Mz = float(e['Mz'][idx])
+                V = math.hypot(Vy, Vz)
+                F = math.hypot(N, V)
+                if N > n_tr:
+                    n_tr = N
+                if -N > n_cp:
+                    n_cp = -N
+                if abs(N) > n_abs:
+                    n_abs = abs(N)
+                if abs(Vy) > vy_m:
+                    vy_m = abs(Vy)
+                if abs(Vz) > vz_m:
+                    vz_m = abs(Vz)
+                if V > v_res:
+                    v_res = V
+                if F > f_res:
+                    f_res = F
+                    comb_f = comb
+                if abs(My) > my_m:
+                    my_m = abs(My)
+                if abs(Mz) > mz_m:
+                    mz_m = abs(Mz)
+        else:
+            eb = ev_barras.get(bid) or ev_barras.get(str(bid)) or {}
+            def _ext(c):
+                v = eb.get(c)
+                return (float(v[0]), str(v[1]), float(v[2]), str(v[3])) if v and len(v) >= 4 else (0.0, '', 0.0, '')
+            n0, c0, n1, c1 = _ext('N')
+            vy0, _, vy1, _ = _ext('Vy')
+            vz0, _, vz1, _ = _ext('Vz')
+            my0, _, my1, _ = _ext('My')
+            mz0, _, mz1, _ = _ext('Mz')
+            n_tr = max(0.0, n1)
+            n_cp = max(0.0, -n0)
+            n_abs = max(abs(n0), abs(n1))
+            vy_m = max(abs(vy0), abs(vy1))
+            vz_m = max(abs(vz0), abs(vz1))
+            v_res = max(vy_m, vz_m)
+            f_res = math.hypot(n_abs, v_res)
+            comb_f = c0 if abs(n0) >= abs(n1) else c1
+            my_m = max(abs(my0), abs(my1))
+            mz_m = max(abs(mz0), abs(mz1))
+
+        sec = m.secoes.get(b.secao)
+        mat = m.materiais.get(b.material)
+        t_mm = 6.3
+        d_mm, bf_mm = 200.0, 150.0
+        if sec is not None:
+            ts_geo = [float(getattr(g, 't', 0.0)) * 1000.0 for g in (sec.geometria or []) if float(getattr(g, 't', 0.0)) > 0]
+            if ts_geo:
+                t_mm = min(ts_geo)
+            elif sec.dims:
+                ds_mm = [float(x) * 1000.0 for x in sec.dims if float(x) > 0]
+                t_cands = [x for x in ds_mm if x < 50.0]
+                if t_cands:
+                    t_mm = min(t_cands)
+            meta = getattr(sec, 'meta', None) or {}
+            if 'b_mm' in meta and 'h_mm' in meta:
+                bf_mm, d_mm = float(meta['b_mm']), float(meta['h_mm'])
+            elif 'd_mm' in meta:
+                d_mm = bf_mm = float(meta['d_mm'])
+            elif sec.dims and len(sec.dims) >= 2:
+                d_mm, bf_mm = float(sec.dims[0]) * 1000.0, float(sec.dims[1]) * 1000.0
+            elif sec.dims and len(sec.dims) == 1:
+                d_mm = bf_mm = float(sec.dims[0]) * 1000.0
+
+        fy_mpa = round(mat.fy / 1000.0, 1) if (mat and mat.fy > 0) else 250.0
+        fu_mpa = round(mat.fu / 1000.0, 1) if (mat and mat.fu > 0) else 400.0
+        n_i, n_f = m.nos[b.ni], m.nos[b.nf]
+        dz = abs(n_f.z - n_i.z)
+        comp = math.hypot(n_f.x - n_i.x, n_f.y - n_i.y, dz) or 1.0
+        itens.append({
+            'id': bid, 'secao': b.secao, 'material': b.material, 'fonte': fonte, 'comb_F': comb_f,
+            'N_tracao': round(n_tr, 2), 'N_comp': round(n_cp, 2), 'N_abs': round(n_abs, 2),
+            'Vy_max': round(vy_m, 2), 'Vz_max': round(vz_m, 2),
+            'V_res': round(v_res, 2), 'F_res': round(f_res, 2),
+            'My_max': round(my_m, 2), 'Mz_max': round(mz_m, 2),
+            'M_max': round(max(my_m, mz_m), 2),
+            't_mm': round(t_mm, 2), 'd_mm': round(d_mm, 1), 'bf_mm': round(bf_mm, 1),
+            'fy_mpa': fy_mpa, 'fu_mpa': fu_mpa,
+            'norma': '14762' if t_mm <= 4.75 else '8800',
+            'vertical': (dz / comp) > 0.7,
+        })
+
+    origem = f'barra_{itens[0]["id"]}'
+    alvo = itens[0]
+    if len(itens) == 2:
+        def _continua(barra_obj, nid):
+            u = _dir_saindo(barra_obj, nid)
+            for ob in m.barras.values():
+                if ob.id in bids or (ob.ni != nid and ob.nf != nid):
+                    continue
+                uo = _dir_saindo(ob, nid)
+                dot = u[0] * uo[0] + u[1] * uo[1] + u[2] * uo[2]
+                if dot < -math.cos(math.radians(10.0)):
+                    return True
+            return False
+
+        if no_comum is not None:
+            c1 = _continua(m.barras[bids[0]], no_comum)
+            c2 = _continua(m.barras[bids[1]], no_comum)
+            if c1 and not c2:
+                alvo = itens[1]
+                origem = f'barra_{alvo["id"]}'
+            elif c2 and not c1:
+                alvo = itens[0]
+                origem = f'barra_{alvo["id"]}'
+            else:
+                alvo = None
+                origem = 'max_2_barras'
+        else:
+            alvo = None
+            origem = 'max_2_barras'
+
+    if alvo is not None:
+        fv_kN, ft_kN, f_solda_kN = alvo['V_res'], alvo['N_tracao'], alvo['F_res']
+        n_comp_kN, v_kN, m_kNm = alvo['N_comp'], alvo['V_res'], alvo['M_max']
+    else:
+        fv_kN = max(it['V_res'] for it in itens)
+        ft_kN = max(it['N_tracao'] for it in itens)
+        f_solda_kN = max(it['F_res'] for it in itens)
+        n_comp_kN = max(it['N_comp'] for it in itens)
+        v_kN = fv_kN
+        m_kNm = max(it['M_max'] for it in itens)
+
+    t_min = min(it['t_mm'] for it in itens)
+    ref_pb = next((it for it in itens if it['vertical']), max(itens, key=lambda x: x['d_mm'] * x['bf_mm']))
+    sugestao = {
+        'origem': origem,
+        'Fv_kN': round(fv_kN, 2),
+        'Ft_kN': round(ft_kN, 2),
+        'F_solda_kN': round(f_solda_kN, 2),
+        'N_comp_kN': round(n_comp_kN, 2),
+        'V_kN': round(v_kN, 2),
+        'M_kNm': round(m_kNm, 2),
+        't_mm': round(t_min, 2),
+        'fy_mpa': min(it['fy_mpa'] for it in itens),
+        'fu_mpa': min(it['fu_mpa'] for it in itens),
+        'd_mm': ref_pb['d_mm'],
+        'bf_mm': ref_pb['bf_mm'],
+        'norma': '14762' if t_min <= 4.75 else '8800',
+    }
+    return {
+        'no_comum': no_comum,
+        'angulo_graus': angulo_graus,
+        'barras': itens,
+        'sugestao': sugestao,
+    }
+
+
 def api_ligacoes_auto(op):
     """Ligacoes soldadas automaticas das trelicas, com a envoltoria ELU do ultimo calculo."""
     from calcmetal import detalhamento as DT
@@ -657,6 +995,206 @@ def api_lista_material(modelo, op):
     r['csv'] = '\n'.join(';'.join(str(c) for c in l) for l in LM.csv_linhas(r))
     r['csv_plano'] = '\n'.join(';'.join(str(c) for c in l) for l in LM.csv_plano(r))
     return r
+
+
+def api_pranchas(modelo, op=None):
+    """Gera pranchas ABNT (SVG interativo + metadados) a partir do ultimo calculo (ou calcula antes)."""
+    from calcmetal import pranchas as PR
+    op = dict(op or {})
+    r, m = _calculo_do_modelo(modelo) if modelo else (None, None)
+    if r is None:
+        if not modelo:
+            with TRAVA:
+                r, m = ESTADO['res'], ESTADO['m']
+        if r is None and modelo:
+            res_calc = api_calcular(modelo)
+            if not res_calc.get('ok'):
+                raise ValueError(res_calc.get('erro') or 'Erro ao calcular o modelo')
+            with TRAVA:
+                r, m = ESTADO['res'], ESTADO['m']
+    if r is None or m is None:
+        raise ValueError('Calcule o modelo primeiro')
+    prs = PR.gerar_pranchas(modelo or {}, m, r, op)
+    vol_conc = sum(p.resumo.get('volume_concreto_m3', 0.0) for p in prs)
+    peso_arm = sum(p.resumo.get('peso_aco_kg', 0.0) for p in prs if p.tipo.startswith('concreto'))
+    peso_met = sum(p.resumo.get('peso_estrutura_kg', 0.0) for p in prs if p.tipo == 'metalica')
+    return {
+        'pranchas': [
+            {
+                'id': p.id, 'titulo': p.titulo, 'tipo': p.tipo,
+                'formato': p.formato, 'escala': p.escala_label,
+                'folha': p.carimbo.folha, 'barras': p.barras,
+                'resumo': p.resumo, 'svg': PR.exportar_svg(p),
+            }
+            for p in prs
+        ],
+        'resumo_global': {
+            'n_pranchas': len(prs),
+            'volume_concreto_m3': round(vol_conc, 3),
+            'peso_armadura_kg': round(peso_arm, 1),
+            'peso_metalica_kg': round(peso_met, 1),
+            'n_pendencias': sum(len([t for t in p.resumo.get('pendencias', []) if 'Obs.: ' not in t]) for p in prs),
+        },
+    }
+
+
+def api_pranchas_dxf(modelo, op=None):
+    from calcmetal import pranchas as PR
+    op = dict(op or {})
+    r, m = _calculo_do_modelo(modelo) if modelo else (None, None)
+    if r is None:
+        if modelo:
+            api_calcular(modelo)
+        with TRAVA:
+            r, m = ESTADO['res'], ESTADO['m']
+    if r is None or m is None:
+        raise ValueError('Calcule o modelo primeiro')
+    prs = PR.gerar_pranchas(modelo or {}, m, r, op)
+    pid = op.get('prancha_id')
+    if pid:
+        prs = PR.filtrar(prs, pid)
+    if not prs:
+        raise ValueError('Nenhuma prancha encontrada para exportar')
+    return {'dxf': PR.exportar_dxf(prs), 'nome_arquivo': f'prancha_{pid or "todas"}.dxf'}
+
+
+def api_pranchas_pdf(modelo, op=None):
+    import base64
+    from calcmetal import pranchas as PR
+    op = dict(op or {})
+    r, m = _calculo_do_modelo(modelo) if modelo else (None, None)
+    if r is None:
+        if modelo:
+            api_calcular(modelo)
+        with TRAVA:
+            r, m = ESTADO['res'], ESTADO['m']
+    if r is None or m is None:
+        raise ValueError('Calcule o modelo primeiro')
+    prs = PR.gerar_pranchas(modelo or {}, m, r, op)
+    pid = op.get('prancha_id')
+    if pid:
+        prs = PR.filtrar(prs, pid)
+    if not prs:
+        raise ValueError('Nenhuma prancha encontrada para exportar')
+    pdf_bytes = PR.exportar_pdf(prs)
+    return {'pdf_b64': base64.b64encode(pdf_bytes).decode('ascii'), 'nome_arquivo': f'pranchas_{pid or "completo"}.pdf'}
+
+
+def api_fundacoes(modelo, op=None):
+    from calcmetal.dimensionamento.fundacoes import dimensionar_fundacoes_modelo
+    from calcmetal.pranchas.detalhar_fundacoes import gerar_pranchas_fundacoes
+    from calcmetal.pranchas.render_svg import renderizar_svg
+    op = dict(op or {})
+    r, m = _calculo_do_modelo(modelo) if modelo else (None, None)
+    if r is None:
+        if modelo:
+            res_calc = api_calcular(modelo)
+            if not res_calc.get('ok'):
+                raise ValueError(res_calc.get('erro') or 'Erro ao calcular o modelo')
+        with TRAVA:
+            r, m = ESTADO['res'], ESTADO['m']
+    if r is None or m is None:
+        raise ValueError('Calcule o modelo primeiro')
+    ev_reac = (r.get('ev') or {}).get('reacoes') or {}
+    ev_barras = (r.get('ev') or {}).get('barras') or {}
+    ev_reac_els = (r.get('es') or {}).get('reacoes') or {}
+    out = dimensionar_fundacoes_modelo(
+        m, ev_reac, op, ev_barras=ev_barras,
+        an=r.get('an'), combs_els=r.get('els'), combs_elu=r.get('elu'),
+        ev_reacoes_els=ev_reac_els,
+    )
+    prs = gerar_pranchas_fundacoes(out, formato=str(op.get('formato') or 'A3'), m=m, r=r,
+                                   projeto=(modelo or {}).get('descricao') or 'CalcMetal — Fundações')
+    if prs:
+        out['svg_pranchas'] = [renderizar_svg(p) for p in prs]
+        out['svg_prancha'] = out['svg_pranchas'][0]
+    return out
+
+
+def api_laje_dkmq(params):
+    from calcmetal.placas import analisar_laje_dkmq
+    p = dict(params or {})
+    apoios = tuple(p.get('apoios') or ('art', 'art', 'art', 'art'))
+    if len(apoios) != 4:
+        apoios = ('art', 'art', 'art', 'art')
+    return analisar_laje_dkmq(
+        lx_m=float(p.get('lx_m', 4.0)),
+        ly_m=float(p.get('ly_m', 5.0)),
+        h_mm=float(p.get('h_mm', 120.0)),
+        q_kNm2=float(p.get('q_kNm2', 8.0)),
+        fck_mpa=float(p.get('fck_mpa', 25.0)),
+        apoios=apoios,
+        nx=int(p.get('nx', 8)),
+        ny=int(p.get('ny', 8)),
+        cob_mm=float(p.get('cob_mm', 25.0)),
+        q_els_kNm2=(float(p['q_els_kNm2']) if p.get('q_els_kNm2') not in (None, '') else None),
+    )
+
+
+def api_bim_exportar_ifc(modelo):
+    import base64
+    from calcmetal.bim_ifc import exportar_ifc
+    m = de_dict(modelo)
+    r, _ = _calculo_do_modelo(modelo)
+    ifc_bytes = exportar_ifc(modelo or {}, m, r)
+    return {'ifc_b64': base64.b64encode(ifc_bytes).decode('ascii'), 'nome_arquivo': 'calcmetal_modelo.ifc', 'tamanho_bytes': len(ifc_bytes)}
+
+
+def api_bim_importar_ifc(ifc_b64):
+    import base64
+    from calcmetal.bim_ifc import importar_ifc
+    raw = base64.b64decode(ifc_b64 or '')
+    if not raw:
+        raise ValueError('Arquivo IFC vazio')
+    return importar_ifc(raw)
+
+
+def api_revisoes_comparar(corpo):
+    from calcmetal.revisoes import extrair_metricas, comparar_revisoes
+    revs = list(corpo.get('revisoes') or [])
+    if corpo.get('modelo') and corpo.get('nome_atual'):
+        m = de_dict(corpo['modelo'])
+        r, _ = _calculo_do_modelo(corpo['modelo'])
+        met = extrair_metricas(corpo['modelo'], m, r, nome=corpo['nome_atual'], precos=corpo.get('precos'))
+        revs.append(met)
+    comp = comparar_revisoes(revs)
+    return {'revisoes': revs, **comp}
+
+
+def api_nesting(corpo):
+    from calcmetal.nesting import gerar_nesting
+    pecas = list(corpo.get('pecas') or [])
+    if not pecas and corpo.get('usar_modelo'):
+        with TRAVA:
+            m = ESTADO['m']
+        if m is not None:
+            for b in m.barras.values():
+                sec = m.secoes.get(b.secao)
+                if sec and sec.tipo not in ('CRet', 'CT', 'CCirc', 'VMista', 'PMistoP', 'PMistoR'):
+                    pecas.append({'nome': f'BASE-B{b.id}', 'w_mm': 250.0, 'h_mm': 250.0, 't_mm': 12.7, 'qtd': 1})
+    return gerar_nesting(
+        pecas,
+        largura_chapa_mm=float(corpo.get('largura_chapa_mm', 1200.0)),
+        altura_chapa_mm=float(corpo.get('altura_chapa_mm', 3000.0)),
+        kerf_mm=float(corpo.get('kerf_mm', 4.0)),
+        margem_mm=float(corpo.get('margem_mm', 10.0)),
+    )
+
+
+def _b64(corpo):
+    import base64
+    dados = base64.b64decode(corpo.get('arquivo_b64') or '')
+    if not dados:
+        raise ValueError('Arquivo vazio')
+    return dados
+
+
+def api_exportar_planilha(modelo):
+    """Excel do modelo; com os resultados quando o ultimo calculo e deste modelo."""
+    import base64
+    from calcmetal import planilha
+    r, _ = _calculo_do_modelo(modelo)
+    return {'xlsx_b64': base64.b64encode(planilha.exportar(modelo, r)).decode('ascii'), 'com_resultados': r is not None}
 
 
 def api_dxf(modelo, op):
@@ -769,14 +1307,16 @@ class Manipulador(BaseHTTPRequestHandler):
                     return self._json({'ok': True, 'versao': v['versao']})
                 return self._json({'ok': True, **v})
             if u.path == '/api/arquivos':
-                arqs = []
+                arqs, datas = [], {}
                 for raiz, _, fs in os.walk(PASTA_MODELOS):
                     for f in fs:
                         if f.lower().endswith('.json'):
-                            arqs.append(os.path.relpath(os.path.join(raiz, f), PASTA_MODELOS).replace('\\', '/'))
-                return self._json({'ok': True, 'arquivos': sorted(arqs)})
+                            c = os.path.join(raiz, f)
+                            arqs.append(os.path.relpath(c, PASTA_MODELOS).replace('\\', '/'))
+                            datas[arqs[-1]] = os.path.getmtime(c)
+                return self._json({'ok': True, 'arquivos': sorted(arqs), 'datas': datas, 'janela': JANELA is not None})
             if u.path == '/api/modelo':
-                with open(_dentro(q['arq']), encoding='utf-8-sig') as f:
+                with open(_caminho_modelo(q['arq']), encoding='utf-8-sig') as f:
                     return self._json({'ok': True, 'modelo': json.load(f)})
             if u.path == '/api/perfil':
                 return self._json({'ok': True, **_num(api_perfil(q['nome']))})
@@ -792,6 +1332,9 @@ class Manipulador(BaseHTTPRequestHandler):
             if u.path == '/api/acos':
                 from calcmetal.materiais import ACOS
                 return self._json({'ok': True, 'acos': {k: v for k, v in ACOS.items()}})
+            if u.path == '/api/materiais':
+                from calcmetal.materiais import listar_materiais
+                return self._json({'ok': True, **listar_materiais()})
             if u.path == '/relatorio_temp':
                 # pagina do relatorio enviada pela janela propria (pywebview), aberta no navegador padrao
                 dados = (ESTADO.get('relatorio_html') or '<p>Nenhum relatório gerado.</p>').encode('utf-8')
@@ -830,7 +1373,11 @@ class Manipulador(BaseHTTPRequestHandler):
             if u.path == '/api/recarregar':
                 return self._json({'ok': True, 'recarregou': recarregar_motor(forcar=True)})
             if u.path in ('/api/calcular', '/api/otimizar', '/api/capacidade', '/api/paineis', '/api/vento_assistente',
-                          '/api/ligacao', '/api/lista_material', '/api/dxf', '/api/cargas_vento'):
+                          '/api/ligacao', '/api/esforcos_ligacao', '/api/lista_material', '/api/dxf', '/api/cargas_vento',
+                          '/api/pranchas', '/api/pranchas/dxf', '/api/pranchas/pdf',
+                          '/api/fundacoes', '/api/laje_dkmq', '/api/bim/exportar_ifc',
+                          '/api/bim/importar_ifc', '/api/revisoes/comparar', '/api/nesting',
+                          '/api/exportar/planilha', '/api/importar/planilha', '/api/importar/dxf', '/api/importar/dxf_camadas'):
                 recarregar_motor()             # .py do motor alterado no disco: recarrega antes de calcular
             if u.path == '/api/calcular':
                 return self._json(api_calcular(corpo['modelo']))
@@ -858,12 +1405,32 @@ class Manipulador(BaseHTTPRequestHandler):
                 return self._json({'ok': True, **_num(api_cargas_vento(corpo['modelo']))})
             if u.path == '/api/ligacao':
                 return self._json({'ok': True, **_num(api_ligacao(corpo))})
+            if u.path == '/api/esforcos_ligacao':
+                return self._json({'ok': True, **_num(api_esforcos_ligacao(corpo))})
             if u.path == '/api/ligacoes_auto':
                 return self._json({'ok': True, **_num(api_ligacoes_auto(corpo.get('opcoes') or {}))})
             if u.path == '/api/lista_material':
                 return self._json({'ok': True, **_num(api_lista_material(corpo['modelo'], corpo.get('opcoes') or {}))})
             if u.path == '/api/dxf':
                 return self._json({'ok': True, **api_dxf(corpo['modelo'], corpo.get('opcoes') or {})})
+            if u.path == '/api/pranchas':
+                return self._json({'ok': True, **_num(api_pranchas(corpo.get('modelo'), corpo.get('opcoes') or {}))})
+            if u.path == '/api/pranchas/dxf':
+                return self._json({'ok': True, **api_pranchas_dxf(corpo.get('modelo'), corpo.get('opcoes') or {})})
+            if u.path == '/api/pranchas/pdf':
+                return self._json({'ok': True, **api_pranchas_pdf(corpo.get('modelo'), corpo.get('opcoes') or {})})
+            if u.path == '/api/fundacoes':
+                return self._json({'ok': True, **_num(api_fundacoes(corpo.get('modelo'), corpo.get('opcoes') or {}))})
+            if u.path == '/api/laje_dkmq':
+                return self._json({'ok': True, **_num(api_laje_dkmq(corpo))})
+            if u.path == '/api/bim/exportar_ifc':
+                return self._json({'ok': True, **api_bim_exportar_ifc(corpo.get('modelo'))})
+            if u.path == '/api/bim/importar_ifc':
+                return self._json({'ok': True, **api_bim_importar_ifc(corpo.get('ifc_b64'))})
+            if u.path == '/api/revisoes/comparar':
+                return self._json({'ok': True, **_num(api_revisoes_comparar(corpo))})
+            if u.path == '/api/nesting':
+                return self._json({'ok': True, **_num(api_nesting(corpo))})
             if u.path == '/api/capacidade':
                 return self._json({'ok': True, **_num(api_capacidade(corpo))})
             if u.path == '/api/otimizar':
@@ -877,11 +1444,34 @@ class Manipulador(BaseHTTPRequestHandler):
                 nome = corpo['arq']
                 if not nome.lower().endswith('.json'):
                     nome += '.json'
-                c = _dentro(nome)
-                os.makedirs(os.path.dirname(c), exist_ok=True)
-                with open(c, 'w', encoding='utf-8') as f:
-                    json.dump(corpo['modelo'], f, ensure_ascii=False, indent=1)
+                _gravar_modelo(_caminho_modelo(nome), corpo['modelo'])
                 return self._json({'ok': True, 'arq': nome})
+            if u.path == '/api/arquivo/salvar_como':
+                c = _dialogo_windows(True, os.path.basename(str(corpo.get('nome') or 'modelo.json')))
+                if not c:
+                    return self._json({'ok': True, 'sem_janela': c is None, 'cancelado': c == ''})
+                _gravar_modelo(c, corpo['modelo'])
+                return self._json({'ok': True, 'arq': _nome_modelo(c)})
+            if u.path == '/api/arquivo/abrir':
+                c = _dialogo_windows(False)
+                if not c:
+                    return self._json({'ok': True, 'sem_janela': c is None, 'cancelado': c == ''})
+                with open(c, encoding='utf-8-sig') as f:
+                    return self._json({'ok': True, 'modelo': json.load(f), 'arq': _nome_modelo(c)})
+            if u.path == '/api/exportar/planilha':
+                return self._json({'ok': True, **api_exportar_planilha(corpo['modelo'])})
+            if u.path == '/api/importar/planilha':
+                from calcmetal import planilha
+                return self._json({'ok': True, **_num(planilha.importar(_b64(corpo), corpo.get('base')))})
+            if u.path == '/api/importar/dxf_camadas':
+                from calcmetal import dxf_importar
+                perfis = list(S.perfis_usuario()) + lista_perfis() + list(corpo.get('perfis') or [])
+                return self._json({'ok': True, **_num(dxf_importar.analisar(_b64(corpo), perfis))})
+            if u.path == '/api/importar/dxf':
+                from calcmetal import dxf_importar
+                op = corpo['opcoes']
+                return self._json({'ok': True, **_num(dxf_importar.importar(
+                    _b64(corpo), op['camadas'], float(op['escala']), op.get('vista', '3d'), op.get('material'), op.get('apoio') or '', bool(op.get('dividir', True))))})
             if u.path == '/api/importar_lsf':
                 sys.path.insert(0, os.path.join(RAIZ, 'ferramentas'))
                 import importar_lsf
@@ -914,9 +1504,14 @@ class Manipulador(BaseHTTPRequestHandler):
                 _limpar_cache_fsm(corpo['nome'])
                 return self._json({'ok': True})
             if u.path == '/api/gerar':
-                tipos = {'galpao': geradores.galpao, 'trelica': geradores.trelica}
+                tipos = {
+                    'galpao': geradores.galpao,
+                    'trelica': geradores.trelica,
+                    'portico_concreto': geradores.portico_concreto,
+                    'estrutura_mista': geradores.estrutura_mista,
+                }
                 if corpo.get('tipo') not in tipos:
-                    raise ValueError(f"Tipo de gerador desconhecido: {corpo.get('tipo')} (use galpao ou trelica)")
+                    raise ValueError(f"Tipo de gerador desconhecido: {corpo.get('tipo')} (use galpao, trelica, portico_concreto ou estrutura_mista)")
                 f = tipos[corpo['tipo']]
                 return self._json({'ok': True, 'modelo': f(corpo.get('params', {}))})
             if u.path == '/api/relatorio_temp':

@@ -1,21 +1,32 @@
 // CalcMetal - sistema de unidades da INTERFACE.
 // Internamente (calculo, arquivos .json, servidor) tudo continua em kN e m. Esta camada so converte
 // o que e mostrado e o que e digitado: forca kN | kgf, comprimento m | cm, e as derivadas.
-'use strict';
 
-const UN = (() => {
-  const G = 9.80665;                                    // 1 kgf = 9,80665 N
-  const FF = {kN: 1, kgf: 1000 / G};                    // kN -> unidade de forca
-  const FL = {m: 1, cm: 100};                           // m  -> unidade de comprimento
+const G = 9.80665;                                    // 1 kgf = 9,80665 N
+const FF = {kN: 1, kgf: 1000 / G};                    // kN -> unidade de forca
+const FL = {m: 1, cm: 100};                           // m  -> unidade de comprimento
+
+function lerPreferencias() {
+  try {
+    if (typeof localStorage === 'undefined') return {};
+    return JSON.parse(localStorage.getItem('calcmetal.unidades') || '{}');
+  } catch {
+    return {};
+  }
+}
+
+export const UN = (() => {
   let forca = 'kN', comp = 'm';
-  try { const s = JSON.parse(localStorage.getItem('calcmetal.unidades') || '{}'); if (FF[s.forca]) forca = s.forca; if (FL[s.comp]) comp = s.comp; } catch (e) { /* padrao */ }
+  const s = lerPreferencias();
+  if (FF[s.forca]) forca = s.forca;
+  if (FL[s.comp]) comp = s.comp;
   const f = () => FF[forca], l = () => FL[comp];
   const ouvintes = [];
   return {
     get forca() { return forca; }, get comp() { return comp; },
     definir(nf, nc) {
       if (FF[nf]) forca = nf; if (FL[nc]) comp = nc;
-      try { localStorage.setItem('calcmetal.unidades', JSON.stringify({forca, comp})); } catch (e) { /* ignora */ }
+      try { if (typeof localStorage !== 'undefined') localStorage.setItem('calcmetal.unidades', JSON.stringify({forca, comp})); } catch { /* ignora */ }
       ouvintes.forEach(fn => fn());
     },
     aoMudar(fn) { ouvintes.push(fn); },
@@ -36,7 +47,7 @@ const UN = (() => {
 })();
 
 // formato com casas decimais pelo tamanho do numero (kN/cm2 gera 0,0000449; kgf/m2 gera 45,8)
-function fmtS(v) {
+export function fmtS(v) {
   if (v === null || v === undefined || !isFinite(v)) return '—';
   const a = Math.abs(v);
   if (a === 0) return '0';
@@ -46,7 +57,7 @@ function fmtS(v) {
   if (a >= 0.01) return v.toFixed(3);
   return v.toPrecision(3);
 }
-const fmtP = v => fmtS(UN.P(v));        // pressao (interno kN/m2)
+export const fmtP = v => fmtS(UN.P(v));        // pressao (interno kN/m2)
 
 // valor convertido para um campo editavel (sem ruido de ponto flutuante: 0.30000000000000004 -> 0.3)
-function vUN(v) { return (v === undefined || v === null || v === '') ? '' : String(+Number(v).toPrecision(10)); }
+export function vUN(v) { return (v === undefined || v === null || v === '') ? '' : String(+Number(v).toPrecision(10)); }

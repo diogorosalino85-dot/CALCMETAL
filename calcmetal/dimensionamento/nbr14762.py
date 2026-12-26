@@ -96,9 +96,9 @@ def ct_ligacao(sec, lig):
     soldada = str(lig.get('tipo', 'parafusada')).lower().startswith('sold')
     if sec.tipo in ('L', '2L', '2LF'):
         Ct, regra = min(0.9, max(0.4, 1 - 1.2 * x / Lc)), f'cantoneira {"soldada" if soldada else "parafusada"}: 1 - 1,2 x/Lc'
-    elif sec.tipo in ('U', 'Ue', '2U') and soldada:
+    elif sec.tipo in ('U', 'Ue', '2U', '2Ue') and soldada:
         Ct, regra = min(0.9, max(0.5, 1 - 0.36 * x / Lc)), 'perfil U com soldas longitudinais: 1 - 0,36 x/Lc'
-    elif sec.tipo in ('U', 'Ue', '2U'):
+    elif sec.tipo in ('U', 'Ue', '2U', '2Ue'):
         Ct, regra = min(0.9, max(0.4, 1 - 1.2 * x / Lc)), 'perfil U parafusado: 1 - 1,2 x/Lc'
     else:
         raise ValueError(f'ligacao: Ct automatico so para cantoneiras e perfis U (perfil {sec.tipo}) - informe Ct_An')
@@ -157,7 +157,7 @@ def flexao(sec, mat, eixo, Lz, Lt, Cb, crit, com_flt=True):
 def _almas(sec, eixo):
     """(h plano, t, n_almas, kv) para cortante."""
     d = [v * 1000 for v in sec.dims]
-    t = d[3] if sec.tipo in ('Z', 'Ze') else (d[2] if sec.tipo in ('2L', '2LF', '2U') else d[-1])
+    t = d[3] if sec.tipo in ('Z', 'Ze', '2Ue') else (d[2] if sec.tipo in ('2L', '2LF', '2U') else d[-1])
     ri = S.FATOR_RI * t
     # compostos de 2 perfis: 2L (2 abas verticais b1 / 2 horizontais b2), 2U (2 almas / 4 mesas), CU (caixa)
     if sec.tipo in ('2L', '2LF'):
@@ -167,9 +167,9 @@ def _almas(sec, eixo):
     if sec.tipo == 'CU':
         return (d[0] - 2 * (t + ri), t, 2, 5.0) if eixo == 'z' else (2 * d[1] - 2 * (t + ri), t, 2, 5.0)
     if eixo == 'z':          # cortante Vz' (paralelo a alma)
-        if sec.tipo in ('U', 'Ue', 'Z', 'Ze', 'IE', 'Cr', 'CA'):
+        if sec.tipo in ('U', 'Ue', 'Z', 'Ze', 'IE', '2Ue', 'Cr', 'CA'):
             h = d[0] - 2 * (t + ri)
-            n = 2 if sec.tipo in ('IE', 'Cr', 'CA') else 1
+            n = 2 if sec.tipo in ('IE', '2Ue', 'Cr', 'CA') else 1
             return h, t, n, 5.0
         if sec.tipo == 'TR':
             return d[0] - 2 * (t + ri), t, 2, 5.0
@@ -178,8 +178,8 @@ def _almas(sec, eixo):
     else:                    # cortante Vy' (paralelo as mesas)
         if sec.tipo in ('U', 'Z'):
             return d[1] - (t + ri), t, 2, 1.2
-        if sec.tipo in ('Ue', 'Ze', 'IE', 'CA', 'Cr'):
-            n = 4 if sec.tipo in ('IE', 'CA') else 2
+        if sec.tipo in ('Ue', 'Ze', 'IE', '2Ue', 'CA', 'Cr'):
+            n = 4 if sec.tipo in ('IE', '2Ue', 'CA') else 2
             return d[1] - 2 * (t + ri), t, n, 5.0
         if sec.tipo == 'TR':
             return d[1] - 2 * (t + ri), t, 2, 5.0

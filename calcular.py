@@ -187,7 +187,7 @@ def executar(m, nome='modelo', base=None, detalhado=False):
     # ------------------------------------------------------------------ dimensionamento
     from calcmetal.dimensionamento.verificar import dimensionar
     dim = dimensionar(an, elu, els if els != elu else [c for c in m.combinacoes if m.tipo_combinacao.get(c, '').startswith('ELS')])
-    p(''); p('=' * 110); p('DIMENSIONAMENTO  (ELU: NBR 14762:2010 formados a frio - MRD/faixas finitas | NBR 8800:2024 laminados/soldados)')
+    p(''); p('=' * 110); p('DIMENSIONAMENTO  (ELU: NBR 14762:2010 | NBR 8800:2024 | NBR 6118:2023 concreto | NBR 8800 Anexo L mistas)')
     p('=' * 110)
     p(' barra perfil                   norma      ELU   situacao  verificacao determinante          combinacao   ELS')
     n_ok = n_falha = 0
@@ -211,8 +211,51 @@ def executar(m, nome='modelo', base=None, detalhado=False):
     for bid, r in dim.items():
         if r['erro']:
             continue
+        if r['norma'] == 'NBR 6118' and r.get('concreto'):
+            c_res = r['concreto']
+            p(f'  Barra {bid} - {r["perfil"]} (NBR 6118, {c_res["tipo_elem"]})  L={r["L"]:.3f} m  fck={c_res["fck_mpa"]:.0f} MPa  cob={c_res["cobrimento_mm"]:.0f} mm')
+            if c_res['tipo_elem'] == 'viga':
+                lp, ln, est = c_res['long_pos'], c_res['long_neg'], c_res['estribos']
+                p(f'    As+={lp["As_ef_cm2"]:.2f} cm2 ({lp["n"]}x{lp["phi_mm"]:g})  As-={ln["As_ef_cm2"]:.2f} cm2 ({ln["n"]}x{ln["phi_mm"]:g})  '
+                  f'Estribo={est["phi_mm"]:g} c/{est["meio"]["esp_mm"]:.0f} ({est["n_total"]} un)  Vol={c_res["volume_concreto_m3"]:.3f} m3  Aco={c_res["peso_aco_kg"]:.1f} kg')
+            else:
+                lp, est = c_res['long'], c_res['estribos']
+                p(f'    Long={lp["As_ef_cm2"]:.2f} cm2 ({lp["n"]}x{lp["phi_mm"]:g})  Estribo={est["phi_mm"]:g} c/{est["esp_mm"]:.0f} ({est["n_total"]} un)  '
+                  f'lambda={c_res["lambda_max"]:.1f}  Vol={c_res["volume_concreto_m3"]:.3f} m3  Aco={c_res["peso_aco_kg"]:.1f} kg')
+            p('    ' + ' | '.join(f'{k}: {v[0]*100:.0f}% ({v[1]})' for k, v in sorted(r['por_verif'].items(), key=lambda kv: -kv[1][0])))
+            if r['els']:
+                e = r['els']
+                p(f'    ELS {e["tipo"]}: {e["desloc"]*1000:.2f} mm  limite L/{e["L_lim"]:.0f} = {e["limite"]*1000:.2f} mm  ({e["comb"]})')
+            continue
+        if r['norma'] == 'NBR 8800 (Mista)' and r.get('mista'):
+            ms = r['mista']
+            p(f'  Barra {bid} - {r["perfil"]} (NBR 8800 Anexo L - Mista)  L={r["L"]:.3f} m  eta_i={ms["eta_i"]:.2f}')
+            p(f'    MRd+={ms["MRd_pos_kNm"]:.2f} kN.m (LNP: {ms["lnp"]})  MRd-={ms["MRd_neg_kNm"]:.2f} kN.m  VRd={ms["VRd_kN"]:.2f} kN  '
+              f'Studs={ms["n_studs_total"]}x D{ms["stud_d_mm"]:g}x{ms["stud_h_mm"]:g} c/{ms["stud_esp_mm"]:.0f} mm')
+            p('    ' + ' | '.join(f'{k}: {v[0]*100:.0f}% ({v[1]})' for k, v in sorted(r['por_verif'].items(), key=lambda kv: -kv[1][0])))
+            if r['els']:
+                e = r['els']
+                p(f'    ELS {e["tipo"]}: {e["desloc"]*1000:.2f} mm  limite L/{e["L_lim"]:.0f} = {e["limite"]*1000:.2f} mm  ({e["comb"]})')
+            continue
+        if r['norma'] == 'NBR 8800 (Pilar Misto)' and r.get('pilar_misto'):
+            pm = r['pilar_misto']
+            p(f'  Barra {bid} - {r["perfil"]} (NBR 8800 Anexo M - Pilar Misto)  L={r["L"]:.3f} m  delta={pm["delta"]:.2f}  lam0={pm["lam0"]:.2f}')
+            p(f'    NRd={pm["NRd_kN"]:.1f} kN (Npl,Rd={pm["Npl_Rd_kN"]:.1f}, chi={pm["chi"]:.3f})  MRd,y={pm["MRd_y0_kNm"]:.1f} kN.m  MRd,z={pm["MRd_z0_kNm"]:.1f} kN.m')
+            p('    ' + ' | '.join(f'{k}: {v[0]*100:.0f}% ({v[1]})' for k, v in sorted(r['por_verif'].items(), key=lambda kv: -kv[1][0])))
+            if r['els']:
+                e = r['els']
+                p(f'    ELS {e["tipo"]}: {e["desloc"]*1000:.2f} mm  limite L/{e["L_lim"]:.0f} = {e["limite"]*1000:.2f} mm  ({e["comb"]})')
+            continue
         R, c = r['R'], r['comp']
         cp = R['comp']
+        if r.get('tirante') and not r['tirante']['carregado']:
+            p(f'  Barra {bid} - {r["perfil"]} ({r["norma"]})  L={r["L"]:.3f} m  TIRANTE (so tracao)')
+            p(f'    NtRd={R["NtRd"]:.2f}   tracao: {r["razao"]*100:.0f}% ({r["comb"]})   L/r={r["tirante"]["L_r"]:.0f} '
+              f'(NBR 8800 5.2.8.1 recomenda ate 300, exceto tirante montado com pre-tensao)')
+            if r['els']:
+                e = r['els']
+                p(f'    ELS {e["tipo"]}: {e["desloc"]*1000:.2f} mm  limite L/{e["L_lim"]:.0f} = {e["limite"]*1000:.2f} mm  ({e["comb"]})')
+            continue
         p(f'  Barra {bid} - {r["perfil"]} ({r["norma"]})  L={r["L"]:.3f} m  Ly={c["Ly"]:.3f}  Lz={c["Lz"]:.3f}  Lt={c["Lt"]:.3f}  Lb={c["Lb"]:.3f}')
         linha = f'    NcRd={cp["NcRd"]:.2f} ({cp["modo"]}; chi={cp["chi"]:.3f}, lambda0={cp["lam0"]:.3f}, Ne={cp["Ne"]:.1f})'
         if r['norma'] == 'NBR 14762':

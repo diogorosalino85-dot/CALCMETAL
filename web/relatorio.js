@@ -1,8 +1,10 @@
 // CalcMetal - relatorio grafico (aba Relatorio + janela de impressao)
 // Monta HTML autocontido a partir do resultado do calculo (RES) e do modelo (M).
-'use strict';
+import { estado, api, status, baixar } from './estado.js';
+import { UN } from './unidades.js';
+import { memoriaVentoHTML } from './memoria_vento.js';
 
-const REL = {env: null, html: ''};
+export const REL = {env: null, html: ''};
 
 const REL_CSS = `
 .rel{--sup:#fcfcfb;--t1:#0b0b0b;--t2:#52514e;--t3:#898781;--grade:#e1e0d9;--eixo:#c3c2b7;--borda:rgba(11,11,11,.10);
@@ -131,8 +133,8 @@ function diagramaEnv(x, mx, mn, nome, un) {
 }
 
 // esforcos solicitantes (Sd) x resistentes (Rd) de uma barra - Sd = maximos da envoltoria ELU
-function tabelaSdRd(e, t) {
-  if (!e) return '';
+export function tabelaSdRd(e, t) {
+  if (!e || !t || t.NcRd === undefined) return '';
   const abs = c => Math.abs(e[c][0]) >= Math.abs(e[c][2]) ? [Math.abs(e[c][0]), e[c][1]] : [Math.abs(e[c][2]), e[c][3]];
   const comp = e.N[0] < 0 ? [-e.N[0], e.N[1]] : [0, ''], trac = e.N[2] > 0 ? [e.N[2], e.N[3]] : [0, ''];
   const linhas = [
@@ -140,7 +142,8 @@ function tabelaSdRd(e, t) {
     ['Flexão em y (forte)', 'My', abs('My'), t.MyRd, 'M', true], ['Flexão em z (fraco)', 'Mz', abs('Mz'), t.MzRd, 'M', false],
     ['Cortante em z', 'Vz', abs('Vz'), t.VzRd, 'F', true], ['Cortante em y', 'Vy', abs('Vy'), t.VyRd, 'F', false],
     ['Torção', 'T', abs('T'), null, 'M', false]];
-  const corpo = linhas.filter(([, , sd, , , sempre]) => sempre || sd[0] > 1e-6).map(([nome, s, sd0, rd0, tu]) => {
+  const soN = t.tirante && !t.tirante.carregado;          // tirante: so a tracao se aplica
+  const corpo = linhas.filter(([, s, sd, , , sempre]) => soN ? s === 'Nt' : t.tirante && s === 'Nc' ? false : sempre || sd[0] > 1e-6).map(([nome, s, sd0, rd0, tu]) => {
     const cvt = v => tu === 'M' ? UN.M(v) : UN.F(v), un = tu === 'M' ? UN.m : UN.f;
     const sd = [cvt(sd0[0]), sd0[1]], rd = rd0 ? cvt(rd0) : rd0;
     const r = rd ? sd[0] / rd : NaN;
@@ -151,13 +154,18 @@ function tabelaSdRd(e, t) {
   return `<div class="tab-wrap"><table class="sdrd"><thead><tr><th>esforço</th><th class="n">solicitante S<sub>d</sub></th><th class="n">resistente R<sub>d</sub></th><th class="n">S<sub>d</sub>/R<sub>d</sub></th></tr></thead>
     <tbody>${corpo}</tbody></table></div>`;
 }
-function textoSd(s) {
+// observacao do tirante (barra so a tracao): L/r e recomendacao, nao reprova
+export function textoTirante(t) {
+  return `Tirante: verificada só a tração. L/r = ${Math.round(t.tirante.L_r)}` +
+    (t.tirante.L_r > 300 ? ' — a NBR 8800 (5.2.8.1) recomenda até 300, exceto em tirante montado com pré-tensão (esticador).' : '.');
+}
+export function textoSd(s) {
   if (!s || s.N === undefined) return '';
   const p = ['N', 'My', 'Mz', 'Vz', 'Vy', 'T'].map(k => [k, UN.E(k, s[k]), UN.rE(k)])
     .filter(([k, v]) => Math.abs(v) > 1e-6 || k === 'N' || k === 'My');
   return `${s.comb} · x = ${rfS(UN.L(s.x))} ${UN.l}\n` + p.map(([k, v, u]) => `${k}Sd = ${rfS(v)} ${u}`).join('\n');
 }
-function pontoCritico(d) {
+export function pontoCritico(d) {
   const s = (d.sd_verif || {})[d.verif]; if (!s || s.N === undefined) return '';
   const it = [['N<sub>Sd</sub>', UN.F(s.N), UN.f], ['M<sub>y,Sd</sub>', UN.M(s.My), UN.m], ['M<sub>z,Sd</sub>', UN.M(s.Mz), UN.m], ['V<sub>z,Sd</sub>', UN.F(s.Vz), UN.f],
     ['V<sub>y,Sd</sub>', UN.F(s.Vy), UN.f], ['T<sub>Sd</sub>', UN.M(s.T), UN.m]].filter(([k, v], i) => i < 2 || Math.abs(v) > 1e-6);
@@ -194,7 +202,8 @@ function tabelaVerificacao(ids, D, bInfo, util) {
 }
 
 // ------------------------------------------------------------------ relatorio
-function gerarRelatorio() {
+export function gerarRelatorio() {
+  const M = estado.M, RES = estado.RES, ARQ = estado.ARQ;
   if (!RES || !RES.ok || !RES.relatorio) return '<div class="rel"><p class="exp">Calcule o modelo (F5) para gerar o relatório.</p></div>';
   const R = RES.relatorio, D = RES.dim, env = REL.env;
   const bInfo = {}; for (const b of R.barras) bInfo[b.id] = b;
@@ -205,7 +214,7 @@ function gerarRelatorio() {
   const piorEls = ids.filter(id => D[id] && D[id].els).sort((a, b) => D[b].els.razao - D[a].els.razao)[0];
   const nAlerta = ids.filter(id => util(id) > LIM_ALERTA && util(id) <= 1).length;
   const agora = new Date().toLocaleString('pt-BR');
-  const nomeModelo = (typeof ARQ !== 'undefined' && ARQ) || (M && M.descricao) || 'modelo sem nome';
+  const nomeModelo = ARQ || (M && M.descricao) || 'modelo sem nome';
   let h = `<div class="rel">
   <h1>Relatório de análise e dimensionamento</h1>
   <div class="sub">${re(nomeModelo)} · ${agora} · ${R.barras.length} barras · ${Object.keys(R.secoes).length} perfis ·
@@ -281,7 +290,7 @@ function gerarRelatorio() {
     <details><summary>Combinações (${R.combinacoes.length})</summary><div class="tab-wrap"><table><thead><tr><th>nome</th><th>tipo</th><th>expressão</th></tr></thead><tbody>
     ${R.combinacoes.map(c => `<tr><td>${re(c.nome)}</td><td>${re(c.tipo)}</td><td>${Object.entries(c.fatores).map(([k, v]) => `${rf(v, 2)}·${re(k)}`).join(' + ')}</td></tr>`).join('')}
     </tbody></table></div></details>
-    ${R.vento_dados && R.vento_dados.entrada && typeof memoriaVentoHTML === 'function'
+    ${R.vento_dados && R.vento_dados.entrada
       ? `<details open><summary>Memória de cálculo do vento (NBR 6123:2023)</summary>${memoriaVentoHTML(R.vento_dados)}</details>
          ${R.vento_texto ? `<details class="rel-sem-print"><summary>Memória do vento em texto</summary><pre style="font-size:10px">${re(R.vento_texto.join('\n'))}</pre></details>` : ''}`
       : (R.vento_texto ? `<details open><summary>Memória de cálculo do vento (NBR 6123:2023)</summary><pre style="font-size:10px;white-space:pre;overflow-x:auto">${re(R.vento_texto.join('\n'))}</pre></details>` : '')}</section>`;
@@ -322,7 +331,7 @@ function gerarRelatorio() {
       <div class="exp" style="margin:0">${re(d.norma)} · nós ${b.ni}→${b.nf} · L = ${rfS(UN.L(b.L))} ${UN.l} · ${rf(b.kg, 1)} kg</div>
       <div class="kv2"><div><span>Ly</span>${rfS(UN.L(t.Ly))} ${UN.l}</div><div><span>Lz</span>${rfS(UN.L(t.Lz))} ${UN.l}</div><div><span>Lt / Lb</span>${rfS(UN.L(t.Lt))} / ${rfS(UN.L(t.Lb))}</div></div>
       ${tabelaSdRd(R.envoltoria[id], t)}
-      <div class="exp" style="margin:4px 0">compressão: modo ${re(t.modo_c)}, χ = ${rf(t.chi, 3)} · flexão My: modo ${re(t.modo_My)}${t.Nl ? ` · Nl = ${rfS(UN.F(t.Nl))} ${UN.f}` : ''}${t.Ndist ? ` · Ndist = ${rfS(UN.F(t.Ndist))} ${UN.f}` : ''}</div>
+      ${t.tirante && !t.tirante.carregado ? `<div class="exp" style="margin:4px 0">${textoTirante(t)}</div>` : `<div class="exp" style="margin:4px 0">compressão: modo ${re(t.modo_c)}, χ = ${rf(t.chi, 3)} · flexão My: modo ${re(t.modo_My)}${t.Nl ? ` · Nl = ${rfS(UN.F(t.Nl))} ${UN.f}` : ''}${t.Ndist ? ` · Ndist = ${rfS(UN.F(t.Ndist))} ${UN.f}` : ''}</div>`}
       ${pontoCritico(d)}
       <div class="exp" style="margin:8px 0 4px"><b>Verificações</b> <span style="color:var(--t3)">(mouse: solicitantes de cada uma)</span></div>
       ${graficoHB(pv.map(([k, v]) => ({rot: re(k), titulo: k, vals: [v * 100], dica: `${k}: ${relPct(v)}\n` + textoSd((d.sd_verif || {})[k])})), S1, {ref: 100, refRot: '', fmt: v => Math.round(v) + '%'})}
@@ -378,7 +387,7 @@ function tabelaCriticas(ids, D, R, util, n = 10) {
 }
 
 // ------------------------------------------------------------------ interacao (dicas e crosshair)
-function instalarDicas(raiz, doc = document) {
+export function instalarDicas(raiz, doc = document) {
   let dica = doc.querySelector('.rel-dica');
   if (!dica) { dica = doc.createElement('div'); dica.className = 'rel-dica'; doc.body.appendChild(dica); }
   const mostrar = (txt, e) => { dica.textContent = txt; dica.style.display = 'block';
@@ -401,28 +410,29 @@ function instalarDicas(raiz, doc = document) {
 }
 
 // ------------------------------------------------------------------ aba e janela
-async function atualizarRelatorio() {
+export async function atualizarRelatorio() {
+  const RES = estado.RES;
   const el = document.getElementById('relatorio'); if (!el) return;
   if (!RES || !RES.ok) { el.innerHTML = '<div class="rel"><p class="exp">Calcule o modelo (F5) para gerar o relatório.</p></div>'; REL.env = null; return; }
   el.innerHTML = gerarRelatorio();
   if (!REL.env) {
-    try { REL.env = await api('/api/resultado', {nome: '__ENV_ELU__', n: 21}); el.innerHTML = gerarRelatorio(); } catch (e) { /* sem diagramas */ }
+    try { REL.env = await api('/api/resultado', {nome: '__ENV_ELU__', n: 21}); el.innerHTML = gerarRelatorio(); } catch { /* sem diagramas */ }
   }
 }
-function paginaRelatorio(auto) {
+export function paginaRelatorio(auto) {
   return `<!doctype html><html lang="pt-br"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Relatório CalcMetal</title><style>body{margin:0;padding:20px;background:#f9f9f7}.rel{max-width:1200px;margin:0 auto}
 .barra-acoes{max-width:1200px;margin:0 auto 12px;display:flex;gap:8px}.barra-acoes button{font:inherit;padding:6px 12px;border:1px solid #c3c2b7;border-radius:6px;background:#fff;cursor:pointer}
 @media print{.barra-acoes{display:none}body{padding:0}}${REL_CSS}</style></head><body>
 <div class="barra-acoes"><button onclick="print()">Imprimir / salvar PDF</button></div>${gerarRelatorio()}
-<script>${['rf', 're'].map(n => `const ${n} = ${window['__' + n]};`).join('\n')}
+<script>${[['rf', rf], ['re', re]].map(([n, fn]) => `const ${n} = ${fn.toString()};`).join('\n')}
 ${instalarDicas.toString()}
 instalarDicas(document.querySelector('.rel'));${auto ? 'setTimeout(()=>print(),400);' : ''}<\/script></body></html>`;
 }
-window.__rf = rf.toString(); window.__re = re.toString();
-async function abrirRelatorioJanela(pdf = false) {
+export async function abrirRelatorioJanela(pdf = false) {
+  const RES = estado.RES;
   if (!RES || !RES.ok) return status('Calcule o modelo primeiro', 'erro');
-  if (!REL.env) { try { REL.env = await api('/api/resultado', {nome: '__ENV_ELU__', n: 21}); } catch (e) { /* sem diagramas */ } }
+  if (!REL.env) { try { REL.env = await api('/api/resultado', {nome: '__ENV_ELU__', n: 21}); } catch { /* sem diagramas */ } }
   // Na janela propria do CalcMetal (pywebview) nao ha pop-ups: o servidor guarda a pagina e ela abre no navegador padrao.
   if (window.pywebview) {
     await api('/api/relatorio_temp', {html: paginaRelatorio(pdf)});
@@ -432,11 +442,12 @@ async function abrirRelatorioJanela(pdf = false) {
   const w = window.open('', '_blank'); if (!w) return status('O navegador bloqueou a janela — permita pop-ups para 127.0.0.1', 'erro');
   w.document.open(); w.document.write(paginaRelatorio(pdf)); w.document.close();
 }
-function baixarRelatorioHTML() {
+export function baixarRelatorioHTML() {
+  const RES = estado.RES, ARQ = estado.ARQ;
   if (!RES || !RES.ok) return status('Calcule o modelo primeiro', 'erro');
-  baixar(((typeof ARQ !== 'undefined' && ARQ) || 'modelo').replace(/\.json$/, '').split('/').pop() + '_relatorio.html', paginaRelatorio(false), 'text/html');
+  baixar((ARQ || 'modelo').replace(/\.json$/, '').split('/').pop() + '_relatorio.html', paginaRelatorio(false), 'text/html');
 }
-(function iniciarRelatorio() {
+export function initRelatorio() {
   const st = document.createElement('style'); st.textContent = REL_CSS; document.head.appendChild(st);
   for (const id of ['relatorio', 'selecao']) { const el = document.getElementById(id); if (el) instalarDicas(el); }
-})();
+}

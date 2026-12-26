@@ -1,5 +1,9 @@
 // CalcMetal - assistente de vento (NBR 6123). Perguntas -> calculo automatico -> cargas no portico.
-'use strict';
+import { estado, $, $$, esc, fmt, num, api, modal, avisar, status } from './estado.js';
+import { UN, fmtS, fmtP, vUN } from './unidades.js';
+import { memoriaVentoHTML } from './memoria_vento.js';
+import { instalarDicas } from './relatorio.js';
+import { renderTudo, alterado } from './app.js';
 
 const AV = {resp: null, ultimo: null, caso: 0, tm: null, seq: 0};
 
@@ -18,7 +22,7 @@ const AV_UF = [
 ];
 // memoria de calculo no assistente: ilustrada (figuras) + texto
 function avMemoria(r) {
-  const ilu = r.memoria_dados && r.memoria_dados.entrada && typeof memoriaVentoHTML === 'function';
+  const ilu = r.memoria_dados && r.memoria_dados.entrada;
   return `<details><summary class="dica" style="cursor:pointer">Memória de cálculo (passo a passo, para conferência)</summary>
     ${ilu ? memoriaVentoHTML(r.memoria_dados) : ''}
     <details${ilu ? '' : ' open'}><summary class="dica" style="cursor:pointer">em texto</summary><pre style="font-size:10.5px;white-space:pre;overflow-x:auto;max-height:50vh">${esc((r.memoria || []).join('\n'))}</pre></details></details>`;
@@ -58,6 +62,7 @@ const AV_CPI = [
 ];
 
 function avPadrao() {
+  const M = estado.M;
   const v = M.vento || {}, a = v.assistente || {};
   return {
     V0: v.V0 ?? 35, uf: a.uf || '', topografia: a.topografia || (v.S1 === 0.9 ? 'vale' : 'plano'), theta_talude: a.theta_talude ?? 15, d_talude: vUN(UN.L(a.d_talude ?? 30)), z_talude: a.z_talude === '' || a.z_talude === undefined ? '' : vUN(UN.L(a.z_talude)),
@@ -163,7 +168,8 @@ function avBarrasHTML(br, auto) {
   return Object.entries(nomes).map(([k, t]) => `<label>${t}${auto ? '<span class="auto">automático</span>' : ''}<input data-avb="${k}" value="${(br && br[k] || []).join(', ')}"></label>`).join('');
 }
 
-function abrirAssistenteVento() {
+export function abrirAssistenteVento() {
+  const M = estado.M;
   if (!M || !M.barras.length) return status('Crie ou abra um modelo primeiro', 'erro');
   AV.resp = avPadrao(); AV.ultimo = null; AV.caso = 0;
   modal('Assistente de vento — NBR 6123', avHTML(AV.resp), async () => {
@@ -183,7 +189,7 @@ function abrirAssistenteVento() {
 function avLigarPerguntas() {
   if ($('#av-redetectar')) $('#av-redetectar').onclick = () => { AV.resp.barras = null; avCalcular(); };
 }
-function instalarDicasSeHouver(el) { if (typeof instalarDicas === 'function') instalarDicas(el); }
+function instalarDicasSeHouver(el) { instalarDicas(el); }
 
 function avMudou(e) {
   const t = e.target;
@@ -212,6 +218,7 @@ function avMudou(e) {
 }
 
 async function avCalcular() {
+  const M = estado.M;
   const seq = ++AV.seq, el = $('#av-res'); if (!el) return;
   const base = JSON.parse(JSON.stringify(M)); delete base.vento;
   try {
@@ -271,6 +278,7 @@ function avResultadoHTML(r) {
 
 // esquema do portico com as cargas do caso escolhido (setas para dentro = pressao, para fora = succao)
 function avEsquema(r, caso) {
+  const M = estado.M;
   if (!caso) return '';
   const nos = {}; for (const n of M.nos) nos[n.id] = n;
   const xs = M.nos.map(n => n.x), zs = M.nos.map(n => n.z);

@@ -3,12 +3,21 @@ from __future__ import annotations
 import math
 import numpy as np
 
-FORMADOS_A_FRIO = {'U', 'Ue', 'Cr', 'Z', 'Ze', 'L', 'TR', 'CA', 'IE', '2L', '2U', 'CU', '2LF'}
+FORMADOS_A_FRIO = {'U', 'Ue', 'Cr', 'Z', 'Ze', 'L', 'TR', 'CA', 'IE', '2L', '2U', '2Ue', 'CU', '2LF'}
 LAMINADOS = {'W', 'HP', 'IPE', 'HE', 'HL', 'HD'}
 SOLDADOS = {'CS', 'CVS', 'VS', 'PS', 'I'}
+CONCRETO_TIPOS = {'CRet', 'CT', 'CCirc'}
+MISTA_TIPOS = {'VMista'}
+PILAR_MISTO_TIPOS = {'PMistoP', 'PMistoR'}
 
 
 def norma_da_secao(sec):
+    if sec.tipo in CONCRETO_TIPOS:
+        return 'NBR 6118'
+    if sec.tipo in MISTA_TIPOS:
+        return 'NBR 8800 (Mista)'
+    if sec.tipo in PILAR_MISTO_TIPOS:
+        return 'NBR 8800 (Pilar Misto)'
     return 'NBR 14762' if sec.tipo in FORMADOS_A_FRIO else 'NBR 8800'
 
 

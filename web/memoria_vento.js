@@ -3,11 +3,10 @@
 // planta e corte da edificacao, perfil de S2, fluxo V0 -> q, tabelas de Cpe com a linha usada e a
 // interpolacao, e um desenho por caso (portico: setas de pressao/succao; paineis: planta colorida).
 // HTML sem JS proprio: funciona no modal, no relatorio e no relatorio exportado (PDF).
-'use strict';
 
 const MV_COR = {p: '#c4320a', s: '#2f6fd6', linha: '#5b6676', suave: '#8a94a3', fundo: '#f6f8fb', borda: '#d9dee6', ed: '#1c2430'};
 
-const MV_CSS = `
+export const MV_CSS = `
 .mv{font-size:12.5px;color:#1c2430;line-height:1.45}
 .mv h3{font-size:14px;margin:18px 0 8px;padding-bottom:4px;border-bottom:2px solid #2f6fd6;display:flex;gap:8px;align-items:baseline}
 .mv h3 .nr{background:#2f6fd6;color:#fff;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;flex:none}
@@ -287,7 +286,7 @@ function mvCasosPaineis(d, local) {
 }
 
 // ---------------------------------------------------------------- pagina completa
-function memoriaVentoHTML(d) {
+export function memoriaVentoHTML(d) {
   if (!d || !d.entrada) return '<div class="mv"><div class="aviso">Memória ilustrada indisponível: refaça o vento ou reinicie o servidor.</div></div>';
   const e = d.entrada, g = d.geo, s2 = d.s2, q = d.q;
   let h = `<style>${MV_CSS}</style><div class="mv">`;

@@ -243,3 +243,152 @@ def trelica(p: dict) -> dict:
     return {'descricao': desc + obs_trav,
             'peso_proprio': 'PP', 'material_padrao': p.get('aco', 'ZAR-250'),
             'nos': nos, 'barras': barras, 'cargas_barras': cargas, 'acoes': acoes, 'gerar_combinacoes': True}
+
+
+def portico_concreto(p: dict) -> dict:
+    """Portico plano de concreto armado (NBR 6118:2023).
+    p: vaos (num), comprimento_vao (m), pavimentos (num), pe_direito (m),
+       secao_pilar ('CONC 250x400'), secao_viga ('CONC 200x500'), concreto ('C25'),
+       carga_perm (kN/m), sobrecarga (kN/m), base ('engaste'|'articulado').
+    """
+    n_vaos = max(1, int(p.get('vaos', 2)))
+    L_vao = float(p.get('comprimento_vao', 5.0))
+    n_pav = max(1, int(p.get('pavimentos', 2)))
+    h_pav = float(p.get('pe_direito', 3.2))
+    sec_p = str(p.get('secao_pilar', 'CONC 250x400'))
+    sec_v = str(p.get('secao_viga', 'CONC 200x500'))
+    conc = str(p.get('concreto', 'C25')).upper()
+    base = str(p.get('base', 'engaste'))
+    cp = float(p.get('carga_perm', 12.0))
+    sc = float(p.get('sobrecarga', 8.0))
+    if L_vao <= 0 or h_pav <= 0:
+        raise ValueError('Portico de concreto: vao e pe-direito devem ser maiores que zero')
+
+    nos = []
+    id_no = {}
+    nid = 1
+    for j in range(n_pav + 1):
+        z = round(j * h_pav, 6)
+        for i in range(n_vaos + 1):
+            x = round(i * L_vao, 6)
+            no_d = {'id': nid, 'x': x, 'y': 0.0, 'z': z}
+            if j == 0:
+                no_d['apoio'] = base if base in ('engaste', 'articulado') else 'engaste'
+            nos.append(no_d)
+            id_no[(i, j)] = nid
+            nid += 1
+
+    barras = []
+    vigas_ids = []
+    bid = 1
+    for j in range(n_pav):
+        for i in range(n_vaos + 1):
+            barras.append({
+                'id': bid, 'ni': id_no[(i, j)], 'nf': id_no[(i, j + 1)],
+                'secao': sec_p, 'material': conc, 'funcao': 'pilar',
+            })
+            bid += 1
+        for i in range(n_vaos):
+            barras.append({
+                'id': bid, 'ni': id_no[(i, j + 1)], 'nf': id_no[(i + 1, j + 1)],
+                'secao': sec_v, 'material': conc, 'funcao': 'viga',
+            })
+            vigas_ids.append(bid)
+            bid += 1
+
+    return {
+        'descricao': f'Portico Concreto Armado: {n_vaos}x{L_vao:g} m, {n_pav} pav., {conc}',
+        'peso_proprio': 'PP',
+        'concreto_padrao': conc,
+        'material_padrao': conc,
+        'nos': nos,
+        'barras': barras,
+        'cargas_barras': [
+            {'caso': 'CP', 'barra': vigas_ids, 'q': [0, 0, -cp]},
+            {'caso': 'SC', 'barra': vigas_ids, 'q': [0, 0, -sc]},
+        ],
+        'acoes': {
+            'PP': {'natureza': 'permanente', 'categoria': 'moldada_local'},
+            'CP': {'natureza': 'permanente', 'categoria': 'geral'},
+            'SC': {'natureza': 'variavel', 'categoria': 'uso_comercial'},
+        },
+        'analise': {'segunda_ordem': True, 'imperfeicoes': True, 'reducao_rigidez': 'auto'},
+        'gerar_combinacoes': True,
+    }
+
+
+def estrutura_mista(p: dict) -> dict:
+    """Estrutura mista: pilares de concreto armado + viga de piso mista + cobertura metalica.
+    p: vao (m), pe_direito_piso (m), pe_direito_cob (m), altura_cumeeira (m),
+       secao_pilar ('CONC 300x400'), perfil_viga_mista ('W 250 x 32.7'),
+       hf_laje (mm), bf_laje (mm), concreto ('C30'), aco_mista ('ASTM A572 GR50'),
+       perfil_cob ('Ue 200 x 75 x 20 x 2.65'), aco_cob ('ZAR-250'),
+       cp_piso (kN/m), sc_piso (kN/m), cp_cob (kN/m), sc_cob (kN/m).
+    """
+    vao = float(p.get('vao', 8.0))
+    hp = float(p.get('pe_direito_piso', 3.5))
+    hcob = float(p.get('pe_direito_cob', 3.0))
+    hcum = float(p.get('altura_cumeeira', 0.8))
+    if vao <= 0 or hp <= 0 or hcob <= 0:
+        raise ValueError('Estrutura mista: dimensoes devem ser maiores que zero')
+
+    conc = str(p.get('concreto', 'C30')).upper()
+    aco_m = str(p.get('aco_mista', 'ASTM A572 GR50'))
+    aco_c = str(p.get('aco_cob', 'ZAR-250'))
+    sec_p = str(p.get('secao_pilar', 'CONC 300x400'))
+    perf_vm = str(p.get('perfil_viga_mista', 'W 250 x 32.7'))
+    hf = float(p.get('hf_laje', 120))
+    bf = float(p.get('bf_laje', 1500))
+    sec_vm = f'VMISTA {perf_vm} + {hf:g}x{bf:g} {conc}'
+    sec_cob = str(p.get('perfil_cob', 'Ue 200 x 75 x 20 x 2.65'))
+
+    z1 = round(hp, 6)
+    z2 = round(hp + hcob, 6)
+    z3 = round(hp + hcob + hcum, 6)
+    nos = [
+        {'id': 1, 'x': 0.0, 'y': 0.0, 'z': 0.0, 'apoio': 'engaste'},
+        {'id': 2, 'x': vao, 'y': 0.0, 'z': 0.0, 'apoio': 'engaste'},
+        {'id': 3, 'x': 0.0, 'y': 0.0, 'z': z1},
+        {'id': 4, 'x': vao, 'y': 0.0, 'z': z1},
+        {'id': 5, 'x': 0.0, 'y': 0.0, 'z': z2},
+        {'id': 6, 'x': vao / 2.0, 'y': 0.0, 'z': z3},
+        {'id': 7, 'x': vao, 'y': 0.0, 'z': z2},
+    ]
+    barras = [
+        {'id': 1, 'ni': 1, 'nf': 3, 'secao': sec_p, 'material': conc, 'funcao': 'pilar'},
+        {'id': 2, 'ni': 2, 'nf': 4, 'secao': sec_p, 'material': conc, 'funcao': 'pilar'},
+        {'id': 3, 'ni': 3, 'nf': 4, 'secao': sec_vm, 'material': aco_m, 'funcao': 'viga_piso',
+         'lib_i': 'rotula', 'lib_f': 'rotula'},
+        {'id': 4, 'ni': 3, 'nf': 5, 'secao': sec_p, 'material': conc, 'funcao': 'pilar'},
+        {'id': 5, 'ni': 4, 'nf': 7, 'secao': sec_p, 'material': conc, 'funcao': 'pilar'},
+        {'id': 6, 'ni': 5, 'nf': 6, 'secao': sec_cob, 'material': aco_c, 'funcao': 'viga_cobertura',
+         'flambagem': {'Lz': 1.5, 'Lt': 1.5, 'Lb': 1.5}},
+        {'id': 7, 'ni': 6, 'nf': 7, 'secao': sec_cob, 'material': aco_c, 'funcao': 'viga_cobertura',
+         'flambagem': {'Lz': 1.5, 'Lt': 1.5, 'Lb': 1.5}},
+    ]
+    cp_piso = float(p.get('cp_piso', 8.0))
+    sc_piso = float(p.get('sc_piso', 12.0))
+    cp_cob = float(p.get('cp_cob', 0.8))
+    sc_cob = float(p.get('sc_cob', 1.25))
+
+    return {
+        'descricao': f'Estrutura Mista: vao {vao:g} m ({conc} + {perf_vm} + {sec_cob})',
+        'peso_proprio': 'PP',
+        'concreto_padrao': conc,
+        'material_padrao': aco_c,
+        'nos': nos,
+        'barras': barras,
+        'cargas_barras': [
+            {'caso': 'CP', 'barra': [3], 'q': [0, 0, -cp_piso]},
+            {'caso': 'SC_PISO', 'barra': [3], 'q': [0, 0, -sc_piso]},
+            {'caso': 'CP', 'barra': [6, 7], 'q': [0, 0, -cp_cob]},
+            {'caso': 'SC_COB', 'barra': [6, 7], 'q': [0, 0, -sc_cob]},
+        ],
+        'acoes': {
+            'PP': {'natureza': 'permanente', 'categoria': 'moldada_local'},
+            'CP': {'natureza': 'permanente', 'categoria': 'geral'},
+            'SC_PISO': {'natureza': 'variavel', 'categoria': 'uso_comercial'},
+            'SC_COB': {'natureza': 'variavel', 'categoria': 'cobertura'},
+        },
+        'gerar_combinacoes': True,
+    }

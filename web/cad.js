@@ -1,38 +1,44 @@
-'use strict';
-/* CalcMetal - modelagem estilo CAD: linha de comando, snaps, plano de trabalho, selecao, desfazer.
-   Depende das funcoes globais de app.js (M, cam, proj, desenhar, renderNos...). */
+// CalcMetal - modelagem estilo CAD: linha de comando, snaps, plano de trabalho, selecao, desfazer.
+import { estado, hooks, $, $$, fmt, num, esc, modal, normalizar, apoioVet, apoioNome, mapaNos, proxId, APOIOS } from './estado.js';
+import { UN, vUN } from './unidades.js';
+import { CAMADA_PADRAO, camadas, disciplinaBarra, barraVisivel, barraEditavel, nosPorEstado, infoCamada, criarCamada, moverParaCamada, aposMudarCamadas, ocultarTodasCamadas, renderCamadas } from './camadas.js';
+import { criarPainel, renderPaineisLista } from './paineis.js';
+import { snapCruzamento, snapBarraEixo, snapLinhaEixo, desenharEixos } from './eixos.js';
+import { getTela, getCtx, desenhar, agendarDesenho, ajustar, proj, linha, texto, caixaModelo, objetoEm, renderNos, renderBarras, renderCargas, renderSelecao, renderTudo, alterado, atualizarContadores, abrirAba, painelDirAuto } from './app.js';
 
-const CAD = window.CAD = {
+export const CAD = {
   selB: new Set(), selN: new Set(),
   orto: false, osnap: true, grade: true, passo: false, esp: 1.0,
   plano: {modo: 'auto', nivel: null},
   cmd: null, ultimoCmd: null, cursor: null, janela: null, mouse: null,
-  pilhaDesf: [], pilhaRef: [], perfilAtual: null,
+  pilhaDesf: [], pilhaRef: [], perfilAtual: null, materialAtual: null, disciplinaAtual: 'metalica',
   medidas: [],                 // cotas do comando DIST: [[p1, p2], ...] (ficam na tela até Esc ou novo DIST)
 };
-const TOL = 1e-3;                                     // correcao 16: nó coincidente = 1 mm (igual ao MCP), única tolerância
+export const TOL = 1e-3;                                     // nó coincidente = 1 mm (igual ao MCP), única tolerância
 const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cruz3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const norma3 = a => Math.hypot(a[0], a[1], a[2]);
 const unit3 = a => { const n = norma3(a) || 1; return [a[0] / n, a[1] / n, a[2] / n]; };
 const arred = v => Math.round(v * 1e6) / 1e6;
-const pNo = n => [n.x, n.y, n.z];
+export const pNo = n => [n.x, n.y, n.z];
 const EIXOS = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 const PLANOS = {YZ: {k: 0, u: 1, v: 2}, XZ: {k: 1, u: 0, v: 2}, XY: {k: 2, u: 0, v: 1}};
 
 // ============================================================ linha de comando
-function hist(msg, cls) {
-  const h = $('#cmd-hist'); const d = document.createElement('div'); d.textContent = msg; if (cls) d.className = cls;
+export function hist(msg, cls) {
+  const h = $('#cmd-hist'); if (!h) return;
+  const d = document.createElement('div'); d.textContent = msg; if (cls) d.className = cls;
   h.appendChild(d); while (h.children.length > 60) h.removeChild(h.firstChild);
   h.scrollTop = h.scrollHeight;
 }
-function prompt_(t) { const p = $('#cmd-prompt'); p.textContent = t; p.classList.toggle('ativo', t !== 'Comando:'); p.title = t; }
-function promptPadrao() { prompt_('Comando:'); $('#cmd-input').removeAttribute('list'); }
+export function prompt_(t) { const p = $('#cmd-prompt'); if (!p) return; p.textContent = t; p.classList.toggle('ativo', t !== 'Comando:'); p.title = t; }
+function promptPadrao() { prompt_('Comando:'); if ($('#cmd-input')) delete $('#cmd-input').dataset.perfis; }
 
 // ============================================================ geometria da vista / plano
 function desproj(sx, sy, t) {
-  const r = TELA_R || tela.getBoundingClientRect();   // mesmo tamanho usado por proj() (o do último desenho)
+  const cam = estado.cam, tela = getTela();
+  const r = estado.TELA_R || tela.getBoundingClientRect();   // mesmo tamanho usado por proj() (o do último desenho)
   const rx = (sx - r.width / 2 - cam.px) / cam.s, up = -(sy - r.height / 2 - cam.py) / cam.s;
   const cy = Math.cos(cam.yaw), sy_ = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
   const ry = up * sp + t * cp, Z = up * cp - t * sp;
@@ -40,6 +46,7 @@ function desproj(sx, sy, t) {
 }
 function dirVista() { const a = desproj(0, 0, 0), b = desproj(0, 0, 1); return sub3(b, a); }
 function planoAtual() {
+  const M = estado.M;
   let nome = CAD.plano.modo;
   if (nome === 'auto') {
     const D = dirVista().map(Math.abs); const k = D.indexOf(Math.max(...D));
@@ -66,22 +73,36 @@ function pontoNoPlano(sx, sy) {
 
 // ============================================================ snaps
 function calcularCursor(sx, sy) {
+  const M = estado.M;
   if (!M) return null;
   const nos = mapaNos(), ult = CAD.cmd && CAD.cmd.ultimo;
   const nosVis = nosPorEstado().vis;                 // snaps so no que esta visivel
   const ign = CAD.cmd && CAD.cmd.ignorarNo;          // no sendo arrastado: nao faz snap nele nem nas barras dele
   const usaIgn = b => ign != null && (b.ni === ign || b.nf === ign);
+  // Plano fixo visto de frente: o que esta atras ou na frente dele fica sobreposto na tela e nao pode capturar o clique
+  const plF = CAD.plano.modo !== 'auto' ? planoAtual() : null, frontal = plF && Math.abs(unit3(dirVista())[plF.k]) > 0.999;
+  const fora = p => !!frontal && Math.abs(p[plF.k] - plF.nivel) > TOL;
   if (CAD.osnap) {
     let melhor = null, dmin = 11;
-    for (const n of M.nos) { if (!nosVis.has(n.id) || n.id === ign) continue; const p = proj(pNo(n)); const d = Math.hypot(p[0] - sx, p[1] - sy); if (d < dmin) { dmin = d; melhor = {p: pNo(n), tipo: 'nó', id: n.id}; } }
+    for (const n of M.nos) { if (!nosVis.has(n.id) || n.id === ign || fora(pNo(n))) continue; const p = proj(pNo(n)); const d = Math.hypot(p[0] - sx, p[1] - sy); if (d < dmin) { dmin = d; melhor = {p: pNo(n), tipo: 'nó', id: n.id}; } }
     if (melhor) return melhor;
     const inter = snapIntersecao(sx, sy, nos, usaIgn);
-    if (inter) return inter;
+    if (inter && !fora(inter.p)) return inter;
+    const cruz = snapCruzamento(sx, sy, planoAtual(), CAD.plano.modo !== 'auto');
+    if (cruz) return cruz;
     for (const b of M.barras) {
       if (!barraVisivel(b) || usaIgn(b)) continue;
       const a = nos[b.ni], f = nos[b.nf]; if (!a || !f) continue;
-      const m = [(a.x + f.x) / 2, (a.y + f.y) / 2, (a.z + f.z) / 2]; const p = proj(m);
+      const m = [(a.x + f.x) / 2, (a.y + f.y) / 2, (a.z + f.z) / 2]; if (fora(m)) continue; const p = proj(m);
       const d = Math.hypot(p[0] - sx, p[1] - sy); if (d < dmin) { dmin = d; melhor = {p: m, tipo: 'meio', id: b.id}; }
+    }
+    if (melhor) return melhor;
+    dmin = 9;
+    for (const b of M.barras) {                      // barra cortada por um eixo ou nível
+      if (!barraVisivel(b) || usaIgn(b)) continue;
+      const a = nos[b.ni], f = nos[b.nf]; if (!a || !f) continue;
+      const c = snapBarraEixo(sx, sy, pNo(a), pNo(f), dmin);
+      if (c && !fora(c.p)) { const q = proj(c.p); dmin = Math.hypot(q[0] - sx, q[1] - sy); melhor = c; }
     }
     if (melhor) return melhor;
   }
@@ -95,18 +116,22 @@ function calcularCursor(sx, sy) {
       const pa = proj(pNo(a)), pf = proj(pNo(f)), vx = pf[0] - pa[0], vy = pf[1] - pa[1], L2 = vx * vx + vy * vy || 1;
       const t = Math.max(0, Math.min(1, ((sx - pa[0]) * vx + (sy - pa[1]) * vy) / L2));
       const d = Math.hypot(pa[0] + t * vx - sx, pa[1] + t * vy - sy);
-      if (d < dmin) { dmin = d; melhor = {p: [a.x + (f.x - a.x) * t, a.y + (f.y - a.y) * t, a.z + (f.z - a.z) * t].map(arred), tipo: 'sobre barra', id: b.id}; }
+      const q = [a.x + (f.x - a.x) * t, a.y + (f.y - a.y) * t, a.z + (f.z - a.z) * t].map(arred);
+      if (d < dmin && !fora(q)) { dmin = d; melhor = {p: q, tipo: 'sobre barra', id: b.id}; }
     }
     if (melhor && !(CAD.orto && ult)) return melhor;
   }
   if (!p) return null;
   const pl = planoAtual();
   if (CAD.passo) { p[pl.u] = Math.round(p[pl.u] / CAD.esp) * CAD.esp; p[pl.v] = Math.round(p[pl.v] / CAD.esp) * CAD.esp; tipo = 'grade'; }
-  if (CAD.orto && ult) {
+  const comOrto = CAD.orto && ult;
+  if (CAD.osnap && !comOrto) { const e = snapLinhaEixo(p, [pl.u, pl.v]); if (e) return e; }
+  if (comOrto) {
     const d = sub3(p, ult);
     const ku = Math.abs(d[pl.u]) >= Math.abs(d[pl.v]) ? pl.u : pl.v;
     p = ult.slice(); p[ku] = ult[ku] + d[ku]; tipo = 'orto';
     if (CAD.passo) p[ku] = ult[ku] + Math.round(d[ku] / CAD.esp) * CAD.esp;
+    if (CAD.osnap) { const e = snapLinhaEixo(p, [ku]); if (e) return e; }
   }
   return {p: p.map(arred), tipo};
 }
@@ -122,6 +147,7 @@ function intersecaoSeg(p1, p2, p3, p4) {
 const TOL_INT = TOL;                                  // barras que passam a menos de 1 mm se cruzam
 // snap INTERSEÇÃO: cruzamento real (3D) de duas barras visiveis perto do cursor
 function snapIntersecao(sx, sy, nos, excluir) {
+  const M = estado.M;
   const perto = [];
   for (const b of M.barras) {
     if (!barraVisivel(b) || excluir(b)) continue;
@@ -148,7 +174,7 @@ function lerPonto(txt) {
   const pl = planoAtual(), ult = CAD.cmd && CAD.cmd.ultimo, base = ult || [0, 0, 0];
   const rel = s.startsWith('@'); if (rel) s = s.slice(1);
   const U = EIXOS[pl.u], V = EIXOS[pl.v];
-  const cv = v => (typeof UN !== 'undefined' ? UN.iL(v) : v);   // digitado na unidade da interface -> m
+  const cv = v => UN.iL(v);   // digitado na unidade da interface -> m
   if (s.includes('<')) {
     let [d, a] = s.split('<').map(Number); if (!isFinite(d) || !isFinite(a)) return null;
     d = cv(d);
@@ -170,28 +196,32 @@ function lerPonto(txt) {
 }
 
 // ============================================================ operacoes no modelo
-function salvarEstado() { CAD.pilhaDesf.push(JSON.stringify(M)); if (CAD.pilhaDesf.length > 150) CAD.pilhaDesf.shift(); CAD.pilhaRef = []; CAD.salvo = true; }
-// Rede de seguranca do Ctrl+Z (correcao 15): alterado() chama CAD.marcar(). Se o modelo mudou desde o ultimo
+export function salvarEstado() {
+  CAD.pilhaDesf.push(JSON.stringify(estado.M));
+  if (CAD.pilhaDesf.length > 150) CAD.pilhaDesf.shift();
+  CAD.pilhaRef = []; CAD.salvo = true;
+}
+// Rede de seguranca do Ctrl+Z: alterado() chama CAD.marcar(). Se o modelo mudou desde o ultimo
 // estado conhecido e ninguem chamou salvarEstado() antes (tabelas, editor de combinacoes, campos da selecao),
 // empilha o estado anterior. Assim toda edicao que avisa alterado() pode ser desfeita.
 CAD.marcar = function () {
-  const atual = JSON.stringify(M);
+  const atual = JSON.stringify(estado.M);
   if (!CAD.salvo && CAD.ultimo && CAD.ultimo !== atual) {
     CAD.pilhaDesf.push(CAD.ultimo); if (CAD.pilhaDesf.length > 150) CAD.pilhaDesf.shift(); CAD.pilhaRef = [];
   }
   CAD.ultimo = atual; CAD.salvo = false;
 };
 function restaurar(json) {
-  const m = normalizar(JSON.parse(json)); M = m; CAD.ultimo = JSON.stringify(M); CAD.salvo = false;   // desfazer/refazer nao empilha de novo
-  for (const s of [CAD.selB, CAD.selN]) s.clear(); SEL = null;
+  const m = normalizar(JSON.parse(json)); estado.M = m; CAD.ultimo = JSON.stringify(m); CAD.salvo = false;   // desfazer/refazer nao empilha de novo
+  for (const s of [CAD.selB, CAD.selN]) s.clear(); estado.SEL = null;
   renderTudo(); alterado(); renderSelecao();
 }
-function desfazerOp() { if (!CAD.pilhaDesf.length) return hist('Nada para desfazer.'); CAD.pilhaRef.push(JSON.stringify(M)); restaurar(CAD.pilhaDesf.pop()); hist('Desfeito.', 'ok'); }
-function refazerOp() { if (!CAD.pilhaRef.length) return hist('Nada para refazer.'); CAD.pilhaDesf.push(JSON.stringify(M)); restaurar(CAD.pilhaRef.pop()); hist('Refeito.', 'ok'); }
-function posAlteracao() { renderNos(); renderBarras(); renderCargas(); atualizarContadores(); alterado(); renderSelecao(); }
+function desfazerOp() { if (!CAD.pilhaDesf.length) return hist('Nada para desfazer.'); CAD.pilhaRef.push(JSON.stringify(estado.M)); restaurar(CAD.pilhaDesf.pop()); hist('Desfeito.', 'ok'); }
+function refazerOp() { if (!CAD.pilhaRef.length) return hist('Nada para refazer.'); CAD.pilhaDesf.push(JSON.stringify(estado.M)); restaurar(CAD.pilhaRef.pop()); hist('Refeito.', 'ok'); }
+export function posAlteracao() { renderNos(); renderBarras(); renderCargas(); renderPaineisLista(); atualizarContadores(); alterado(); renderSelecao(); }
 
-function acharNo(p) { return M.nos.find(n => Math.abs(n.x - p[0]) < TOL && Math.abs(n.y - p[1]) < TOL && Math.abs(n.z - p[2]) < TOL); }
-function novoNo(p) { const n = {id: proxId(M.nos), x: arred(p[0]), y: arred(p[1]), z: arred(p[2])}; M.nos.push(n); return n.id; }
+function acharNo(p) { return estado.M.nos.find(n => Math.abs(n.x - p[0]) < TOL && Math.abs(n.y - p[1]) < TOL && Math.abs(n.z - p[2]) < TOL); }
+function novoNo(p) { const M = estado.M; const n = {id: proxId(M.nos), x: arred(p[0]), y: arred(p[1]), z: arred(p[2])}; M.nos.push(n); return n.id; }
 function noEm(p, dividir = true) {
   const ex = acharNo(p); if (ex) return ex.id;
   const id = novoNo(p);
@@ -200,6 +230,7 @@ function noEm(p, dividir = true) {
 }
 // divide (e assim liga) toda barra cujo trecho interno passa pelo nó nid
 function conectarNo(nid) {
+  const M = estado.M;
   const nos = mapaNos(), p = pNo(nos[nid]); let n = 0;
   for (const b of [...M.barras]) {
     if (b.ni === nid || b.nf === nid) continue;
@@ -213,6 +244,7 @@ function conectarNo(nid) {
   return n;
 }
 function dividirBarraEm(b, nid) {
+  const M = estado.M;
   const nos = mapaNos(), L1 = norma3(sub3(pNo(nos[nid]), pNo(nos[b.ni])));
   const b2 = JSON.parse(JSON.stringify(b)); b2.id = proxId(M.barras); b2.ni = nid; b2.nf = b.nf;
   b2.lib_i = 'nenhuma'; b2.lib_f = b.lib_f || 'nenhuma'; b.nf = nid; b.lib_f = 'nenhuma';
@@ -236,16 +268,39 @@ function dividirBarraEm(b, nid) {
   for (const c of M.cargas_moveis || []) { const i = (c.barras || []).indexOf(b.id); if (i >= 0) c.barras.splice(i + 1, 0, b2.id); }
   return b2.id;
 }
-function perfilPadrao() { return CAD.perfilAtual || (M.barras.length ? M.barras[M.barras.length - 1].secao : 'Ue 200 x 75 x 25 x 2.65'); }
+function perfilPadrao() { const M = estado.M; return CAD.perfilAtual || (M && M.barras.length ? M.barras[M.barras.length - 1].secao : 'Ue 200 x 75 x 25 x 2.65'); }
+export function limparResultadoBarra(ids) {
+  for (const id of ids || []) {
+    if (estado.RES && estado.RES.dim) delete estado.RES.dim[id];
+    if (estado.DIAG && estado.DIAG.barras) delete estado.DIAG.barras[id];
+  }
+}
+let CRIADAS = null;                                    // ids criados por novaBarra durante um lancamento em lote
 function novaBarra(ni, nf, modelo) {
+  const M = estado.M;
   if (ni === nf) return null;
   const ex = M.barras.find(b => (b.ni === ni && b.nf === nf) || (b.ni === nf && b.nf === ni)); if (ex) return ex.id;
   const b = modelo ? JSON.parse(JSON.stringify(modelo)) : {secao: perfilPadrao()};
-  if (!modelo && M.camada_atual && M.camada_atual !== CAMADA_PADRAO) b.camada = M.camada_atual;   // barra nova vai para a camada atual
-  b.id = proxId(M.barras); b.ni = ni; b.nf = nf; M.barras.push(b); return b.id;
+  if (!modelo) {
+    const disc = disciplinaBarra(b);
+    if (disc === 'concreto') {
+      b.material = (CAD.materialAtual && estado.CONCRETOS && estado.CONCRETOS[CAD.materialAtual])
+        ? CAD.materialAtual : (M.concreto_padrao || 'C25');
+    } else {
+      if (CAD.materialAtual && estado.ACOS && estado.ACOS[CAD.materialAtual]) b.material = CAD.materialAtual;
+      else if (!M.material_padrao || (estado.CONCRETOS && estado.CONCRETOS[M.material_padrao])) b.material = 'ASTM A572 GR50';
+      else b.material = M.material_padrao;
+    }
+    if (estado.DISCIPLINAS) estado.DISCIPLINAS[disc] = true;
+    if (M.camada_atual && M.camada_atual !== CAMADA_PADRAO) b.camada = M.camada_atual;   // barra nova vai para a camada atual
+  }
+  b.id = proxId(M.barras); b.ni = ni; b.nf = nf; M.barras.push(b); CRIADAS?.add(b.id);
+  limparResultadoBarra([b.id]);
+  return b.id;
 }
 function barraConectada(pa, pb, modelo) {
   // cria a barra pa->pb dividindo-a nos nos existentes que estejam sobre ela
+  const M = estado.M;
   const ni = noEm(pa), nf = noEm(pb);
   const A = pa, AB = sub3(pb, pa), L2 = dot3(AB, AB);
   const meio = M.nos.filter(n => n.id !== ni && n.id !== nf).map(n => {
@@ -257,41 +312,66 @@ function barraConectada(pa, pb, modelo) {
   for (let i = 0; i < seq.length - 1; i++) { const id = novaBarra(seq[i], seq[i + 1], modelo); if (id) ids.push(id); }
   return ids;
 }
-function nosDaSelecao() { const s = new Set(CAD.selN); const mb = new Set(CAD.selB); for (const b of M.barras) if (mb.has(b.id)) { s.add(b.ni); s.add(b.nf); } return s; }
-function limparOrfaos(candidatos) {
-  const usados = new Set(); for (const b of M.barras) { usados.add(b.ni); usados.add(b.nf); }
-  const comCarga = new Set(M.cargas_nodais.map(c => c.no));
-  M.nos = M.nos.filter(n => usados.has(n.id) || !candidatos.has(n.id) || (apoioVet(n.apoio).some(v => v)) || comCarga.has(n.id));
+export function nosDaSelecao() { const M = estado.M; const s = new Set(CAD.selN); const mb = new Set(CAD.selB); for (const b of M.barras) if (mb.has(b.id)) { s.add(b.ni); s.add(b.nf); } return s; }
+function limparOrfaos(candidatos, m = estado.M) {
+  const usados = new Set(); for (const b of m.barras) { usados.add(b.ni); usados.add(b.nf); }
+  const comCarga = new Set((m.cargas_nodais || []).map(c => c.no));
+  m.nos = m.nos.filter(n => usados.has(n.id) || !candidatos.has(n.id) || (apoioVet(n.apoio).some(v => v)) || comCarga.has(n.id));
 }
 function apagarSelecao() {
   const nb = CAD.selB.size, nn = CAD.selN.size; if (!nb && !nn) return hist('Nada selecionado.', 'er');
   salvarEstado();
   removerBarras(CAD.selB, CAD.selN);
-  CAD.selB.clear(); CAD.selN.clear(); SEL = null;
+  CAD.selB.clear(); CAD.selN.clear(); estado.SEL = null;
   posAlteracao(); hist(`${nb} barra(s) e ${nn} nó(s) apagados.`, 'ok');
 }
-// remove barras/nós e tudo o que dependia deles (nós soltos, cargas). Não salva estado nem redesenha.
-function removerBarras(selB, selN = new Set()) {
-  const nosAntes = mapaNos();
-  const remN = new Set(selN), cand = new Set();
-  M.barras = M.barras.filter(b => { const del = selB.has(b.id) || remN.has(b.ni) || remN.has(b.nf); if (del) { cand.add(b.ni); cand.add(b.nf); } return !del; });
-  M.nos = M.nos.filter(n => !remN.has(n.id));
-  limparOrfaos(cand);
-  const ids = new Set(M.barras.map(b => b.id)), nids = new Set(M.nos.map(n => n.id));
-  M.cargas_barras = M.cargas_barras.map(c => { const l = (Array.isArray(c.barra) ? c.barra : [c.barra]).filter(i => ids.has(i)); return l.length ? {...c, barra: l.length === 1 ? l[0] : l} : null; }).filter(Boolean);
-  M.cargas_nodais = M.cargas_nodais.filter(c => nids.has(c.no));
-  if (M.cargas_pontuais) M.cargas_pontuais = M.cargas_pontuais.filter(c => ids.has(c.barra));
-  if (M.cargas_moveis) M.cargas_moveis = M.cargas_moveis.filter(c => (c.barras || []).every(i => ids.has(i)));
-  if (M.paineis) {                                    // painéis: tira nós/barras apagados; painel com menos de 3 nós deixa de existir
-    for (const p of M.paineis) {
+// remove barras/nós e tudo o que dependia deles (nós soltos, cargas, painéis, vento, gussets). Não salva estado nem redesenha.
+export function removerBarras(selB, selN = new Set(), m = estado.M) {
+  const nosAntes = mapaNos(m);
+  const remN = new Set(selN), cand = new Set(), removidas = new Set();
+  m.barras = (m.barras || []).filter(b => {
+    const del = selB.has(b.id) || remN.has(b.ni) || remN.has(b.nf);
+    if (del) { cand.add(b.ni); cand.add(b.nf); removidas.add(b.id); }
+    return !del;
+  });
+  m.nos = (m.nos || []).filter(n => !remN.has(n.id));
+  limparOrfaos(cand, m);
+  if (m === estado.M) {
+    limparResultadoBarra(removidas);
+    if (!m.barras.length) {
+      estado.RES = null;
+      estado.DIAG = null;
+      estado.DESATUALIZADO = false;
+      if (typeof document !== 'undefined') {
+        const av = $('#desatualizado');
+        if (av) av.hidden = true;
+      }
+    }
+  }
+  const ids = new Set(m.barras.map(b => b.id)), nids = new Set(m.nos.map(n => n.id));
+  m.cargas_barras = (m.cargas_barras || []).map(c => { const l = (Array.isArray(c.barra) ? c.barra : [c.barra]).filter(i => ids.has(i)); return l.length ? {...c, barra: l.length === 1 ? l[0] : l} : null; }).filter(Boolean);
+  m.cargas_nodais = (m.cargas_nodais || []).filter(c => nids.has(c.no));
+  if (m.cargas_pontuais) m.cargas_pontuais = m.cargas_pontuais.filter(c => ids.has(c.barra));
+  if (m.cargas_moveis) m.cargas_moveis = m.cargas_moveis.filter(c => (c.barras || []).every(i => ids.has(i)));
+  if (m.vento && m.vento.barras) {
+    for (const k of Object.keys(m.vento.barras)) {
+      if (Array.isArray(m.vento.barras[k])) m.vento.barras[k] = m.vento.barras[k].filter(i => ids.has(i));
+    }
+  }
+  if (m.detalhamento && Array.isArray(m.detalhamento.gussets)) {
+    m.detalhamento.gussets = m.detalhamento.gussets.filter(i => nids.has(i));
+  }
+  if (m.paineis) {                                    // painéis: tira nós/barras apagados; painel com menos de 3 nós deixa de existir
+    for (const p of m.paineis) {
       p.nos = (p.nos || []).filter(i => nids.has(i));
       if (p.receptoras && p.receptoras.barras) p.receptoras.barras = p.receptoras.barras.filter(i => ids.has(i));
     }
-    M.paineis = M.paineis.filter(p => p.nos.length >= 3);
+    m.paineis = m.paineis.filter(p => p.nos.length >= 3);
   }
-  congelarCotas(nosAntes);
+  if (m.cotas && m.cotas.length) congelarCotas(nosAntes, m);
 }
 function fundirNos() {
+  const M = estado.M;
   const mapa = {};
   for (let i = 0; i < M.nos.length; i++) for (let j = 0; j < i; j++) {
     const a = M.nos[i], b = M.nos[j];
@@ -306,6 +386,7 @@ function fundirNos() {
   M.barras = M.barras.filter(b => { const k = [Math.min(b.ni, b.nf), Math.max(b.ni, b.nf)].join('-'); if (b.ni === b.nf || vistos.has(k)) return false; vistos.add(k); return true; });
 }
 function transformarSelecao(f, copiar, vezes = 1) {
+  const M = estado.M;
   const nos = mapaNos(), barras = M.barras.filter(b => CAD.selB.has(b.id)), soltos = [...CAD.selN];
   if (!copiar) {
     for (const id of nosDaSelecao()) { const n = nos[id], q = f(pNo(n), 1); n.x = arred(q[0]); n.y = arred(q[1]); n.z = arred(q[2]); }
@@ -329,14 +410,14 @@ function transformarSelecao(f, copiar, vezes = 1) {
 }
 
 // ============================================================ selecao
-function atualizarSelecao() {
+export function atualizarSelecao(manterCarga = false) {
+  if (!manterCarga) CAD.selC = null;                    // carga selecionada no desenho (cargas_barra.js)
   const tot = CAD.selB.size + CAD.selN.size;
-  SEL = tot === 1 ? (CAD.selB.size ? {tipo: 'barra', id: [...CAD.selB][0]} : {tipo: 'no', id: [...CAD.selN][0]}) : null;
+  estado.SEL = tot === 1 ? (CAD.selB.size ? {tipo: 'barra', id: [...CAD.selB][0]} : {tipo: 'no', id: [...CAD.selN][0]}) : null;
   $$('table.edit tr.sel').forEach(t => t.classList.remove('sel'));
   for (const id of CAD.selB) $(`#tab-barras tr[data-id="${id}"]`)?.classList.add('sel');
   for (const id of CAD.selN) $(`#tab-nos tr[data-id="${id}"]`)?.classList.add('sel');
-  if (typeof painelDirAuto === 'function') painelDirAuto(tot > 0);   // abre ao selecionar, fecha ao limpar a seleção
-  else if (tot) abrirAba('dir', 'selecao', false);
+  painelDirAuto(tot > 0);   // abre ao selecionar, fecha ao limpar a seleção
   renderSelecao(); desenhar();
 }
 function alternar(obj, modo) {    // modo: 'set' | 'add' | 'toggle' | 'remove'
@@ -348,6 +429,7 @@ function alternar(obj, modo) {    // modo: 'set' | 'add' | 'toggle' | 'remove'
   else s.add(obj.id);
 }
 function selecionarJanela(x0, y0, x1, y1, cruzando, somar) {
+  const M = estado.M;
   if (!somar) { CAD.selB.clear(); CAD.selN.clear(); }
   const xa = Math.min(x0, x1), xb = Math.max(x0, x1), ya = Math.min(y0, y1), yb = Math.max(y0, y1);
   const dentro = p => p[0] >= xa && p[0] <= xb && p[1] >= ya && p[1] <= yb;
@@ -363,6 +445,7 @@ function selecionarJanela(x0, y0, x1, y1, cruzando, somar) {
   if (CAD.selB.size) for (const id of [...CAD.selN]) if (M.barras.some(b => CAD.selB.has(b.id) && (b.ni === id || b.nf === id))) CAD.selN.delete(id);
 }
 function barrasNaJanela(x0, y0, x1, y1, cruzando) {   // ids das barras editáveis dentro da janela (tela)
+  const M = estado.M;
   const xa = Math.min(x0, x1), xb = Math.max(x0, x1), ya = Math.min(y0, y1), yb = Math.max(y0, y1);
   const dentro = p => p[0] >= xa && p[0] <= xb && p[1] >= ya && p[1] <= yb;
   const nos = mapaNos(), ids = [];
@@ -383,13 +466,20 @@ function segCruzaRet(p, q, xa, ya, xb, yb) {
 
 // ============================================================ comandos
 const COMANDOS = {};
-function def(nomes, fabrica, desc) { const c = {fabrica, desc, nomes}; for (const n of nomes) COMANDOS[n] = c; }
+export function def(nomes, fabrica, desc) { const c = {fabrica, desc, nomes}; for (const n of nomes) COMANDOS[n] = c; }
 
 function iniciarComando(nome) {
   const c = COMANDOS[nome.toUpperCase()];
   if (!c) return hist(`Comando desconhecido: "${nome}". Digite ? para a lista.`, 'er');
   cancelarComando(true);
   CAD.ultimoCmd = c.nomes[0];
+  if (c.nomes[0] === 'BARRA' && typeof document !== 'undefined') {
+    const md = $('#modo');
+    if (md && ['aproveitamento', 'diagrama', 'deformada'].includes(md.value)) {
+      md.value = 'modelo';
+      md.dispatchEvent(new Event('change'));
+    }
+  }
   CAD.cmd = c.fabrica();
   CAD.cmd.nome = c.nomes[0];
   CAD.cmd.inicio && CAD.cmd.inicio();
@@ -400,7 +490,7 @@ function cancelarComando(silencioso) {
   if (CAD.cmd && !silencioso) hist('*Cancelado*');
   CAD.cmd = null; promptPadrao(); atualizarCursorTela(); desenhar();
 }
-function finalizar() {
+export function finalizar() {
   const c = CAD.cmd;
   CAD.cmd = null; promptPadrao(); atualizarCursorTela();
   if (c && c.limparSel) { CAD.selB.clear(); CAD.selN.clear(); atualizarSelecao(); }   // como no AutoCAD
@@ -422,7 +512,7 @@ function enviar(txt) {
   desenhar();
 }
 // etapa generica de selecao de objetos
-function comSelecao(acao, oque = 'objetos', limparSel = true) {
+export function comSelecao(acao, oque = 'objetos', limparSel = true) {
   return {
     requer: 'selecao', limparSel,
     inicio() {
@@ -482,6 +572,62 @@ def(['NO', 'N', 'NÓ', 'PONTO', 'PO'], () => ({
   requer: 'ponto', inicio() { prompt_('NÓ — clique ou digite o ponto (Enter termina):'); },
   ponto(p) { salvarEstado(); const id = noEm(p); posAlteracao(); hist(`Nó ${id} em (${p.map(v => fmt(UN.L(v), UN.dL(3))).join(', ')}) ${UN.l}`, 'ok'); },
 }), 'cria nós (divide a barra se o ponto estiver sobre ela)');
+
+def(['PAINEL', 'PN', 'PANEL'], () => ({
+  requer: 'ponto', pts: [], ultimo: null,
+  inicio() {
+    const pre = CAD.selN.size >= 3 ? [...CAD.selN] : (nosDaSelecao().size >= 3 ? [...nosDaSelecao()] : []);
+    if (pre.length >= 3) {
+      criarPainel(pre);
+      this.feito = true;
+      return;
+    }
+    prompt_('PAINEL m² — clique o 1º vértice do polígono (Enter ou botão direito após 3+ pontos conclui):');
+  },
+  concluir() {
+    if (this.pts.length < 3) {
+      hist('Painel cancelado: informe pelo menos 3 vértices.', 'er');
+      this.feito = true;
+      return;
+    }
+    salvarEstado();
+    const nosIds = [];
+    for (const pt of this.pts) {
+      const id = noEm(pt, false);
+      if (!nosIds.includes(id)) nosIds.push(id);
+    }
+    if (nosIds.length < 3) {
+      hist('Painel cancelado: vértices coincidentes (< 3 nós distintos).', 'er');
+      this.feito = true;
+      return;
+    }
+    criarPainel(nosIds);
+    hist(`Painel de carga criado com ${nosIds.length} nós.`, 'ok');
+    this.feito = true;
+  },
+  enter() { this.concluir(); },
+  ponto(p) {
+    if (this.pts.length >= 3 && norma3(sub3(p, this.pts[0])) < TOL) {
+      this.concluir();
+      return;
+    }
+    this.pts.push(p);
+    this.ultimo = p;
+    prompt_(`PAINEL m² — vértice ${this.pts.length + 1} (clique no 1º ponto ou Enter/botão direito para concluir):`);
+    desenhar();
+  },
+  texto(t) {
+    const o = t.toUpperCase();
+    if ((o === 'F' || o === 'C') && this.pts.length >= 3) { this.concluir(); return true; }
+    if ((o === 'D' || o === 'U') && this.pts.length > 0) {
+      this.pts.pop();
+      this.ultimo = this.pts.length ? this.pts[this.pts.length - 1] : null;
+      desenhar();
+      return true;
+    }
+    return false;
+  },
+}), 'cria painel de carga por área (m²) clicando os vértices no desenho');
 
 def(['APAGAR', 'E', 'DEL', 'ERASE'], () => comSelecao(function () { apagarSelecao(); this.feito = true; }), 'apaga a seleção');
 
@@ -545,6 +691,7 @@ def(['DIVIDIR', 'DIV', 'DIVIDE'], () => comSelecao(function () {
   this.texto = t => { const n = parseInt(t); if (!(n >= 2)) return false; this.aplicar(n); return true; };
   this.aplicar = function (n) {
     salvarEstado(); let tot = 0;
+    const M = estado.M;
     for (const id of [...CAD.selB]) {
       let b = M.barras.find(x => x.id === id); if (!b) continue;
       const nos = mapaNos(), a = pNo(nos[b.ni]), f = pNo(nos[b.nf]);
@@ -559,11 +706,11 @@ def(['DIVIDIR', 'DIV', 'DIVIDE'], () => comSelecao(function () {
 
 def(['PERFIL', 'P'], () => ({
   requer: 'texto',
-  inicio() { $('#cmd-input').setAttribute('list', 'lista-perfis');
+  inicio() { $('#cmd-input').dataset.perfis = 'lista-perfis';
     prompt_(CAD.selB.size ? `Perfil para ${CAD.selB.size} barra(s) selecionada(s):` : `Perfil para as próximas barras <${perfilPadrao()}>:`); },
   texto(t) {
     CAD.perfilAtual = t.trim();
-    if (CAD.selB.size) { salvarEstado(); for (const b of M.barras) if (CAD.selB.has(b.id)) b.secao = CAD.perfilAtual; posAlteracao(); }
+    if (CAD.selB.size) { salvarEstado(); for (const b of estado.M.barras) if (CAD.selB.has(b.id)) b.secao = CAD.perfilAtual; posAlteracao(); }
     hist(`Perfil: ${CAD.perfilAtual}`, 'ok'); atualizarStatus(); this.feito = true; return true;
   },
 }), 'define o perfil (da seleção e das próximas barras)');
@@ -573,6 +720,7 @@ def(['APOIO', 'AP'], () => comSelecao(function () {
   this.texto = function (t) {
     const m = {E: 'engaste', A: 'articulado', R: 'rolete_z', L: 'livre'}[t[0].toUpperCase()]; if (!m) return false;
     salvarEstado();
+    const M = estado.M;
     const alvo = CAD.selN.size ? CAD.selN : nosDaSelecao();
     for (const n of M.nos) if (alvo.has(n.id)) { if (m === 'livre') delete n.apoio; else n.apoio = m; }
     posAlteracao(); hist(`Apoio ${m} em ${alvo.size} nó(s).`, 'ok'); this.feito = true; return true;
@@ -583,7 +731,7 @@ def(['ROTULA', 'RT', 'RÓTULA'], () => comSelecao(function () {
   this.requer = 'texto'; prompt_('Rótula em [Início/Fim/Ambas/Nenhuma] <Ambas>:');
   this.aplicar = function (o) {
     salvarEstado();
-    for (const b of M.barras) if (CAD.selB.has(b.id)) {
+    for (const b of estado.M.barras) if (CAD.selB.has(b.id)) {
       b.lib_i = (o === 'I' || o === 'A') ? 'rotula' : 'nenhuma'; b.lib_f = (o === 'F' || o === 'A') ? 'rotula' : 'nenhuma';
     }
     posAlteracao(); hist('Rótulas atualizadas.', 'ok'); this.feito = true; finalizar();
@@ -603,7 +751,7 @@ def(['CARGA', 'CA'], () => comSelecao(function () {
   };
   this.aplicar = function (q) {                    // q digitado na unidade da interface -> kN/m
     salvarEstado(); const ids = [...CAD.selB];
-    M.cargas_barras.push({caso: this.caso, barra: ids.length === 1 ? ids[0] : ids, q: q.map(UN.iQ)});
+    estado.M.cargas_barras.push({caso: this.caso, barra: ids.length === 1 ? ids[0] : ids, q: q.map(UN.iQ)});
     posAlteracao(); hist(`Carga ${q.join(', ')} ${UN.q} (${this.caso}) em ${ids.length} barra(s).`, 'ok'); this.feito = true; finalizar();
   };
 }, 'barras'), 'aplica carga distribuída nas barras selecionadas');
@@ -611,7 +759,7 @@ def(['CARGA', 'CA'], () => comSelecao(function () {
 // ============================================================ ESTICAR / APARAR (limites = barras, como no AutoCAD)
 function segmentosLimite(sel) {                   // sel: Set de ids, ou null = todas as barras visíveis (geometria atual)
   const nos = mapaNos();
-  return M.barras.filter(b => barraVisivel(b) && (!sel || sel.has(b.id)) && nos[b.ni] && nos[b.nf]).map(b => [pNo(nos[b.ni]), pNo(nos[b.nf])]);
+  return estado.M.barras.filter(b => barraVisivel(b) && (!sel || sel.has(b.id)) && nos[b.ni] && nos[b.nf]).map(b => [pNo(nos[b.ni]), pNo(nos[b.nf])]);
 }
 function cmdLimites(nome, acao) {
   return () => ({
@@ -634,7 +782,7 @@ function cmdLimites(nome, acao) {
 }
 function barraEm(x, y, dmax = 9) {               // barra editável mais perto do ponto da tela (ignora nós)
   const nos = mapaNos(); let melhor = null, dmin = dmax;
-  for (const b of M.barras) {
+  for (const b of estado.M.barras) {
     if (!barraEditavel(b)) continue;
     const a = nos[b.ni], f = nos[b.nf]; if (!a || !f) continue;
     const p = proj(pNo(a)), q = proj(pNo(f)), vx = q[0] - p[0], vy = q[1] - p[1], L2 = vx * vx + vy * vy || 1;
@@ -645,11 +793,13 @@ function barraEm(x, y, dmax = 9) {               // barra editável mais perto d
   return melhor;
 }
 function deslocarTrechos(bid, dL) {               // a ponta inicial andou dL: trechos medidos do nó inicial acompanham
+  const M = estado.M;
   const so = c => c.barra === bid || (Array.isArray(c.barra) && c.barra.length === 1 && c.barra[0] === bid);
   for (const c of M.cargas_barras) if (so(c)) { if (c.a !== undefined) c.a = Math.max(0, c.a + dL); if (c.b !== undefined) c.b = Math.max(0, c.b + dL); }
   for (const c of M.cargas_pontuais || []) if (c.barra === bid) c.a = Math.max(0, (c.a || 0) + dL);
 }
 function esticarBarra(obj, x, y, segs) {
+  const M = estado.M;
   const b = M.barras.find(v => v.id === obj.id), nos = mapaNos();
   const A = pNo(nos[b.ni]), F = pNo(nos[b.nf]), pa = proj(A), pf = proj(F);
   const fim = Math.hypot(pf[0] - x, pf[1] - y) <= Math.hypot(pa[0] - x, pa[1] - y) ? 'nf' : 'ni';
@@ -687,6 +837,7 @@ function esticarBarra(obj, x, y, segs) {
   posAlteracao();
 }
 function apararBarra(obj, x, y, segs) {
+  const M = estado.M;
   const b = M.barras.find(v => v.id === obj.id), nos = mapaNos();
   const A = pNo(nos[b.ni]), F = pNo(nos[b.nf]);
   const tc = obj.t ?? 0.5;                         // onde foi o clique ao longo da barra (0 = nó inicial)
@@ -719,6 +870,7 @@ def(['COTA', 'CT', 'COT', 'DIM'], () => {
   const c = {};
   const ref = p => { const n = acharNo(p); return n ? {no: n.id, p: p.slice()} : {p: p.slice()}; };
   const novo = () => pedirPontos(c, ['COTA — primeiro ponto (D desfaz a última · L apaga todas · Enter termina):', 'Segundo ponto:', 'Posição da linha de cota:'], function (pts) {
+    const M = estado.M;
     const [p1, p2, p3] = pts, v = sub3(p2, p1), L2 = dot3(v, v);
     this.ultimo = null;
     if (L2 < 1e-12) { hist('Pontos coincidentes.', 'er'); return novo(); }
@@ -729,6 +881,7 @@ def(['COTA', 'CT', 'COT', 'DIM'], () => {
   });
   c.inicio = () => { $('#ver-cotas').checked = true; novo(); };
   c.texto = t => {
+    const M = estado.M;
     if (/^L$/i.test(t)) { if ((M.cotas || []).length) { salvarEstado(); M.cotas = []; alterado(); } c.pts = []; c.ultimo = null; prompt_(c.etapas[0]); hist('Cotas apagadas.'); return true; }
     if (/^D$/i.test(t)) { if ((M.cotas || []).length) { salvarEstado(); M.cotas.pop(); alterado(); hist('Última cota apagada.'); } c.pts = []; c.ultimo = null; prompt_(c.etapas[0]); return true; }
     return false;
@@ -736,19 +889,20 @@ def(['COTA', 'CT', 'COT', 'DIM'], () => {
   return c;
 }, 'cota alinhada entre 2 pontos (fica salva no modelo; D desfaz, L apaga todas)');
 function posCota(r, nos) { const n = r.no != null && nos[r.no]; return n ? pNo(n) : r.p; }
-function congelarCotas(nosAntes) {                // nó da cota sumiu: a cota fica no último lugar dele
-  const ids = new Set(M.nos.map(n => n.id));
-  for (const c of M.cotas || []) for (const r of [c.a, c.b]) if (r.no != null && !ids.has(r.no)) { const n = nosAntes[r.no]; if (n) r.p = pNo(n); delete r.no; }
+function congelarCotas(nosAntes, m = estado.M) {                // nó da cota sumiu: a cota fica no último lugar dele
+  const ids = new Set((m.nos || []).map(n => n.id));
+  for (const c of m.cotas || []) for (const r of [c.a, c.b]) if (r.no != null && !ids.has(r.no)) { const n = nosAntes[r.no]; if (n) r.p = pNo(n); delete r.no; }
 }
 
 // ============================================================ arrastar nó (quadradinhos azuis = nós da seleção)
 function gripEm(x, y) {
-  if (!M || !(CAD.selB.size + CAD.selN.size)) return null;
+  if (!estado.M || !(CAD.selB.size + CAD.selN.size)) return null;
   const nos = mapaNos(); let melhor = null, dmin = 7;
   for (const id of nosDaSelecao()) { const n = nos[id]; if (!n) continue; const p = proj(pNo(n)), d = Math.hypot(p[0] - x, p[1] - y); if (d < dmin) { dmin = d; melhor = id; } }
   return melhor;
 }
 function moverNo(nid, p) {
+  const M = estado.M;
   const n = M.nos.find(v => v.id === nid); n.x = arred(p[0]); n.y = arred(p[1]); n.z = arred(p[2]);
   const outro = M.nos.find(v => v.id !== nid && Math.abs(v.x - n.x) < TOL && Math.abs(v.y - n.y) < TOL && Math.abs(v.z - n.z) < TOL);
   if (outro) {                                     // caiu sobre outro nó: funde (mantém o apoio de qualquer um dos dois)
@@ -766,7 +920,7 @@ function iniciarArrasto(nid) {
       this.feito = true;
       if (norma3(sub3(p, orig)) < TOL) return;
       salvarEstado(); const r = moverNo(nid, p);
-      const vivos = new Set(M.nos.map(n => n.id)); for (const id of [...CAD.selN]) if (!vivos.has(id)) CAD.selN.delete(id);
+      const vivos = new Set(estado.M.nos.map(n => n.id)); for (const id of [...CAD.selN]) if (!vivos.has(id)) CAD.selN.delete(id);
       posAlteracao();
       hist(`Nó ${nid} movido para (${p.map(v => fmt(UN.L(v), UN.dL(3))).join(', ')}) ${UN.l}` + (r === 'fundido' ? ' — fundido com o nó existente' : r === 'ligado' ? ' — ligado à barra' : ''), 'ok');
     },
@@ -790,7 +944,7 @@ CAD.iniciarEscolha = function (el, obj, cfg) {
     else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); cancelarEscolha(); el.blur(); }
   };
   el.oninput = () => {
-    const ids = el.value.split(/[,; ]+/).filter(Boolean).map(Number), existe = new Set(M.barras.map(b => b.id));
+    const ids = el.value.split(/[,; ]+/).filter(Boolean).map(Number), existe = new Set(estado.M.barras.map(b => b.id));
     E.ids = new Set(ids.filter(i => existe.has(i))); desenhar();
   };
   el.onblur = () => { if (CAD.escolha === E) confirmarEscolha(); };
@@ -809,6 +963,7 @@ function escolherBarras(ids, modo) {
   E.el.value = [...E.ids].join(','); desenhar();
 }
 function confirmarEscolha() {
+  const M = estado.M;
   const E = CAD.escolha; if (!E) return; CAD.escolha = null;
   E.el.classList.remove('escolhendo'); promptPadrao();
   const ids = [...E.ids], lista = M[E.cfg.lista] || [];
@@ -831,6 +986,7 @@ function confirmarEscolha() {
   hist(`Carga (${E.obj.caso}) em ${ids.length} barra(s): ${ids.join(', ')}`, 'ok');
 }
 function cancelarEscolha() {
+  const M = estado.M;
   const E = CAD.escolha; if (!E) return; CAD.escolha = null;
   E.el.classList.remove('escolhendo'); promptPadrao(); E.el.value = fmtBarras(E.obj.barra);
   if (E.orig === 'null' || E.orig === '[]') { const l = M[E.cfg.lista] || [], i = l.indexOf(E.obj); if (i >= 0) l.splice(i, 1); setTimeout(() => { renderCargas(); alterado(); }, 0); }
@@ -845,9 +1001,10 @@ def(['CAMADA', 'CM', 'LAYER', 'LA'], () => ({
     if (!dl) { dl = document.createElement('datalist'); dl.id = 'lista-camadas-cmd'; document.body.appendChild(dl); }
     dl.innerHTML = camadas().map(c => `<option value="${esc(c.nome)}">`).join('');
     prompt_(CAD.selB.size ? `Mover ${CAD.selB.size} barra(s) para a camada (nome; nova é criada):`
-      : `Camada atual <${M.camada_atual}> (nome; nova é criada) [Ocultar/Mostrar nome | O * / M * = todas]:`);
+      : `Camada atual <${estado.M.camada_atual}> (nome; nova é criada) [Ocultar/Mostrar nome | O * / M * = todas]:`);
   },
   texto(t) {
+    const M = estado.M;
     const s = t.trim(); if (!s) return false;
     const m = /^(ocultar|o|mostrar|m)\s+(.+)$/i.exec(s);
     if (m && !CAD.selB.size) {
@@ -920,14 +1077,14 @@ def(['DIST', 'DI', 'MEDIR', 'ME'], () => {
   return c;
 }, 'mede distâncias (cotas ficam na tela; Esc apaga)');
 def(['LISTA', 'LI', 'LIST'], () => comSelecao(function () {
-  const nos = mapaNos();
+  const M = estado.M, nos = mapaNos();
   for (const b of M.barras) if (CAD.selB.has(b.id)) {
     const a = nos[b.ni], f = nos[b.nf]; hist(`Barra ${b.id}: nós ${b.ni}→${b.nf}  L=${fmt(UN.L(norma3(sub3(pNo(f), pNo(a)))), UN.dL(3))} ${UN.l}  ${b.secao}`);
   }
   for (const id of CAD.selN) { const n = nos[id]; hist(`Nó ${id}: (${[n.x, n.y, n.z].map(v => fmt(UN.L(v), UN.dL(3))).join(', ')}) ${UN.l}  apoio: ${apoioNome(n.apoio)}`); }
   this.feito = true;
 }, 'objetos', false), 'informações da seleção');
-def(['TODOS', 'ALL'], () => ({inicio() { M.barras.filter(barraEditavel).forEach(b => CAD.selB.add(b.id)); atualizarSelecao(); this.feito = true; }}), 'seleciona tudo (Ctrl+A)');
+def(['TODOS', 'ALL'], () => ({inicio() { estado.M.barras.filter(barraEditavel).forEach(b => CAD.selB.add(b.id)); atualizarSelecao(); this.feito = true; }}), 'seleciona tudo (Ctrl+A)');
 def(['AJUDA', '?', 'HELP'], () => ({inicio() {
   const vistos = new Set();
   const linhas = Object.values(COMANDOS).filter(c => !vistos.has(c) && vistos.add(c)).map(c => `${c.nomes.slice(0, 3).join('/').padEnd(22)} ${c.desc}`);
@@ -955,15 +1112,23 @@ TECLAS: Enter/Espaço = confirmar ou repetir último comando · Esc = cancelar
 // ============================================================ status / modos
 function alternarModo(chave) { CAD[chave] = !CAD[chave]; hist(`${chave.toUpperCase()} ${CAD[chave] ? 'ligado' : 'desligado'}`); atualizarStatus(); desenhar(); }
 function atualizarStatus() {
-  $$('#cad-status [data-t]').forEach(b => b.classList.toggle('on', !!CAD[b.dataset.t]));
-  if (!M) return;
+  $$('#cad-status [data-t]').forEach(b => {
+    const on = !!CAD[b.dataset.t];
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  if (!estado.M) return;
   const pl = planoAtual();
-  $('#cad-plano').textContent = `plano ${pl.nome}${CAD.plano.modo === 'auto' ? ' (auto)' : ''} · ${'XYZ'[pl.k]} = ${fmt(UN.L(pl.nivel), UN.dL(3))} ${UN.l} · grade ${vUN(UN.L(CAD.esp))} ${UN.l} · perfil: ${perfilPadrao()}`;
+  const matLbl = CAD.materialAtual ? ` · ${CAD.materialAtual}` : '';
+  $('#cad-plano').textContent = `plano ${pl.nome}${CAD.plano.modo === 'auto' ? ' (auto)' : ''} · ${'XYZ'[pl.k]} = ${fmt(UN.L(pl.nivel), UN.dL(3))} ${UN.l} · grade ${vUN(UN.L(CAD.esp))} ${UN.l} · ${perfilPadrao()}${matLbl}`;
 }
-function atualizarCursorTela() { tela.classList.toggle('ponto', !!(CAD.cmd && CAD.cmd.requer === 'ponto')); }
+CAD.atualizarStatus = atualizarStatus;
+CAD.desenharEixos = () => { if (estado.M) desenharEixos(planoAtual(), CAD.plano.modo !== 'auto'); };
+function atualizarCursorTela() { getTela()?.classList.toggle('ponto', !!(CAD.cmd && CAD.cmd.requer === 'ponto')); }
 
 // ============================================================ desenho (chamado por desenhar())
 CAD.desenharGrade = function () {
+  const M = estado.M, ctx = getCtx();
   if (!CAD.grade || !M) return;
   const pl = planoAtual(), D = unit3(dirVista());
   if (Math.abs(D[pl.k]) < 0.15) return;                         // plano quase de perfil
@@ -985,6 +1150,8 @@ CAD.desenharGrade = function () {
   }
 };
 CAD.desenharSobreposicao = function () {
+  for (const fn of hooks.preSobreposicao) fn();
+  const M = estado.M, ctx = getCtx();
   const c = CAD.cmd, cur = CAD.cursor, nosM = mapaNos();
   // cotas salvas no modelo (comando COTA)
   if ($('#ver-cotas')?.checked) for (const ct of M.cotas || []) {
@@ -1041,14 +1208,33 @@ CAD.desenharSobreposicao = function () {
     } else { const d = sub3(cur.p, c.pts[0]); f = p => [p[0] + d[0], p[1] + d[1], p[2] + d[2]]; }
     if (f) for (const b of M.barras) if (CAD.selB.has(b.id)) linha(proj(f(pNo(nos[b.ni]))), proj(f(pNo(nos[b.nf]))), 'rgba(47,111,214,.6)', 2, [6, 4]);
   }
-  if (c && cur && c.ultimo && !c.arrasto) linha(proj(c.ultimo), proj(cur.p), '#2f6fd6', 1.6, c.nome === 'BARRA' ? null : [5, 4]);
+  if (c && c.nome === 'PAINEL' && c.pts && c.pts.length) {
+    const poly = c.pts.map(pt => proj(pt));
+    if (cur) poly.push(proj(cur.p));
+    ctx.save();
+    ctx.beginPath();
+    poly.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
+    if (poly.length >= 3) ctx.closePath();
+    ctx.fillStyle = 'rgba(122,90,248,.14)';
+    if (poly.length >= 3) ctx.fill();
+    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = '#7a5af8';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.restore();
+    for (const q of c.pts.map(pt => proj(pt))) {
+      ctx.fillStyle = '#7a5af8';
+      ctx.beginPath(); ctx.arc(q[0], q[1], 3.5, 0, 7); ctx.fill();
+    }
+  }
+  if (c && cur && c.ultimo && !c.arrasto && c.nome !== 'PAINEL') linha(proj(c.ultimo), proj(cur.p), '#2f6fd6', 1.6, c.nome === 'BARRA' ? null : [5, 4]);
   if (cur) {
     const p = proj(cur.p);
     ctx.strokeStyle = '#e8590c'; ctx.lineWidth = 1.8; ctx.setLineDash([]);
     if (cur.tipo === 'nó') ctx.strokeRect(p[0] - 6, p[1] - 6, 12, 12);
     else if (cur.tipo === 'meio') { ctx.beginPath(); ctx.moveTo(p[0], p[1] - 7); ctx.lineTo(p[0] - 7, p[1] + 6); ctx.lineTo(p[0] + 7, p[1] + 6); ctx.closePath(); ctx.stroke(); }
-    else if (cur.tipo === 'interseção') { ctx.beginPath(); ctx.moveTo(p[0] - 7, p[1] - 7); ctx.lineTo(p[0] + 7, p[1] + 7); ctx.moveTo(p[0] + 7, p[1] - 7); ctx.lineTo(p[0] - 7, p[1] + 7); ctx.stroke(); ctx.beginPath(); ctx.arc(p[0], p[1], 8, 0, 7); ctx.stroke(); }
-    else if (cur.tipo === 'sobre barra') { ctx.beginPath(); ctx.moveTo(p[0] - 6, p[1] - 6); ctx.lineTo(p[0] + 6, p[1] + 6); ctx.moveTo(p[0] + 6, p[1] - 6); ctx.lineTo(p[0] - 6, p[1] + 6); ctx.stroke(); }
+    else if (cur.tipo === 'interseção' || cur.tipo.startsWith('eixos')) { ctx.beginPath(); ctx.moveTo(p[0] - 7, p[1] - 7); ctx.lineTo(p[0] + 7, p[1] + 7); ctx.moveTo(p[0] + 7, p[1] - 7); ctx.lineTo(p[0] - 7, p[1] + 7); ctx.stroke(); ctx.beginPath(); ctx.arc(p[0], p[1], 8, 0, 7); ctx.stroke(); }
+    else if (cur.tipo === 'sobre barra' || /eixo /.test(cur.tipo)) { ctx.beginPath(); ctx.moveTo(p[0] - 6, p[1] - 6); ctx.lineTo(p[0] + 6, p[1] + 6); ctx.moveTo(p[0] + 6, p[1] - 6); ctx.lineTo(p[0] - 6, p[1] + 6); ctx.stroke(); }
     if (c && c.requer === 'ponto') {
       ctx.strokeStyle = '#1d2939'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(p[0] - 14, p[1]); ctx.lineTo(p[0] + 14, p[1]); ctx.moveTo(p[0], p[1] - 14); ctx.lineTo(p[0], p[1] + 14); ctx.stroke();
@@ -1069,7 +1255,7 @@ function atualizarDica(sx, sy) {
     if (c.ultimo) { const v = sub3(cur.p, c.ultimo); t = `L = ${fmt(UN.L(norma3(v)), UN.dL(3))} ${UN.l}   Δ ${v.map(x => fmt(UN.L(x), UN.dL(2))).join(', ')}\n${cur.tipo}`; }
     else t = `(${cur.p.map(x => fmt(UN.L(x), UN.dL(3))).join(', ')}) ${UN.l}  ${cur.tipo}`;
     d.textContent = t; d.style.display = 'block';
-    const r = tela.getBoundingClientRect(), rc = $('#centro').getBoundingClientRect();
+    const r = getTela().getBoundingClientRect(), rc = $('#centro').getBoundingClientRect();
     d.style.left = (sx + r.left - rc.left + 18) + 'px'; d.style.top = (sy + r.top - rc.top + 18) + 'px';
   }
   $('#cad-coord').textContent = cur ? `X ${fmt(UN.L(cur.p[0]), UN.dL(3))}  Y ${fmt(UN.L(cur.p[1]), UN.dL(3))}  Z ${fmt(UN.L(cur.p[2]), UN.dL(3))} ${UN.l}` : '';
@@ -1077,12 +1263,37 @@ function atualizarDica(sx, sy) {
 
 // ============================================================ painel de selecao multipla
 CAD.renderSelecaoMultipla = function (el) {
+  const M = estado.M, ACOS = estado.ACOS, CONCRETOS = estado.CONCRETOS || {};
   const nb = CAD.selB.size, nn = CAD.selN.size;
   const nos = mapaNos(); let L = 0;
-  for (const b of M.barras) if (CAD.selB.has(b.id)) { const a = nos[b.ni], f = nos[b.nf]; if (a && f) L += norma3(sub3(pNo(f), pNo(a))); }
+  const discs = new Set();
+  for (const b of M.barras) if (CAD.selB.has(b.id)) {
+    const a = nos[b.ni], f = nos[b.nf]; if (a && f) L += norma3(sub3(pNo(f), pNo(a)));
+    discs.add(disciplinaBarra(b));
+  }
+  const soConcreto = discs.size === 1 && discs.has('concreto');
+  const soMista = discs.size === 1 && discs.has('mista');
+  const soAco = discs.size === 1 && discs.has('metalica');
+  const listAttr = soAco ? 'lista-perfis-metalica' : (soMista ? 'lista-perfis-mista' : 'lista-perfis');
+  const matLabel = soConcreto ? 'Concreto' : (soAco || soMista ? 'Aço' : 'Material');
+  const matOps = soConcreto
+    ? Object.keys(CONCRETOS).map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('')
+    : (soAco || soMista
+      ? Object.entries(ACOS).map(([k, v]) => `<option value="${esc(k)}">${esc(k)} (fy ${v[0]})</option>`).join('')
+      : `<optgroup label="Aços">${Object.entries(ACOS).map(([k, v]) => `<option value="${esc(k)}">${esc(k)} (fy ${v[0]})</option>`).join('')}</optgroup>` +
+        `<optgroup label="Concretos">${Object.keys(CONCRETOS).map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('')}</optgroup>`);
+  const concBuilder = soConcreto ? `<div class="larga conc-builder">
+      <div class="dica" style="margin-bottom:4px"><b>Seção rápida de concreto (mm):</b></div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">
+        <select id="ms-conc-tipo"><option value="ret">Retangular (b×h)</option><option value="circ">Circular (Ø D)</option></select>
+        <input id="ms-conc-b" type="number" value="200" step="10" style="width:62px" placeholder="b">
+        <input id="ms-conc-h" type="number" value="500" step="10" style="width:62px" placeholder="h">
+        <input id="ms-conc-d" type="number" value="350" step="10" style="width:62px" placeholder="Ø" hidden>
+      </div></div>` : '';
   let h = `<div class="cartao"><h3>Seleção: ${nb} barra(s), ${nn} nó(s)</h3><div class="dica">Comprimento total das barras: ${fmt(UN.L(L), UN.dL(2))} ${UN.l}</div>`;
   if (nb) h += `<h4>Aplicar às barras selecionadas</h4><div class="form">
-      <label class="larga">Perfil<input id="ms-secao" list="lista-perfis" placeholder="ex.: Ue 200 x 75 x 25 x 2.65"></label>
+      <label class="larga">Perfil / Seção<input id="ms-secao" list="${listAttr}" placeholder="${soConcreto ? 'ex.: CONC 200x500 ou CONC_CIRC 350' : 'ex.: Ue 200 x 75 x 25 x 2.65'}"></label>
+      ${concBuilder}
       <label>Lz (${UN.l})<input data-ms="Lz" placeholder="manter"></label><label>Lt (${UN.l})<input data-ms="Lt" placeholder="manter"></label>
       <label>Lb (${UN.l})<input data-ms="Lb" placeholder="manter"></label><label>Ly (${UN.l})<input data-ms="Ly" placeholder="manter"></label>
       <label>Rótulas<select id="ms-rot"><option value="">manter</option><option value="A">ambas</option><option value="I">início</option><option value="F">fim</option><option value="N">nenhuma</option></select></label>
@@ -1090,16 +1301,35 @@ CAD.renderSelecaoMultipla = function (el) {
       <label>Camada<select id="ms-camada"><option value="">manter</option>${camadas().map(c => `<option value="${esc(c.nome)}">${esc(c.nome)}</option>`).join('')}</select></label>
       <label>Carga (FLT)<select id="ms-aplic"><option value="">manter</option><option value="__auto">automático</option><option value="centro">centro de torção</option><option value="superior">mesa superior</option><option value="inferior">mesa inferior</option></select></label>
       <label>Tirante<select id="ms-trac"><option value="">manter</option><option value="s">só tração</option><option value="n">normal</option></select></label>
-      <label>Aço<select id="ms-mat"><option value="">manter</option><option value="__padrao">padrão (${esc(M.material_padrao || 'Aco')})</option>${Object.entries(ACOS).map(([k, v]) => `<option value="${esc(k)}">${esc(k)} (fy ${v[0]})</option>`).join('')}</select></label>
+      <label>${matLabel}<select id="ms-mat"><option value="">manter</option><option value="__padrao">padrão (${esc(soConcreto ? (M.concreto_padrao || 'C25') : (M.material_padrao || 'Aco'))})</option>${matOps}</select></label>
     </div>`;
   if (nn >= 3) h += `<div class="botoes" style="margin:6px 0"><button class="btn" id="ms-painel" title="Painel de carga: carga por m² no polígono plano formado por estes nós (ex.: todos os nós de uma água do telhado), distribuída nas barras">Criar painel de carga com ${nn} nós</button></div>`;
   if (nn) h += `<h4>Aplicar aos nós selecionados</h4><div class="form"><label>Apoio<select id="ms-apoio"><option value="">manter</option>
       ${Object.keys(APOIOS).map(k => `<option>${k}</option>`).join('')}</select></label></div>`;
   h += `<div class="campo-linha" style="margin-top:10px"><button class="btn primario" id="ms-aplicar">Aplicar</button>
-    <button class="btn" id="ms-apagar">Apagar seleção</button></div></div>`;
+    <button class="btn" id="ms-apagar">Apagar seleção</button></div>${nb === 2 ? `<button class="btn primario" id="ms-calc-ligacao" style="width:100%;margin-top:8px" title="Importa as forças das 2 barras selecionadas na calculadora de ligações">🔩 Calcular ligação das 2 barras</button>` : ''}</div>`;
   el.innerHTML = h;
+  if ($('#ms-conc-tipo')) {
+    const syncConc = () => {
+      const tp = $('#ms-conc-tipo').value;
+      $('#ms-conc-b').hidden = tp !== 'ret';
+      $('#ms-conc-h').hidden = tp !== 'ret';
+      $('#ms-conc-d').hidden = tp !== 'circ';
+      $('#ms-secao').value = tp === 'circ'
+        ? `CONC_CIRC ${Math.max(100, Math.round(num($('#ms-conc-d').value) || 350))}`
+        : `CONC ${Math.max(100, Math.round(num($('#ms-conc-b').value) || 200))}x${Math.max(100, Math.round(num($('#ms-conc-h').value) || 500))}`;
+    };
+    $('#ms-conc-tipo').onchange = syncConc;
+    $('#ms-conc-b').oninput = syncConc;
+    $('#ms-conc-h').oninput = syncConc;
+    $('#ms-conc-d').oninput = syncConc;
+  }
   $('#ms-apagar').onclick = () => apagarSelecao();
   if ($('#ms-painel')) $('#ms-painel').onclick = () => criarPainel([...CAD.selN]);
+  if ($('#ms-calc-ligacao')) $('#ms-calc-ligacao').onclick = () => {
+    if (!estado.RES || !estado.RES.ok) status('Calcule a estrutura (F5) primeiro para importar as forças da ligação.', 'erro');
+    estado.ACOES_EXTRA.ligacoes?.({barras: [...CAD.selB]});
+  };
   $('#ms-aplicar').onclick = () => {
     salvarEstado();
     const sec = $('#ms-secao')?.value.trim(), rot = $('#ms-rot')?.value, func = $('#ms-func')?.value, ap = $('#ms-apoio')?.value, mat = $('#ms-mat')?.value;
@@ -1120,119 +1350,167 @@ CAD.renderSelecaoMultipla = function (el) {
     posAlteracao(); hist('Propriedades aplicadas à seleção.', 'ok');
   };
 };
-CAD.aoCarregar = function (manterPilha = false) { CAD.medidas = []; CAD.selB.clear(); CAD.selN.clear(); if (!manterPilha) { CAD.pilhaDesf = []; CAD.pilhaRef = []; } CAD.ultimo = JSON.stringify(M); CAD.salvo = false; cancelarComando(true); setTimeout(atualizarStatus, 0); };
+CAD.aoCarregar = function (manterPilha = false) { CAD.medidas = []; CAD.selB.clear(); CAD.selN.clear(); if (!manterPilha) { CAD.pilhaDesf = []; CAD.pilhaRef = []; } CAD.ultimo = JSON.stringify(estado.M); CAD.salvo = false; cancelarComando(true); setTimeout(atualizarStatus, 0); };
 
-// ============================================================ eventos de mouse e teclado
-const posTela = e => { const r = tela.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-tela.addEventListener('mousedown', e => {
-  e.preventDefault();
-  const [x, y] = posTela(e);
-  if (e.button === 1 && e.detail === 2) { ajustar(); desenhar(); return; }
-  if (e.button === 0 && !CAD.cmd && !CAD.escolha && !CAD.ferramenta && !e.shiftKey && !e.ctrlKey) {   // pegou um quadradinho azul: arrasta o nó
-    const g = gripEm(x, y); if (g != null) iniciarArrasto(g);
-  }
-  CAD.mouse = {x0: x, y0: y, x, y, b: e.button, shift: e.shiftKey, ctrl: e.ctrlKey, mov: 0};
-  if (e.button !== 0) tela.classList.add('arrastando');
-});
-window.addEventListener('mousemove', e => {
-  const r = tela.getBoundingClientRect(); const [x, y] = posTela(e);
-  const sobre = x >= 0 && y >= 0 && x <= r.width && y <= r.height;
-  const m = CAD.mouse;
-  if (m) {
-    const dx = x - m.x, dy = y - m.y; m.mov += Math.abs(dx) + Math.abs(dy); m.x = x; m.y = y;
-    if (m.b === 2 || (m.b === 1 && m.shift)) { cam.yaw -= dx * 0.008; cam.pitch = Math.max(-1.55, Math.min(1.55, cam.pitch + dy * 0.008)); }
-    else if (m.b === 1) { cam.px += dx; cam.py += dy; }
-    else if (m.b === 0 && m.mov > 4 && !(CAD.cmd && ['ponto', 'objeto'].includes(CAD.cmd.requer))) CAD.janela = {x0: m.x0, y0: m.y0, x1: x, y1: y};
-  }
-  if (sobre) CAD.xy = [x, y]; else if (!m) CAD.xy = null;
-  if (sobre || m) { CAD.cursor = sobre ? calcularCursor(x, y) : null; atualizarDica(x, y); desenhar(); }
-});
-window.addEventListener('mouseup', e => {
-  const m = CAD.mouse; if (!m) return; CAD.mouse = null; tela.classList.remove('arrastando');
-  const [x, y] = posTela(e);
-  if (m.b === 2 && m.mov < 4) {                                            // clique direito = Enter
-    if (CAD.escolha) { const el = CAD.escolha.el; confirmarEscolha(); el.blur(); return; }
-    if (CAD.menuContexto && CAD.menuContexto(x, y, e)) return;             // ...ou menu sobre nó/barra (vinculos.js)
-    enviar(''); return;
-  }
-  if (m.b !== 0) return;
-  if (CAD.escolha) {                                                       // escolhendo barras do campo "barra(s)" de uma carga
-    let ids = [], modo = m.shift ? 'remove' : 'toggle';
-    if (CAD.janela) { const j = CAD.janela; CAD.janela = null; ids = barrasNaJanela(j.x0, j.y0, j.x1, j.y1, j.x1 < j.x0); if (!m.shift) modo = 'add'; }
-    else if (m.mov < 4) { const o = barraEm(x, y); if (o) ids = [o.id]; }
-    escolherBarras(ids, modo); desenhar(); return;
-  }
-  const c0 = CAD.cmd;
-  if (c0 && c0.arrasto && c0.soltarPendente) {                             // fim do arrasto do nó
-    c0.soltarPendente = false;
-    if (m.mov < 4) { desenhar(); return; }                                 // só clicou: o próximo clique define o ponto
-    const cur = calcularCursor(x, y); if (cur) c0.ponto(cur.p);
-    if (CAD.cmd && CAD.cmd.feito) finalizar(); desenhar(); return;
-  }
-  if (c0 && c0.requer === 'objeto' && c0.objeto && m.mov < 4) { c0.objeto(barraEm(x, y), x, y); if (CAD.cmd && CAD.cmd.feito) finalizar(); desenhar(); return; }
-  if (CAD.janela) {
-    const j = CAD.janela; CAD.janela = null;
-    selecionarJanela(j.x0, j.y0, j.x1, j.y1, j.x1 < j.x0, m.shift || m.ctrl || (CAD.cmd && CAD.cmd.requer === 'selecao'));
-    atualizarSelecao(); return;
-  }
-  if (m.mov >= 4) return;
-  if (CAD.ferramenta && CAD.cliqueFerramenta && CAD.cliqueFerramenta(x, y)) return;   // paleta de vinculação
-  const c = CAD.cmd;
-  if (c && c.requer === 'ponto' && c.ponto) {
-    const cur = calcularCursor(x, y); if (!cur) return hist('Plano de trabalho de perfil nesta vista — gire a vista ou use PLANO.', 'er');
-    hist(`${$('#cmd-prompt').textContent} (${cur.p.map(v => fmt(UN.L(v), UN.dL(3))).join(', ')}) ${UN.l}`);
-    c.ponto(cur.p); if (CAD.cmd && CAD.cmd.feito) finalizar(); desenhar(); return;
-  }
-  const obj = objetoEm(x, y);
-  if (c && c.requer === 'selecao') { alternar(obj, m.shift ? 'remove' : 'add'); atualizarSelecao(); return; }
-  if (!obj) { if (!m.shift && !m.ctrl) { CAD.selB.clear(); CAD.selN.clear(); } atualizarSelecao(); return; }
-  alternar(obj, m.shift ? 'remove' : (m.ctrl ? 'toggle' : 'set'));
-  atualizarSelecao();
-});
-tela.addEventListener('mouseleave', () => { if (!CAD.mouse) { CAD.cursor = null; atualizarDica(0, 0); desenhar(); } });
+// ============================================================ eventos de ponteiro (mouse/touch/caneta) e teclado
+const posTela = e => { const r = getTela().getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 
-const entrada = $('#cmd-input');
-entrada.addEventListener('keydown', e => {
-  const textoLivre = CAD.cmd && CAD.cmd.requer === 'texto' && ['PERFIL', 'CARGA', 'CAMADA'].includes(CAD.cmd.nome);
-  if (e.key === 'Enter' || (e.key === ' ' && !textoLivre)) { e.preventDefault(); const v = entrada.value; entrada.value = ''; enviar(v); }
-  else if (e.key === 'Escape') { e.preventDefault(); entrada.value = ''; if (CAD.cmd) cancelarComando(); else { CAD.medidas = []; CAD.selB.clear(); CAD.selN.clear(); atualizarSelecao(); } entrada.blur(); }
-});
-window.addEventListener('keydown', e => {
-  const alvo = e.target, emCampo = alvo !== entrada && /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName);
-  const teclas = {F3: 'osnap', F7: 'grade', F8: 'orto', F9: 'passo'};
-  if (teclas[e.key]) { e.preventDefault(); alternarModo(teclas[e.key]); return; }
-  if (emCampo || !$('#modal').hidden || (alvo.closest && alvo.closest('#perfil-lista'))) return;
-  if (e.ctrlKey && e.key.toLowerCase() === 'z') { e.preventDefault(); desfazerOp(); return; }
-  if (e.ctrlKey && e.key.toLowerCase() === 'y') { e.preventDefault(); refazerOp(); return; }
-  if (e.ctrlKey && e.key.toLowerCase() === 'a') { e.preventDefault(); M.barras.filter(barraEditavel).forEach(b => CAD.selB.add(b.id)); atualizarSelecao(); return; }
-  if (alvo === entrada) return;
-  if (e.key === 'Delete') { e.preventDefault(); apagarSelecao(); return; }
-  if (e.key === 'Escape') { if (CAD.cmd) cancelarComando(); else { CAD.medidas = []; CAD.selB.clear(); CAD.selN.clear(); atualizarSelecao(); } return; }
-  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enviar(''); return; }
-  if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); entrada.focus(); entrada.value += e.key; }
-});
-$$('#cad-status [data-t]').forEach(b => b.onclick = () => alternarModo(b.dataset.t));
-$('#cad-plano').onclick = () => iniciarComando('PLANO');
-// histórico da linha de comando: 2 linhas; clique abre as últimas 60 (clique de novo recolhe)
-$('#cmd-hist').title = 'Clique para ver o histórico (clique de novo recolhe)';
-$('#cmd-hist').onclick = () => { const h = $('#cmd-hist'); h.classList.toggle('aberto'); h.scrollTop = h.scrollHeight; desenhar(); };
+export function initCad() {
+  const tela = getTela(), entrada = $('#cmd-input');
+  tela.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 1 && e.button !== 2) return;
+    e.preventDefault();
+    if (tela.setPointerCapture && e.pointerId != null) try { tela.setPointerCapture(e.pointerId); } catch {}
+    const [x, y] = posTela(e);
+    const btn = e.pointerType !== 'mouse' ? 0 : e.button;
+    if (btn === 1 && e.detail === 2) { ajustar(); desenhar(); return; }
+    if (btn === 0 && !CAD.cmd && !CAD.escolha && !CAD.ferramenta && !e.shiftKey && !e.ctrlKey) {   // pegou um quadradinho azul: arrasta o nó
+      const g = gripEm(x, y); if (g != null) iniciarArrasto(g);
+    }
+    CAD.mouse = {x0: x, y0: y, x, y, b: btn, shift: e.shiftKey, ctrl: e.ctrlKey, mov: 0, pointerId: e.pointerId};
+    if (btn !== 0) tela.classList.add('arrastando');
+  });
+  window.addEventListener('pointermove', e => {
+    const r = tela.getBoundingClientRect(); const [x, y] = posTela(e);
+    const sobre = x >= 0 && y >= 0 && x <= r.width && y <= r.height;
+    const m = CAD.mouse, cam = estado.cam;
+    if (m && (m.pointerId == null || e.pointerId == null || m.pointerId === e.pointerId)) {
+      const dx = x - m.x, dy = y - m.y; m.mov += Math.abs(dx) + Math.abs(dy); m.x = x; m.y = y;
+      if (m.b === 2 || (m.b === 1 && m.shift)) { cam.yaw -= dx * 0.008; cam.pitch = Math.max(-1.55, Math.min(1.55, cam.pitch + dy * 0.008)); }
+      else if (m.b === 1) { cam.px += dx; cam.py += dy; }
+      else if (m.b === 0 && m.mov > 4 && !(CAD.cmd && ['ponto', 'objeto'].includes(CAD.cmd.requer) && !CAD.cmd.janela)) CAD.janela = {x0: m.x0, y0: m.y0, x1: x, y1: y};
+    }
+    if (sobre) CAD.xy = [x, y]; else if (!m) CAD.xy = null;
+    if (sobre || m) { CAD.cursor = sobre ? calcularCursor(x, y) : null; atualizarDica(x, y); agendarDesenho(); }
+  });
+  const finalizarPonteiro = e => {
+    const m = CAD.mouse; if (!m) return;
+    if (m.pointerId != null && e.pointerId != null && m.pointerId !== e.pointerId) return;
+    CAD.mouse = null; tela.classList.remove('arrastando');
+    if (tela.releasePointerCapture && e.pointerId != null) try { tela.releasePointerCapture(e.pointerId); } catch {}
+    const [x, y] = posTela(e);
+    if (m.b === 2 && m.mov < 4) {                                            // clique direito = Enter
+      if (CAD.escolha) { const el = CAD.escolha.el; confirmarEscolha(); el.blur(); return; }
+      if (CAD.menuContexto && CAD.menuContexto(x, y, e)) return;             // ...ou menu sobre nó/barra (vinculos.js)
+      enviar(''); return;
+    }
+    if (m.b !== 0) return;
+    if (CAD.escolha) {                                                       // escolhendo barras do campo "barra(s)" de uma carga
+      let ids = [], modo = m.shift ? 'remove' : 'toggle';
+      if (CAD.janela) { const j = CAD.janela; CAD.janela = null; ids = barrasNaJanela(j.x0, j.y0, j.x1, j.y1, j.x1 < j.x0); if (!m.shift) modo = 'add'; }
+      else if (m.mov < 4) { const o = barraEm(x, y); if (o) ids = [o.id]; }
+      escolherBarras(ids, modo); desenhar(); return;
+    }
+    const c0 = CAD.cmd;
+    if (c0 && c0.arrasto && c0.soltarPendente) {                             // fim do arrasto do nó
+      c0.soltarPendente = false;
+      if (m.mov < 4) { desenhar(); return; }                                 // só clicou: o próximo clique define o ponto
+      const cur = calcularCursor(x, y); if (cur) c0.ponto(cur.p);
+      if (CAD.cmd && CAD.cmd.feito) finalizar(); desenhar(); return;
+    }
+    if (c0 && c0.requer === 'objeto' && c0.objeto && m.mov < 4) { c0.objeto(barraEm(x, y), x, y); if (CAD.cmd && CAD.cmd.feito) finalizar(); desenhar(); return; }
+    if (CAD.janela && c0 && c0.janela) { const j = CAD.janela; CAD.janela = null; c0.janela(barrasNaJanela(j.x0, j.y0, j.x1, j.y1, j.x1 < j.x0)); desenhar(); return; }
+    if (CAD.janela) {
+      const j = CAD.janela; CAD.janela = null;
+      selecionarJanela(j.x0, j.y0, j.x1, j.y1, j.x1 < j.x0, m.shift || m.ctrl || (CAD.cmd && CAD.cmd.requer === 'selecao'));
+      atualizarSelecao(); return;
+    }
+    if (m.mov >= 4) return;
+    if (CAD.ferramenta && CAD.cliqueFerramenta && CAD.cliqueFerramenta(x, y)) return;   // paleta de vinculação
+    const c = CAD.cmd;
+    if (c && c.requer === 'ponto' && c.ponto) {
+      const cur = calcularCursor(x, y); if (!cur) return hist('Plano de trabalho de perfil nesta vista — gire a vista ou use PLANO.', 'er');
+      hist(`${$('#cmd-prompt').textContent} (${cur.p.map(v => fmt(UN.L(v), UN.dL(3))).join(', ')}) ${UN.l}`);
+      c.ponto(cur.p); if (CAD.cmd && CAD.cmd.feito) finalizar(); desenhar(); return;
+    }
+    const obj = objetoEm(x, y);
+    if (!c && !m.shift && !m.ctrl && CAD.clicarCarga?.(x, y, !!obj)) return;      // clicou na seta ou no valor de uma carga
+    if (c && c.requer === 'selecao') { alternar(obj, m.shift ? 'remove' : 'add'); atualizarSelecao(); return; }
+    if (!obj) { if (!m.shift && !m.ctrl) { CAD.selB.clear(); CAD.selN.clear(); } atualizarSelecao(); return; }
+    alternar(obj, m.shift ? 'remove' : (m.ctrl ? 'toggle' : 'set'));
+    atualizarSelecao();
+  };
+  window.addEventListener('pointerup', finalizarPonteiro);
+  window.addEventListener('pointercancel', () => { CAD.mouse = null; CAD.janela = null; tela.classList.remove('arrastando'); agendarDesenho(); });
+  tela.addEventListener('mouseleave', () => { if (!CAD.mouse) { CAD.cursor = null; atualizarDica(0, 0); agendarDesenho(); } });
+
+  entrada.addEventListener('keydown', e => {
+    const textoLivre = CAD.cmd && CAD.cmd.requer === 'texto' && ['PERFIL', 'CARGA', 'CAMADA'].includes(CAD.cmd.nome);
+    if (e.key === 'Enter' || (e.key === ' ' && !textoLivre)) { e.preventDefault(); const v = entrada.value; entrada.value = ''; enviar(v); }
+    else if (e.key === 'Escape') { e.preventDefault(); entrada.value = ''; if (CAD.cmd) cancelarComando(); else { CAD.medidas = []; CAD.selB.clear(); CAD.selN.clear(); atualizarSelecao(); } entrada.blur(); }
+  });
+  window.addEventListener('keydown', e => {
+    const alvo = e.target, emCampo = alvo !== entrada && /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName);
+    const teclas = {F3: 'osnap', F7: 'grade', F8: 'orto', F9: 'passo'};
+    if (teclas[e.key]) { e.preventDefault(); alternarModo(teclas[e.key]); return; }
+    if (emCampo || !$('#modal').hidden || (alvo.closest && alvo.closest('#perfil-lista'))) return;
+    if (e.ctrlKey && e.key.toLowerCase() === 'z') { e.preventDefault(); desfazerOp(); return; }
+    if (e.ctrlKey && e.key.toLowerCase() === 'y') { e.preventDefault(); refazerOp(); return; }
+    if (e.ctrlKey && e.key.toLowerCase() === 'a') { e.preventDefault(); estado.M.barras.filter(barraEditavel).forEach(b => CAD.selB.add(b.id)); atualizarSelecao(); return; }
+    if (alvo === entrada) return;
+    if (e.key === 'Delete') { e.preventDefault(); if (!CAD.apagarCarga?.()) apagarSelecao(); return; }
+    if (e.key === 'Escape') { if (CAD.cmd) cancelarComando(); else { CAD.medidas = []; CAD.selB.clear(); CAD.selN.clear(); atualizarSelecao(); } return; }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enviar(''); return; }
+    if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); entrada.focus(); entrada.value += e.key; }
+  });
+  $$('#cad-status [data-t]').forEach(b => b.onclick = () => alternarModo(b.dataset.t));
+  $('#cad-plano').onclick = () => iniciarComando('PLANO');
+  $('#cmd-hist').title = 'Clique para ver o histórico (clique de novo recolhe)';
+  $('#cmd-hist').onclick = () => { const h = $('#cmd-hist'); h.classList.toggle('aberto'); h.scrollTop = h.scrollHeight; desenhar(); };
+  hist('Modo CAD: digite B (barra), M (mover), CO (copiar), AR (matriz), ? (ajuda). Botão direito arrasta = girar.');
+  setTimeout(atualizarStatus, 300);
+}
 CAD.enviar = enviar;
-// excluir nós pela tabela (correcao 14): mesma cascata do apagar do desenho, com Ctrl+Z
+// excluir nós pela tabela: mesma cascata do apagar do desenho, com Ctrl+Z
 CAD.excluirNos = function (ids) {
   salvarEstado();
   removerBarras(new Set(), new Set(ids));
-  for (const i of ids) CAD.selN.delete(i); SEL = null;
+  for (const i of ids) CAD.selN.delete(i); estado.SEL = null;
   posAlteracao(); hist(`Nó(s) ${ids.join(', ')} excluído(s).`, 'ok');
 };
+// excluir barras pela tabela: limpa cargas, painéis e vento associados, com Ctrl+Z
+CAD.excluirBarras = function (ids) {
+  salvarEstado();
+  removerBarras(new Set(ids));
+  for (const i of ids) CAD.selB.delete(i);
+  if (estado.SEL && estado.SEL.tipo === 'barra' && ids.includes(estado.SEL.id)) estado.SEL = null;
+  posAlteracao(); hist(`Barra(s) ${ids.join(', ')} excluída(s).`, 'ok');
+};
+// Cria varias barras de uma vez (um so Ctrl+Z). lista: [{pa, pb, modelo}]. Trecho que ja tem barra e mantido como esta.
+CAD.lancarBarras = function (lista, aposCriar) {
+  const donos = new Map();                              // id criado -> item da lista (barra antiga so dividida nao entra)
+  salvarEstado(); CRIADAS = new Set();
+  try { for (const l of lista) for (const id of barraConectada(l.pa, l.pb, l.modelo)) if (CRIADAS.has(id) && !donos.has(id)) donos.set(id, l); }
+  finally { CRIADAS = null; }
+  if (aposCriar) aposCriar(donos);
+  CAD.selB.clear(); CAD.selN.clear(); estado.SEL = null; for (const id of donos.keys()) CAD.selB.add(id);
+  posAlteracao(); for (const fn of hooks.posAtualizarModelo) fn();
+  return [...donos.keys()];
+};
+CAD.perfilPadrao = perfilPadrao;
+CAD.cancelar = () => cancelarComando(true);
 CAD.iniciar = iniciarComando;
+CAD.atualizarStatus = atualizarStatus;
+CAD.desfazer = desfazerOp;
+CAD.refazer = refazerOp;
+CAD.iniciarBarraDisciplina = function (disc, secao, mat) {
+  CAD.disciplinaAtual = disc;
+  CAD.perfilAtual = secao;
+  CAD.materialAtual = mat || null;
+  if (estado.DISCIPLINAS && disc) estado.DISCIPLINAS[disc] = true;
+  atualizarStatus();
+  iniciarComando('BARRA');
+};
 
 // ============================================================ autoteste (#autoteste na URL)
+const _evPtr = (tipo, o) => typeof PointerEvent === 'function' ? new PointerEvent(tipo, {pointerId: 1, pointerType: 'mouse', ...o}) : new MouseEvent(tipo, o);
 CAD.autoteste = function () {
+  const M = estado.M, cam = estado.cam, tela = getTela();
   const res = []; const ok = (c, m) => res.push((c ? 'OK   ' : 'FALHA') + ' ' + m);
   const r = tela.getBoundingClientRect();
   const clique = (sx, sy, b = 0, extra = {}) => {
     const o = {clientX: r.left + sx, clientY: r.top + sy, button: b, bubbles: true, detail: 1, ...extra};
-    tela.dispatchEvent(new MouseEvent('mousemove', o)); tela.dispatchEvent(new MouseEvent('mousedown', o)); tela.dispatchEvent(new MouseEvent('mouseup', o));
+    tela.dispatchEvent(_evPtr('pointermove', o)); tela.dispatchEvent(_evPtr('pointerdown', o)); tela.dispatchEvent(_evPtr('pointerup', o));
   };
   // 1) projecao inversa no plano
   const pl = planoAtual(); let erro = 0;
@@ -1259,8 +1537,8 @@ CAD.autoteste = function () {
   const pts = M.nos.map(n => proj(pNo(n))); const xa = Math.min(...pts.map(p => p[0])) - 20, xb = Math.max(...pts.map(p => p[0])) + 20;
   const ya = Math.min(...pts.map(p => p[1])) - 20, yb = Math.max(...pts.map(p => p[1])) + 20;
   const o = (x, y) => ({clientX: r.left + x, clientY: r.top + y, button: 0, bubbles: true});
-  tela.dispatchEvent(new MouseEvent('mousedown', o(xa, ya))); window.dispatchEvent(new MouseEvent('mousemove', o((xa + xb) / 2, (ya + yb) / 2)));
-  window.dispatchEvent(new MouseEvent('mousemove', o(xb, yb))); window.dispatchEvent(new MouseEvent('mouseup', o(xb, yb)));
+  tela.dispatchEvent(_evPtr('pointerdown', o(xa, ya))); window.dispatchEvent(_evPtr('pointermove', o((xa + xb) / 2, (ya + yb) / 2)));
+  window.dispatchEvent(_evPtr('pointermove', o(xb, yb))); window.dispatchEvent(_evPtr('pointerup', o(xb, yb)));
   ok(CAD.selB.size === M.barras.length, `seleção por janela pegou ${CAD.selB.size}/${M.barras.length} barras`);
   // 6) copiar com deslocamento digitado
   const nb = M.barras.length; iniciarComando('CO'); enviar('0,0,0'); enviar('@0,0,10'); enviar('');
@@ -1274,13 +1552,14 @@ CAD.autoteste = function () {
 // testes de: snap de interseção, APARAR, ESTICAR, arrastar nó, campo barra(s) das cargas, COTA.
 // Monta uma geometria longe do modelo (x >= 1000, y = -100), vista XZ, e no fim volta o modelo e a câmera.
 function testesNovos(ok, clique) {
+  const M = estado.M, cam = estado.cam, tela = getTela();
   const salvo = JSON.stringify(M), camSalva = JSON.stringify(cam), X = 1000, Y = -100;
   const osn = CAD.osnap, ort = CAD.orto, pas = CAD.passo, pilha = CAD.pilhaDesf.length;
   CAD.osnap = true; CAD.orto = false; CAD.passo = false;
   Object.assign(cam, {yaw: 0, pitch: 0, s: 40, px: 0, py: 0, c: [X + 30, Y, 0]});
   const P = (x, z) => [X + x, Y, z], S = p => proj(p), perto = (a, b, t = 1e-3) => norma3(sub3(a, b)) < t;
-  const noEmP = p => M.nos.find(n => perto(pNo(n), p));
-  const barraEntre = (p, q) => { const a = noEmP(p), b = noEmP(q); return a && b && M.barras.find(v => (v.ni === a.id && v.nf === b.id) || (v.ni === b.id && v.nf === a.id)); };
+  const noEmP = p => estado.M.nos.find(n => perto(pNo(n), p));
+  const barraEntre = (p, q) => { const a = noEmP(p), b = noEmP(q); return a && b && estado.M.barras.find(v => (v.ni === a.id && v.nf === b.id) || (v.ni === b.id && v.nf === a.id)); };
   const pt = p => p.join(',');
   const fazer = (pa, pb) => { iniciarComando('B'); enviar(pt(pa)); enviar(pt(pb)); enviar(''); enviar(''); };
   const r = tela.getBoundingClientRect();
@@ -1289,8 +1568,8 @@ function testesNovos(ok, clique) {
     fazer(P(0, 0), P(4, 4)); fazer(P(0, 4), P(4, 0));
     const si = S(P(2, 2)), cur = calcularCursor(si[0] + 3, si[1] - 2);
     ok(cur && cur.tipo === 'interseção' && perto(cur.p, P(2, 2)), `snap de interseção em (2, 2) → ${cur ? cur.tipo : 'nada'}`);
-    const nb0 = M.barras.length; iniciarComando('N'); clique(si[0] + 3, si[1] - 2); enviar('');
-    ok(M.barras.length === nb0 + 2 && !!barraEntre(P(0, 0), P(2, 2)) && !!barraEntre(P(0, 4), P(2, 2)), 'nó na interseção divide as duas barras');
+    const nb0 = estado.M.barras.length; iniciarComando('N'); clique(si[0] + 3, si[1] - 2); enviar('');
+    ok(estado.M.barras.length === nb0 + 2 && !!barraEntre(P(0, 0), P(2, 2)) && !!barraEntre(P(0, 4), P(2, 2)), 'nó na interseção divide as duas barras');
     // 8) APARAR: vertical cruzando horizontal; clicar no trecho de cima remove só ele
     fazer(P(10, 0), P(16, 0)); fazer(P(13, -2), P(13, 2));
     iniciarComando('TR'); enviar('');
@@ -1306,40 +1585,38 @@ function testesNovos(ok, clique) {
     fazer(P(30, 0), P(32, 0));
     const ba = barraEntre(P(30, 0), P(32, 0)); CAD.selB.clear(); CAD.selN.clear(); CAD.selB.add(ba.id); atualizarSelecao();
     const g0 = S(P(32, 0)), g1 = S(P(32, 3)), o = (x, y, b = 0) => ({clientX: r.left + x, clientY: r.top + y, button: b, bubbles: true, detail: 1});
-    tela.dispatchEvent(new MouseEvent('mousedown', o(g0[0], g0[1])));
-    window.dispatchEvent(new MouseEvent('mousemove', o((g0[0] + g1[0]) / 2, (g0[1] + g1[1]) / 2)));
-    window.dispatchEvent(new MouseEvent('mousemove', o(g1[0], g1[1])));
-    window.dispatchEvent(new MouseEvent('mouseup', o(g1[0], g1[1])));
-    const nArr = M.barras.find(v => v.id === ba.id), pArr = nArr && pNo(mapaNos()[nArr.nf]);   // 1 px de tolerância (eventos do mouse são em px inteiros)
+    tela.dispatchEvent(_evPtr('pointerdown', o(g0[0], g0[1])));
+    window.dispatchEvent(_evPtr('pointermove', o((g0[0] + g1[0]) / 2, (g0[1] + g1[1]) / 2)));
+    window.dispatchEvent(_evPtr('pointermove', o(g1[0], g1[1])));
+    window.dispatchEvent(_evPtr('pointerup', o(g1[0], g1[1])));
+    const nArr = estado.M.barras.find(v => v.id === ba.id), pArr = nArr && pNo(mapaNos()[nArr.nf]);   // 1 px de tolerância
     ok(!!pArr && perto(pArr, P(32, 3), 1.01 / cam.s), `arrastar o nó leva a barra para (32, 3) → (${pArr ? (pArr[0] - X).toFixed(3) + ', ' + pArr[2].toFixed(3) : '?'})`);
     ok(!CAD.cmd, 'arrasto termina sozinho ao soltar o mouse');
     CAD.selB.clear(); CAD.selN.clear(); atualizarSelecao();
     // 11) campo barra(s) das cargas: clicar 2 barras no desenho e Enter
     fazer(P(40, 0), P(44, 0)); fazer(P(44, 0), P(48, 0));
     const b1 = barraEntre(P(40, 0), P(44, 0)), b2 = barraEntre(P(44, 0), P(48, 0));
-    M.cargas_barras.push({caso: 'TESTE', barra: [], q: [0, 0, -2]}); renderCargas();
-    const el = $$('#tab-cb tbody tr').at(-1).querySelector('input.campo-escolha'), obj = M.cargas_barras.at(-1);
+    estado.M.cargas_barras.push({caso: 'TESTE', barra: [], q: [0, 0, -2]}); renderCargas();
+    const el = $$('#tab-cb tbody tr').at(-1).querySelector('input.campo-escolha'), obj = estado.M.cargas_barras.at(-1);
     el.focus(); if (!CAD.escolha) CAD.iniciarEscolha(el, obj, {multi: true, lista: 'cargas_barras'});
     ok(!!CAD.escolha, 'clicar no campo barra(s) entra no modo de escolher barras');
     for (const p of [P(42, 0), P(46, 0)]) { const s = S(p); clique(s[0], s[1] + 1); }
     ok(el.value === `${b1.id},${b2.id}`, `campo mostra as barras clicadas (${el.value})`);
     el.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
     ok(!CAD.escolha && Array.isArray(obj.barra) && obj.barra.join() === `${b1.id},${b2.id}`, `Enter aplica a carga nas barras ${obj.barra}`);
-    M.cargas_barras.push({caso: 'TESTE', barra: [], q: [0, 0, -2]}); renderCargas();
-    const el2 = $$('#tab-cb tbody tr').at(-1).querySelector('input.campo-escolha'), obj2 = M.cargas_barras.at(-1), n0 = M.cargas_barras.length;
+    estado.M.cargas_barras.push({caso: 'TESTE', barra: [], q: [0, 0, -2]}); renderCargas();
+    const el2 = $$('#tab-cb tbody tr').at(-1).querySelector('input.campo-escolha'), obj2 = estado.M.cargas_barras.at(-1), n0 = estado.M.cargas_barras.length;
     CAD.iniciarEscolha(el2, obj2, {multi: true, lista: 'cargas_barras'});
     el2.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
-    ok(!CAD.escolha && M.cargas_barras.length === n0 - 1, 'Esc numa linha nova sem barra cancela e remove a linha');
+    ok(!CAD.escolha && estado.M.cargas_barras.length === n0 - 1, 'Esc numa linha nova sem barra cancela e remove a linha');
     // 12) COTA
-    const nc = (M.cotas || []).length;
+    const nc = (estado.M.cotas || []).length;
     iniciarComando('COTA'); enviar(pt(P(50, 0))); enviar(pt(P(54, 0))); enviar(pt(P(52, 1))); enviar('');
-    const ct = (M.cotas || []).at(-1);
-    ok(M.cotas.length === nc + 1 && perto(ct.d, [0, 0, 1]), 'COTA grava a cota com afastamento de 1 m');
+    const ct = (estado.M.cotas || []).at(-1);
+    ok(estado.M.cotas.length === nc + 1 && perto(ct.d, [0, 0, 1]), 'COTA grava a cota com afastamento de 1 m');
   } catch (e) { ok(false, 'erro nos testes novos: ' + e.message); console.error(e); }
   if (CAD.escolha) cancelarEscolha();
   cancelarComando(true);
   CAD.osnap = osn; CAD.orto = ort; CAD.passo = pas;
   restaurar(salvo); Object.assign(cam, JSON.parse(camSalva)); CAD.pilhaDesf.length = pilha; CAD.pilhaRef = []; desenhar();
 }
-hist('Modo CAD: digite B (barra), M (mover), CO (copiar), AR (matriz), ? (ajuda). Botão direito arrasta = girar.');
-setTimeout(atualizarStatus, 300);

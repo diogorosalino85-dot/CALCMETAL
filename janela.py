@@ -20,12 +20,13 @@ def main():
         webview.settings['ALLOW_DOWNLOADS'] = True
         # Links/pop-ups (ex.: relatorio para imprimir) abrem no navegador padrao.
         webview.settings['OPEN_EXTERNAL_LINKS_IN_BROWSER'] = True
-        webview.create_window('CalcMetal', url, width=1400, height=900, min_size=(900, 600),
-                              maximized=True, confirm_close=False, text_select=True)
+        servidor.JANELA = webview.create_window('CalcMetal', url, width=1400, height=900, min_size=(900, 600),
+                                                maximized=True, confirm_close=False, text_select=True)   # Salvar como / Abrir do Windows
         webview.start(private_mode=False)  # private_mode=False: guarda preferencias (localStorage) entre sessoes
     except Exception:
         with open(LOG, 'w', encoding='utf-8') as f:
             traceback.print_exc(file=f)
+        servidor.JANELA = None
         try:
             aberto = webbrowser.open(url)
         except Exception:

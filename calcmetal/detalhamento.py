@@ -36,7 +36,7 @@ import math
 import numpy as np
 
 from .elemento import eixos_locais
-from .dimensionamento.comum import norma_da_secao
+from .dimensionamento.comum import norma_da_secao, CONCRETO_TIPOS
 from . import ligacoes
 
 TOL_COLINEAR = 3.0      # graus: desvio maximo para considerar duas barras colineares (banzo continuo)
@@ -55,6 +55,8 @@ def _info_barras(m, P):
     for b in m.barras.values():
         R, _ = eixos_locais(P[b.ni], P[b.nf], b.beta)
         s = m.secoes[b.secao]
+        if s.tipo in CONCRETO_TIPOS:
+            continue
         mat = m.materiais.get(b.material) or next(iter(m.materiais.values()))
         info[b.id] = {'R': R, 'ext': _ext_secao(s), 'norma': norma_da_secao(s), 'A': s.A,
                       'fy': mat.fy / 1000, 'fu': mat.fu / 1000}
@@ -157,9 +159,11 @@ def topologia(m):
     P = {nid: np.array([n.x, n.y, n.z]) for nid, n in m.nos.items()}
     chegam = {}
     for b in m.barras.values():
+        if m.secoes[b.secao].tipo in CONCRETO_TIPOS:
+            continue
         chegam.setdefault(b.ni, []).append(b)
         chegam.setdefault(b.nf, []).append(b)
-    area = {b.id: m.secoes[b.secao].A for b in m.barras.values()}
+    area = {b.id: m.secoes[b.secao].A for b in m.barras.values() if m.secoes[b.secao].tipo not in CONCRETO_TIPOS}
     dirs = {}
     for nid, bs in chegam.items():
         d = {}
@@ -202,7 +206,7 @@ def angulos_corte(m):
     """Angulo do corte de cada ponta em relacao ao eixo da peca (graus; 90 = corte reto). A ponta de uma
     barra soldada sobre o banzo e cortada paralela ao banzo: angulo = theta (barra x banzo)."""
     _, nos = topologia(m)
-    out = {b.id: [90.0, 90.0] for b in m.barras.values()}
+    out = {b.id: [90.0, 90.0] for b in m.barras.values() if m.secoes[b.secao].tipo not in CONCRETO_TIPOS}
     for nid, t in nos.items():
         for b in t['soldadas']:
             th = math.degrees(math.acos(min(1.0, abs(float(t['d'][b.id] @ t['cdir'])))))
@@ -219,7 +223,9 @@ def papel_barras(m):
     def vertical(b):
         v = P[b.nf] - P[b.ni]
         return abs(v[2]) >= math.cos(math.radians(5.0)) * np.linalg.norm(v)
-    pilares = {b.id for b in m.barras.values() if vertical(b) and (any(m.nos[b.ni].apoio) or any(m.nos[b.nf].apoio))}
+    pilares = {b.id for b in m.barras.values()
+               if m.secoes[b.secao].tipo not in CONCRETO_TIPOS
+               and vertical(b) and (any(m.nos[b.ni].apoio) or any(m.nos[b.nf].apoio))}
     mudou = True
     while mudou:                                   # o pilar segue pelos trechos verticais colineares acima do apoio
         mudou = False
@@ -230,6 +236,8 @@ def papel_barras(m):
                 mudou = True
     out = {}
     for b in m.barras.values():
+        if m.secoes[b.secao].tipo in CONCRETO_TIPOS:
+            continue
         if b.id in pilares:
             out[b.id] = 'P'
         elif b.id in banzos:

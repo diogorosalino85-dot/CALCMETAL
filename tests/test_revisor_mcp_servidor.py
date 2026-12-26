@@ -197,7 +197,8 @@ def test_relatorio_salvar_sem_calculo(srv, monkeypatch):
 
 def test_gerar_tipo_desconhecido(srv):
     st, r = _post(srv, '/api/gerar', {'tipo': 'xyz'})
-    assert not r.get('ok') and 'use galpao ou trelica' in json.dumps(r, ensure_ascii=False)
+    txt = json.dumps(r, ensure_ascii=False)
+    assert not r.get('ok') and 'galpao' in txt and 'trelica' in txt
 
 
 def test_recarga_mantem_ultimo_calculo():

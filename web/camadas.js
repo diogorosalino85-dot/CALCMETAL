@@ -1,12 +1,15 @@
 // CalcMetal - camadas (layers) de barras, como no AutoCAD.
 // Camada so afeta EDICAO e VISUALIZACAO: barras ocultas ou bloqueadas continuam no calculo.
 // Modelo: M.camadas = [{nome, cor, visivel, bloqueada}], M.camada_atual, barra.camada (ausente = 'Geral').
-'use strict';
+import { estado, $, $$, esc, status, corPerfil } from './estado.js';
+import { CAD, salvarEstado, atualizarSelecao } from './cad.js';
+import { renderBarras, renderSelecao, desenhar } from './app.js';
 
-const CAMADA_PADRAO = 'Geral';
-const CORES_CAMADA = ['#2f6fd6', '#d64545', '#2e9e5b', '#e0a100', '#7a5af8', '#0e9384', '#c4320a', '#475467', '#db2777', '#65a30d'];
+export const CAMADA_PADRAO = 'Geral';
+export const CORES_CAMADA = ['#2f6fd6', '#d64545', '#2e9e5b', '#e0a100', '#7a5af8', '#0e9384', '#c4320a', '#475467', '#db2777', '#65a30d'];
 
-function camadas() {
+export function camadas() {
+  const M = estado.M;
   if (!M) return [];
   if (!Array.isArray(M.camadas)) M.camadas = [];
   if (!M.camadas.some(c => c.nome === CAMADA_PADRAO)) M.camadas.unshift({nome: CAMADA_PADRAO, cor: '#475467', visivel: true, bloqueada: false});
@@ -15,18 +18,42 @@ function camadas() {
   if (!M.camada_atual || !M.camadas.some(c => c.nome === M.camada_atual)) M.camada_atual = CAMADA_PADRAO;
   return M.camadas;
 }
-function novaCamadaObj(nome) {
+export function novaCamadaObj(nome) {
+  const M = estado.M;
   const usadas = new Set((M.camadas || []).map(c => c.cor));
   return {nome, cor: CORES_CAMADA.find(c => !usadas.has(c)) || CORES_CAMADA[(M.camadas || []).length % CORES_CAMADA.length], visivel: true, bloqueada: false};
 }
-const camadaDe = b => b.camada || CAMADA_PADRAO;
-function infoCamada(nome) { return camadas().find(c => c.nome === nome) || {nome, cor: '#475467', visivel: true, bloqueada: false}; }
-function barraVisivel(b) { return infoCamada(camadaDe(b)).visivel !== false; }
-function barraEditavel(b) { const c = infoCamada(camadaDe(b)); return c.visivel !== false && !c.bloqueada; }
-function barraBloqueada(b) { return !!infoCamada(camadaDe(b)).bloqueada; }
+export const camadaDe = b => b.camada || CAMADA_PADRAO;
+export function infoCamada(nome) { return camadas().find(c => c.nome === nome) || {nome, cor: '#475467', visivel: true, bloqueada: false}; }
+export function corBarra(b, m = estado.M, solido = false) {
+  const nome = camadaDe(b);
+  const cam = infoCamada(nome);
+  const corCamAlterada = nome === CAMADA_PADRAO && cam.cor && cam.cor.toLowerCase() !== '#475467';
+  if (nome !== CAMADA_PADRAO || !!(m && m.cor_por_camada) || corCamAlterada) {
+    return cam.cor || '#475467';
+  }
+  if (solido) {
+    const disc = disciplinaBarra(b);
+    return disc === 'concreto' ? 'hsl(214,14%,66%)' : (disc === 'mista' ? 'hsl(172,58%,36%)' : corPerfil(b.secao));
+  }
+  return corPerfil(b.secao);
+}
+export function disciplinaBarra(b) {
+  const sec = String((b && b.secao) || '');
+  if (/^(VMISTA|MISTA|PMISTA_REV|PMISTA)\b/i.test(sec)) return 'mista';
+  if (/^(CONC|CT|CC)\b/i.test(sec)) return 'concreto';
+  return 'metalica';
+}
+export function barraVisivel(b) {
+  if (estado.DISCIPLINAS && estado.DISCIPLINAS[disciplinaBarra(b)] === false) return false;
+  return infoCamada(camadaDe(b)).visivel !== false;
+}
+export function barraEditavel(b) { const c = infoCamada(camadaDe(b)); return c.visivel !== false && !c.bloqueada; }
+export function barraBloqueada(b) { return !!infoCamada(camadaDe(b)).bloqueada; }
 
 // nos: visivel/editavel se nao tiver barras, ou se alguma barra visivel/editavel o usar
-function nosPorEstado() {
+export function nosPorEstado() {
+  const M = estado.M;
   const vis = new Set(), edi = new Set(), comBarra = new Set();
   for (const b of M.barras) {
     comBarra.add(b.ni); comBarra.add(b.nf);
@@ -36,48 +63,51 @@ function nosPorEstado() {
   for (const n of M.nos) if (!comBarra.has(n.id)) { vis.add(n.id); edi.add(n.id); }
   return {vis, edi};
 }
-const haCamadaOcultaOuBloqueada = () => camadas().some(c => c.visivel === false || c.bloqueada);
+export const haCamadaOcultaOuBloqueada = () => camadas().some(c => c.visivel === false || c.bloqueada);
 
-function criarCamada(nome) {
+export function criarCamada(nome) {
+  const M = estado.M;
   nome = String(nome || '').trim(); if (!nome) return null;
   const ex = camadas().find(c => c.nome.toLowerCase() === nome.toLowerCase()); if (ex) return ex;
   const c = novaCamadaObj(nome); M.camadas.push(c); return c;
 }
-function moverParaCamada(ids, nome) {
+export function moverParaCamada(ids, nome) {
+  const M = estado.M;
   const c = criarCamada(nome); if (!c) return 0;
   let n = 0;
   for (const b of M.barras) if (ids.has(b.id)) { if (c.nome === CAMADA_PADRAO) delete b.camada; else b.camada = c.nome; n++; }
   return n;
 }
-function selecionarCamada(nome, somar = false) {
-  if (!window.CAD) return 0;
+export function selecionarCamada(nome, somar = false) {
+  const M = estado.M;
   if (!somar) { CAD.selB.clear(); CAD.selN.clear(); }
   let n = 0; for (const b of M.barras) if (camadaDe(b) === nome && barraEditavel(b)) { CAD.selB.add(b.id); n++; }
   return n;
 }
-function aposMudarCamadas(redesenhar = true) {
+export function aposMudarCamadas(redesenhar = true) {
+  const M = estado.M;
   // tira da selecao o que ficou oculto/bloqueado
-  if (window.CAD) {
-    for (const b of M.barras) if (!barraEditavel(b)) CAD.selB.delete(b.id);
-    const {edi} = nosPorEstado(); for (const id of [...CAD.selN]) if (!edi.has(id)) CAD.selN.delete(id);
-  }
-  if (SEL && SEL.tipo === 'barra') { const b = M.barras.find(x => x.id === SEL.id); if (b && !barraEditavel(b)) SEL = null; }
+  for (const b of M.barras) if (!barraEditavel(b)) CAD.selB.delete(b.id);
+  const {edi} = nosPorEstado(); for (const id of [...CAD.selN]) if (!edi.has(id)) CAD.selN.delete(id);
+  if (estado.SEL && estado.SEL.tipo === 'barra') { const b = M.barras.find(x => x.id === estado.SEL.id); if (b && !barraEditavel(b)) estado.SEL = null; }
   renderCamadas(); preencherCamadaAtual(); renderBarras(); renderSelecao();
   if (redesenhar) desenhar();
 }
 
 // ------------------------------------------------------------ seletor "camada atual" (barra acima do desenho)
-function preencherCamadaAtual() {
+export function preencherCamadaAtual() {
+  const M = estado.M;
   const s = document.getElementById('camada-atual'); if (!s || !M) return;
   s.innerHTML = camadas().map(c => `<option value="${esc(c.nome)}" ${c.nome === M.camada_atual ? 'selected' : ''}>${c.visivel === false ? '◌ ' : c.bloqueada ? '🔒 ' : ''}${esc(c.nome)}</option>`).join('');
   s.style.borderLeft = `6px solid ${infoCamada(M.camada_atual).cor}`;
 }
 
 // ------------------------------------------------------------ gerenciador (aba Camadas)
-function renderCamadas() {
+export function renderCamadas() {
+  const M = estado.M;
   const el = document.getElementById('lista-camadas'); if (!el || !M) return;
   const cont = {}; for (const b of M.barras) cont[camadaDe(b)] = (cont[camadaDe(b)] || 0) + 1;
-  const nSel = window.CAD ? CAD.selB.size : 0;
+  const nSel = CAD.selB.size;
   el.innerHTML = `<table class="edit camadas"><thead><tr><th title="Camada atual: as barras novas entram nela">atual</th><th>cor</th><th>nome</th>
       <th title="Mostrar / ocultar">vis.</th><th title="Bloquear: aparece, mas não pode ser selecionada nem editada">bloq.</th><th class="n">barras</th><th></th></tr></thead><tbody>
     ${camadas().map(c => `<tr data-camada="${esc(c.nome)}" class="${c.visivel === false ? 'oculta' : ''}">
@@ -89,7 +119,7 @@ function renderCamadas() {
       <td class="n">${cont[c.nome] || 0}</td>
       <td class="acoes-cam"><button class="mini-btn" data-acao="sel" title="Selecionar as barras desta camada">selecionar</button>
         <button class="mini-btn" data-acao="mover" ${nSel ? '' : 'disabled'} title="Mover as barras selecionadas para esta camada">← seleção</button>
-        ${c.nome === CAMADA_PADRAO ? '' : '<button class="del" data-acao="del" title="Excluir camada (as barras vão para Geral)">×</button>'}</td></tr>`).join('')}
+        ${c.nome === CAMADA_PADRAO ? '' : `<button class="del" data-acao="del" title="Excluir camada (as barras vão para Geral)" aria-label="Excluir camada ${esc(c.nome)}">×</button>`}</td></tr>`).join('')}
     </tbody></table>
     <div class="botoes-linha"><input id="cam-nova-nome" placeholder="nome da nova camada (ex.: Terças)"><button class="btn add" id="cam-nova">+ camada</button></div>
     <div class="botoes-linha"><button class="btn" id="cam-ocultar-todas" title="Oculta todas as camadas (inclusive a atual); as barras continuam no cálculo">Ocultar todas</button><button class="btn" id="cam-mostrar-todas">Mostrar todas</button><button class="btn" id="cam-desbloq-todas">Desbloquear todas</button>
@@ -115,9 +145,9 @@ function renderCamadas() {
       else if (a === 'bloq') { c.bloqueada = !c.bloqueada; }
       else if (a === 'sel') {
         if (c.visivel === false || c.bloqueada) return status('Camada oculta ou bloqueada: mostre/desbloqueie para selecionar', 'erro');
-        const n = selecionarCamada(nome); if (typeof atualizarSelecao === 'function') atualizarSelecao(); status(`${n} barra(s) da camada ${nome} selecionada(s)`);
+        const n = selecionarCamada(nome); atualizarSelecao(); status(`${n} barra(s) da camada ${nome} selecionada(s)`);
       } else if (a === 'mover') {
-        if (typeof salvarEstado === 'function') salvarEstado();
+        salvarEstado();
         const n = moverParaCamada(new Set(CAD.selB), nome); status(`${n} barra(s) movida(s) para ${nome}`);
       } else if (a === 'del') {
         const n = M.barras.filter(b => b.camada === nome).length;
@@ -141,9 +171,9 @@ function renderCamadas() {
 }
 
 // oculta todas as camadas (inclusive a atual); usado pelo botao da aba Camadas e pelo comando CM -> O *
-function ocultarTodasCamadas() { camadas().forEach(c => c.visivel = false); aposMudarCamadas(); }
+export function ocultarTodasCamadas() { camadas().forEach(c => c.visivel = false); aposMudarCamadas(); }
 
 // lista de opcoes de camada para selects (tabela de barras, painel Selecao)
-function opcoesCamada(atual) {
+export function opcoesCamada(atual) {
   return camadas().map(c => `<option value="${esc(c.nome)}" ${c.nome === atual ? 'selected' : ''}>${esc(c.nome)}</option>`).join('');
 }

@@ -20,7 +20,8 @@ Unidades: cargas e molas em kgf -> kN (molas kgf/m -> kN/m, kgf.m/rad -> kN.m/ra
 import sys, os, json, re
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..'))
-from lsf_reader import parse, _pairs        # leitor do formato TEXT4 (Desktop/CALC)
+parse = None
+_pairs = None        # carregado sob demanda de lsf_reader (Desktop/CALC) para manter testes isolados
 from calcmetal import secoes as S
 from calcmetal.materiais import ACOS
 
@@ -72,7 +73,24 @@ def ler_combinacoes(vals, nestados):
     return out
 
 
+def _pairs_filhos(bloco, nome):
+    f = bloco.get('filhos', [])
+    return [(f[i], f[i + 1]['valores']) for i in range(0, len(f) - 1, 2) if f[i + 1].get('ent') == nome]
+
+
 def importar(caminho):
+    global parse, _pairs
+    if parse is None:
+        from lsf_reader import parse as _lsf_parse, _pairs as _lsf_pairs
+        parse = _lsf_parse
+        if _pairs is None:
+            _pairs = _lsf_pairs
+    elif _pairs is None:
+        try:
+            from lsf_reader import _pairs as _lsf_pairs
+            _pairs = _lsf_pairs
+        except (ImportError, OSError):
+            _pairs = _pairs_filhos
     b = parse(caminho)
     avisos = []
     nos_ent = _pairs(b['LSF2Pontos'], 'Ponto')

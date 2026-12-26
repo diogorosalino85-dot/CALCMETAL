@@ -80,3 +80,10 @@ def exportar(d, m, dim=None, escala=1000.0, textos=True, nos=False, por='perfil'
             par(30, f'{q[2] * escala:.3f}'); par(40, f'{ht * 0.8:.3f}'); par(1, f'N{n.id}')
     par(0, 'ENDSEC'); par(0, 'EOF')
     return '\n'.join(out) + '\n'
+
+
+def exportar_pranchas(d, m, r, opcoes=None) -> str:
+    """Exporta pranchas tecnicas ABNT completas (ezdxf R2010+) com carimbo, cotas e tabelas."""
+    from .pranchas import gerar_pranchas, exportar_dxf as _exp_dxf
+    pranchas = gerar_pranchas(d, m, r, opcoes)
+    return _exp_dxf(pranchas)

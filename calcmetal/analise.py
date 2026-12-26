@@ -379,7 +379,9 @@ class Analise:
         lista = [(c.barra, c.qi, c.qf or c.qi, c.sistema, c.a, c.b) for c in m.cargas_dist if c.caso == caso]
         if caso == m.caso_peso_proprio:
             for b in m.barras.values():
-                w = m.secoes[b.secao].A * m.materiais[b.material].gamma
+                s = m.secoes[b.secao]
+                # secao mista: a area e homogeneizada em aco; o peso real (perfil + concreto) esta na massa
+                w = s.peso if s.tipo in ('VMista', 'PMistoP', 'PMistoR') else s.A * m.materiais[b.material].gamma
                 lista.append((b.id, (0, 0, -w), (0, 0, -w), 'global', None, None))
         for bid, qi, qf, sis, a, b in lista:
             bc = self.barras_calc[bid]
@@ -454,6 +456,23 @@ class Analise:
         ul = bc.T @ u[bc.gi]
         return ul[6] - ul[0]
 
+    def _rigidez_sem(self, fora):
+        """(K, fatoracao) da estrutura com os tirantes de `fora` desligados (1e-6 da rigidez axial)."""
+        if not fora:
+            return self.K, self._lu
+        rr, cc, vv = [], [], []
+        for bid in fora:
+            bc = self.barras_calc[bid]
+            kg = bc.T.T @ (-(1 - 1e-6) * self._k_axial(bid)) @ bc.T
+            r_, c_ = np.meshgrid(bc.gi, bc.gi, indexing='ij')
+            rr.append(r_.ravel()); cc.append(c_.ravel()); vv.append(kg.ravel())
+        dK = sp.csr_matrix((np.concatenate(vv), (np.concatenate(rr), np.concatenate(cc))), shape=self.K.shape)
+        K = self.K + dK
+        Kff = (K[self.livres][:, self.livres]).tocsc()
+        if self._Kff_extra is not None:
+            Kff = Kff + self._Kff_extra
+        return K, self._fatorar(Kff)
+
     def _combinacao_so_tracao(self, nome, fat):
         """Combinacao com tirantes: resolve K(S) u = P iterando o conjunto S de tirantes desligados
         (alongamento < 0). Tirante desligado fica com 1e-6 da rigidez axial (evita mecanismo)."""
@@ -468,21 +487,7 @@ class Analise:
         fora, u = set(), np.zeros(self.ngdl)
         K = self.K
         for it in range(40):
-            if fora:
-                rr, cc, vv = [], [], []
-                for bid in fora:
-                    bc = self.barras_calc[bid]
-                    kg = bc.T.T @ (-(1 - 1e-6) * self._k_axial(bid)) @ bc.T
-                    r_, c_ = np.meshgrid(bc.gi, bc.gi, indexing='ij')
-                    rr.append(r_.ravel()); cc.append(c_.ravel()); vv.append(kg.ravel())
-                dK = sp.csr_matrix((np.concatenate(vv), (np.concatenate(rr), np.concatenate(cc))), shape=self.K.shape)
-                K = self.K + dK
-                Kff = (K[self.livres][:, self.livres]).tocsc()
-                if self._Kff_extra is not None:
-                    Kff = Kff + self._Kff_extra
-                lu = self._fatorar(Kff)
-            else:
-                K, lu = self.K, self._lu
+            K, lu = self._rigidez_sem(fora)
             u = np.zeros(self.ngdl)
             if lu is not None:
                 u[self.livres] = lu.solve(P[self.livres])
@@ -639,12 +644,14 @@ class Analise:
             except np.linalg.LinAlgError:
                 raise ErroAnalise('INSTABILIDADE: matriz de rigidez tangente nao positiva definida '
                                   '(cargas acima da critica de flambagem global).')
-        return u, K, P, forcas, Nb, it
+        return u, K, P, forcas, Nb, it, fora
 
     def segunda_ordem(self, nome, reducao=1.0, nocional=None, rotulo=None) -> Resultado:
         """Analise P-Delta (com P-delta interno nas barras) de um caso ou combinacao."""
         Pn, p_raw, cl, _ = self._carga_combinada(nome, nocional)
-        u, K, P, forcas, Nb, it = self._resolver_2a(Pn, p_raw, reducao)
+        u, K, P, forcas, Nb, it, fora = self._resolver_2a(Pn, p_raw, reducao)
+        if self.so_tracao:
+            self.inativas[rotulo or nome] = sorted(fora)
         Ku = K @ u
         reac = {}
         for nn in self.m.nos.values():
@@ -656,10 +663,12 @@ class Analise:
                 reac[nn.id] = r
         return Resultado(rotulo or nome, self, u, reac, forcas, cl, N2=Nb, fator_E=reducao, iteracoes=it)
 
-    def _linear_carga(self, P_lin):
+    def _linear_carga(self, P_lin, fora=()):
+        """Deslocamentos de 1a ordem, com os tirantes de `fora` desligados."""
         u = np.zeros(self.ngdl)
-        if self._lu is not None:
-            u[self.livres] = self._lu.solve(P_lin[self.livres])
+        lu = self._rigidez_sem(fora)[1]
+        if lu is not None:
+            u[self.livres] = lu.solve(P_lin[self.livres])
         return u
 
     def preparar_segunda_ordem(self, elu, els, imperfeicoes=True, reducao='auto'):
@@ -692,6 +701,9 @@ class Analise:
                 if h1 > 1e-9:
                     r2 = self.segunda_ordem(nome, 1.0, noc, rotulo=rot)
                     h2 = max(np.abs(r2.u[0::6]).max(), np.abs(r2.u[1::6]).max())
+                    if self.inativas.get(rot):         # B2: 1a e 2a ordem com os mesmos tirantes desligados
+                        u1 = self._linear_carga(P_lin, self.inativas[rot])
+                        h1 = max(np.abs(u1[0::6]).max(), np.abs(u1[1::6]).max())
                     b2s[rot] = h2 / h1
                     prontos[rot] = r2
                 variantes.append((rot, nome, noc))

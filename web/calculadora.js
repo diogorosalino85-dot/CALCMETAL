@@ -2,7 +2,10 @@
 // Perfil isolado: vão, vínculos, travamentos e tipo de carga -> carga característica máxima (ELU e ELS),
 // critério determinante, curva carga × vão e comparação entre perfis. Cálculo no servidor: /api/capacidade
 // (mesmas rotinas de resistência do dimensionamento).
-const CALC = {
+import { estado, $, $$, esc, num, api, status } from './estado.js';
+import { abrirEditorPerfil, perfilParaEditor, carregarPerfis } from './app.js';
+
+export const CALC = {
   p: {perfil: 'Ue 150 x 60 x 20 x 2', aco: 'ASTM A36', L: 5, vinculo: 'biapoiada', tipo: 'q', eixo: 'forte', beta: 0, un: 'kgf', a: '',
       N_fixo: 10, q_fixo: 1, trav_lateral: '', trav_plano: '', lateral_torcao: true, aplicacao: 'centro',
       gama: 1.4, peso_proprio: true, lim_flecha: 250, Lmin: 0.5, Lmax: 12, passo: 0.5, comparar: []},
@@ -34,15 +37,20 @@ function calcTravs(txt, L) {
   return txt.split(/[;\s]+/).map(num).filter(v => v > 0 && v < L);
 }
 
-function renderCalc() {
+export function renderCalc() {
+  const ACOS = estado.ACOS;
   const el = $('#calc'); if (!el) return;
   const p = CALC.p, t = p.tipo;
   const op = (lista, v) => lista.map(([k, r]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(r)}</option>`).join('');
   const acos = Object.keys(ACOS || {}); if (!acos.includes(p.aco)) acos.unshift(p.aco);
+  const temPerfil = !!String(p.perfil || '').trim();
   el.innerHTML = `<div class="cartao calc"><h3>Calculadora de capacidade <span class="dica">perfil isolado</span></h3>
     <div class="form">
-      <label class="larga">Perfil<span class="campo-linha"><input data-c="perfil" list="lista-perfis" value="${esc(p.perfil)}">
-        <button class="btn mini" id="calc-dosel" title="Usar o perfil da barra selecionada no desenho ou do navegador de perfis">← seleção</button></span></label>
+      <label class="larga">Perfil<span class="campo-linha" style="flex-wrap:wrap"><input data-c="perfil" list="lista-perfis" value="${esc(p.perfil)}" style="min-width:140px">
+        <button class="btn mini" id="calc-dosel" title="Usar o perfil da barra selecionada no desenho ou do navegador de perfis">← seleção</button>
+        <button class="btn mini" id="calc-editar-perfil" ${temPerfil ? '' : 'hidden'} title="Editar as dimensões deste perfil (se for do catálogo, cria uma cópia personalizada)">Editar</button>
+        <button class="btn mini primario" id="calc-novo-perfil" title="Criar um perfil com nome, família e dimensões próprias">+ Meu perfil</button></span>
+        <span class="dica" style="font-size:11px;margin-top:2px">Escolha da lista, digite dimensões direto (ex.: <code>Ue 200x75x20x2</code>), clique em <b>Editar</b> ou crie em <b>+ Meu perfil</b>.</span></label>
       <label>Aço<select data-c="aco">${acos.map(k => `<option ${k === p.aco ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></label>
       <label>Vão L (m)<input data-c="L" inputmode="decimal" value="${esc(p.L)}"></label>
       <label>Vínculos<select data-c="vinculo">${op(CALC_VINC, p.vinculo)}</select></label>
@@ -64,6 +72,7 @@ function renderCalc() {
       <label class="larga" style="flex-direction:row;align-items:center;gap:4px"><input type="checkbox" data-c="peso_proprio" ${p.peso_proprio ? 'checked' : ''}> incluir peso próprio (barra horizontal, γ = 1,25)</label>
     </div>
     <div class="botoes"><button class="btn primario" id="calc-ir">Calcular</button><span class="dica" id="calc-st"></span></div></div>
+    <div id="calc-perfil-editor" hidden></div>
     <div id="calc-res">${calcResultadoHTML()}</div>`;
   ligarCalc();
 }
@@ -109,6 +118,10 @@ function ligarCalc() {
         salvarCalc(); renderCalc(); return calcular_capacidade();     // memória vem do servidor na unidade escolhida
       }
       if (k === 'beta' || k === 'perfil') desenharSecaoCalc();
+      if (k === 'perfil') {
+        const btnEd = $('#calc-editar-perfil');
+        if (btnEd) btnEd.hidden = !String(CALC.p.perfil || '').trim();
+      }
       if (k === 'tipo') {    // peso próprio: padrão ligado para cargas transversais, desligado para axiais (pilar/diagonal)
         CALC.p.peso_proprio = calcTransv(inp.value);
         salvarCalc(); renderCalc(); return calcular_capacidade();
@@ -122,11 +135,46 @@ function ligarCalc() {
   $$('[data-beta]', el).forEach(b => b.onclick = () => { CALC.p.beta = +b.dataset.beta; salvarCalc(); renderCalc(); calcular_capacidade(); });
   desenharSecaoCalc();
   $('#calc-dosel').onclick = () => {
+    const M = estado.M, SEL = estado.SEL, PERFIS = estado.PERFIS;
     let n = null;
-    if (typeof SEL !== 'undefined' && SEL && SEL.tipo === 'barra' && M) { const b = M.barras.find(x => x.id === SEL.id); if (b) n = b.secao; }
-    if (!n && typeof PERFIS !== 'undefined') n = PERFIS.sel;
+    if (SEL && SEL.tipo === 'barra' && M) { const b = M.barras.find(x => x.id === SEL.id); if (b) n = b.secao; }
+    if (!n && PERFIS) n = PERFIS.sel;
     if (!n) return status('Selecione uma barra no desenho ou um perfil na aba Perfis.', 'erro');
     CALC.p.perfil = n; salvarCalc(); renderCalc(); calcular_capacidade();
+  };
+  const abrirEditorCalc = async (dados, editando, modo, titulo) => {
+    const ed = $('#calc-perfil-editor'); if (!ed) return;
+    if (!ed.hidden && ed.dataset.modo === modo) { ed.hidden = true; ed.innerHTML = ''; delete ed.dataset.modo; return; }
+    if (!estado.PERFIS.familias.length) await carregarPerfis();
+    ed.dataset.modo = modo;
+    abrirEditorPerfil(dados, editando, {
+      container: ed,
+      titulo: titulo || (editando ? 'Editar meu perfil' : 'Novo perfil personalizado'),
+      textoSalvar: 'Salvar e calcular',
+      copiarDe: !editando && !dados ? String(CALC.p.perfil || '').trim() : null,
+      aoCancelar: () => { delete ed.dataset.modo; },
+      aoSalvar: (nome) => {
+        delete ed.dataset.modo;
+        CALC.p.perfil = nome;
+        salvarCalc();
+        renderCalc();
+        calcular_capacidade();
+      },
+    });
+  };
+  if ($('#calc-novo-perfil')) $('#calc-novo-perfil').onclick = () => abrirEditorCalc(null, false, 'novo');
+  if ($('#calc-editar-perfil')) $('#calc-editar-perfil').onclick = async () => {
+    const nome = String(CALC.p.perfil || '').trim();
+    if (!nome) return;
+    if (!estado.PERFIS.familias.length) await carregarPerfis();
+    const meu = estado.PERFIS.meus && estado.PERFIS.meus[nome];
+    if (meu) return abrirEditorCalc({nome, ...meu}, true, 'editar', 'Editar meu perfil');
+    const ed = $('#calc-perfil-editor');
+    if (ed && !ed.hidden && ed.dataset.modo === 'editar') { ed.hidden = true; ed.innerHTML = ''; delete ed.dataset.modo; return; }
+    try {
+      const r = await api('/api/perfil?nome=' + encodeURIComponent(nome));
+      abrirEditorCalc(perfilParaEditor(r), false, 'editar', `Editar "${r.nome}" como meu perfil`);
+    } catch (e) { status(e.message, 'erro'); }
   };
   ligarResultadoCalc();
   if (!CALC.r && !CALC.erro && !CALC.ocupado) calcular_capacidade();
@@ -165,12 +213,12 @@ function calcResultadoHTML() {
   // comparação
   const comps = R.resultados.slice(1);
   h += `<div class="cartao"><h3>Comparar perfis <span class="dica">mesma situação</span></h3>
-    <div class="campo-linha"><input id="calc-add" list="lista-perfis" placeholder="adicionar perfil…"><button class="btn" id="calc-add-ok">+</button></div>
+    <div class="campo-linha"><input id="calc-add" list="lista-perfis" placeholder="adicionar ou digitar (ex.: Ue 200x75x20x2)…"><button class="btn" id="calc-add-ok">+</button></div>
     <table class="tp"><thead><tr><th>perfil</th><th>kg/m</th><th>máx (${esc(u)})</th><th>governa</th><th>${esc(u)} por kg/m</th><th></th></tr></thead><tbody>` +
-    R.resultados.map((x, i) => x.erro ? `<tr><td>${esc(x.perfil)}</td><td colspan="4" class="erro">${esc(x.erro)}</td><td><button class="btn mini" data-rm="${esc(x.perfil)}">✕</button></td></tr>`
+    R.resultados.map((x, i) => x.erro ? `<tr><td>${esc(x.perfil)}</td><td colspan="4" class="erro">${esc(x.erro)}</td><td><button class="btn mini" data-rm="${esc(x.perfil)}" aria-label="Remover perfil ${esc(x.perfil)}">✕</button></td></tr>`
       : `<tr ${i === 0 ? 'style="font-weight:600"' : ''} title="${esc(x.crit_elu)}"><td>${esc(x.perfil)}${i === 0 ? ' <span class="dica">(principal)</span>' : ''}</td><td>${calcFmt(x.kg_m)}</td>
         <td style="color:${x.max >= r.max ? '#2e933c' : '#d64545'}"><b>${calcFmt(x.max * k, 3)}</b></td><td>${x.governa}</td><td>${calcFmt(x.max * k / x.kg_m, 3)}</td>
-        <td>${i === 0 ? '' : `<button class="btn mini" data-pr="${esc(x.perfil)}" title="Tornar principal">↑</button><button class="btn mini" data-rm="${esc(x.perfil)}">✕</button>`}</td></tr>`).join('') +
+        <td>${i === 0 ? '' : `<button class="btn mini" data-pr="${esc(x.perfil)}" title="Tornar principal" aria-label="Tornar ${esc(x.perfil)} principal">↑</button><button class="btn mini" data-rm="${esc(x.perfil)}" aria-label="Remover ${esc(x.perfil)}">✕</button>`}</td></tr>`).join('') +
     `</tbody></table>${comps.length ? '' : '<div class="dica">Adicione até 5 perfis para comparar carga máxima e peso.</div>'}</div>`;
   h += `<div class="cartao"><h3>Memória de cálculo <button class="btn mini" id="calc-copiar">Copiar</button></h3><pre class="calc-mem">${esc(r.memoria || '')}</pre>
     <div class="dica">Esforços por viga de Euler-Bernoulli; N+M com B1 = 1/(1 − N/Ne) do plano de flexão (Cm = 1). Carga na mesa superior: Lb × 1,2 (balanço 1,4), aproximação.</div></div>`;
@@ -254,10 +302,13 @@ function ligarResultadoCalc() {
 }
 
 // aba aberta ao carregar a página (restaurada da última sessão)
-if ($('.painel[data-painel="calc"]')?.classList.contains('ativo')) renderCalc();
+export function initCalc() {
+  if ($('.painel[data-painel="calc"]')?.classList.contains('ativo')) renderCalc();
+}
 
 // desenho da seção girada de β com a carga vertical (só ilustração; usa a mesma geometria do desenho do modelo)
 const CALC_GEO = {};
+export function limparGeoCalc() { for (const k of Object.keys(CALC_GEO)) delete CALC_GEO[k]; }
 async function desenharSecaoCalc() {
   const el = $('#calc-secao'); if (!el) return;
   const nome = String(CALC.p.perfil).trim(); if (!nome) { el.innerHTML = ''; return; }

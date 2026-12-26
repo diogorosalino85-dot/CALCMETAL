@@ -24,6 +24,10 @@ Parametros por barra (JSON, chave "flambagem"):
                 Padrao: "superior" para funcao 'terca' (telha apoiada na mesa), "centro" nas demais.
 Esbeltez: compressao KL/r <= 200 (NBR 14762 9.7.4 / NBR 8800 5.3.4) entra na verificacao;
           tracao L/r <= 300 (NBR 14762 9.6.3 / NBR 8800 5.2.8.1, recomendacao) so e informada.
+Tirante (barra com "so_tracao"): verifica so a tracao (escoamento e ruptura). Compressao, flexao, cortante,
+          interacao N+M e flecha do peso proprio nao se aplicam; L/r vai como informacao (NBR 8800 5.2.8.1).
+          Com carga transversal alem do peso proprio, mantem flexao, cortante, N+M e flecha. "limite_flecha"
+          informado pelo usuario e sempre verificado.
 Chaves de ELS: "funcao": viga | viga_cobertura | terca | travessa | viga_piso | viga_apoia_pilar |
                balanco | pilar | pilar_andar | pilar_fechamento | diagonal ;
                "limite_flecha": 250 (L/250). Padrao em LIMITES_PADRAO; 0 = nao verificar a flecha.
@@ -35,7 +39,7 @@ Chaves de ELS: "funcao": viga | viga_cobertura | terca | travessa | viga_piso | 
 from __future__ import annotations
 import math
 import numpy as np
-from . import nbr14762, nbr8800
+from . import nbr14762, nbr8800, nbr6118, nbr8800_mistas, nbr8800_pilares_mistos
 from .comum import norma_da_secao, cb as calc_cb
 
 # NBR 8800:2024 Anexo B (Tabela B.1) - L/limite; 0 = nao verifica. Balanco: limite aplicado sobre 2L.
@@ -46,10 +50,10 @@ from .comum import norma_da_secao, cb as calc_cb
 LIMITE_GLOBAL = 400
 LIMITES_PADRAO = {'viga': 250, 'viga_cobertura': 250, 'terca': 250, 'travessa': 250, 'viga_piso': 350,
                   'viga_apoia_pilar': 500, 'balanco': 250, 'pilar': 300, 'pilar_andar': 500,
-                  'pilar_fechamento': 250, 'diagonal': 0}
+                  'pilar_fechamento': 250, 'diagonal': 0, 'tirante': 0}
 FUNCOES_PILAR = ('pilar', 'pilar_andar', 'pilar_fechamento')
 LAM_COMP, LAM_TRAC = 200.0, 300.0
-COMPOSTOS_FSM = ('2L', '2LF', '2U', 'CU', 'IE')
+COMPOSTOS_FSM = ('2L', '2LF', '2U', '2Ue', 'CU', 'IE')
 CB_DESESTAB = 1.4               # Helwig/AISC: Cb* = Cb / 1,4 com carga na mesa superior (vao)
 KL_BALANCO_DESESTAB = 2.0       # AS 4100 Tab. 5.6.3: balanco com carga na mesa superior
 
@@ -215,6 +219,24 @@ def dimensionar(an, elu, els, n=21):
             for bid, b in m.barras.items()}
 
 
+def _escala_desloc_pilar(an, bid, d_xy, sec0, sec) -> float:
+    """Escala o deslocamento horizontal (x, y) de um pilar conforme a razao de inercia local."""
+    ky = (sec0.Iy / sec.Iy) if (sec0.Iy > 0 and sec.Iy > 0) else 1.0
+    kz = (sec0.Iz / sec.Iz) if (sec0.Iz > 0 and sec.Iz > 0) else 1.0
+    bc = getattr(an, 'barras_calc', {}).get(bid)
+    if bc is not None and hasattr(bc, 'R'):
+        v = np.array([float(d_xy[0]), float(d_xy[1]), 0.0])
+        vl = bc.R @ v
+        return float(math.hypot(float(vl[1]) * kz, float(vl[2]) * ky))
+    return float(np.linalg.norm(d_xy)) * ky
+
+
+def tirante_carregado(m, bid) -> bool:
+    """Tirante com carga aplicada ao longo da barra (fora o peso proprio): trabalha tambem a flexao."""
+    return (any(c.barra == bid and any(abs(v) > 1e-9 for v in (*c.qi, *(c.qf or ()))) for c in m.cargas_dist)
+            or any(c.barra == bid and any(abs(v) > 1e-9 for v in c.F) for c in m.cargas_pont))
+
+
 def verificar_barra(an, b, elu, els, n=21, sec=None, grau=None, multi=None, trav=None, locais=None, glob=None):
     """Verifica uma barra (ELU + ELS) com os esforcos da analise `an`.
     sec: outro perfil no lugar do atual (previa de troca) -> usa os MESMOS esforcos (exato para barras
@@ -236,6 +258,22 @@ def verificar_barra(an, b, elu, els, n=21, sec=None, grau=None, multi=None, trav
         trav = comprimentos_travados(m)
     comp = comprimentos(b, L, trav.get(b.id))
     norma = norma_da_secao(sec)
+    if norma in ('NBR 6118', 'NBR 8800 (Mista)', 'NBR 8800 (Pilar Misto)'):
+        balanco = em_balanco(m, b, grau)
+        trelica = norma != 'NBR 8800 (Mista)' and all(b.lib_i[k] and b.lib_f[k] for k in (4, 5))      # viga mista rotulada nao e diagonal: verifica a flecha
+        if multi is None:
+            multi = multipavimento(m)
+        pilar_auto = 'pilar_andar' if multi else 'pilar'
+        funcao = (getattr(b, 'funcao', None) or ('diagonal' if trelica else (pilar_auto if vert else
+                                                                          ('balanco' if balanco else ('viga_piso' if norma == 'NBR 8800 (Mista)' else 'viga')))))
+        lim = getattr(b, 'limite_flecha', None)
+        if lim is None:
+            lim = LIMITES_PADRAO.get(funcao, 250 if norma == 'NBR 6118' else 350)
+        if norma == 'NBR 6118':
+            return nbr6118.verificar_barra(an, b, sec, mat, elu, els, n, comp, vert, L, balanco, funcao, lim)
+        if norma == 'NBR 8800 (Pilar Misto)':
+            return nbr8800_pilares_mistos.verificar_barra(an, b, sec, mat, elu, els, n, comp, vert, L, balanco, funcao, lim)
+        return nbr8800_mistas.verificar_barra(an, b, sec, mat, elu, els, n, comp, L, balanco, funcao, lim)
     mod = nbr14762 if norma == 'NBR 14762' else nbr8800
     # altura de aplicacao da carga (FLT): superior = desestabilizante
     aplic = comp.get('aplicacao') or ('superior' if getattr(b, 'funcao', None) == 'terca' else 'centro')
@@ -252,6 +290,8 @@ def verificar_barra(an, b, elu, els, n=21, sec=None, grau=None, multi=None, trav
     except (ValueError, ZeroDivisionError) as e:
         r['erro'] = str(e)
         return r
+    tirante = bool(getattr(b, 'so_tracao', False))
+    carregado = tirante and tirante_carregado(m, bid)
     flex_cache = {}
     lam = max(comp['Ly'] / sec.ry, comp['Lz'] / sec.rz)          # maior indice de esbeltez KL/r
     pior = (0.0, '', '', 0.0)       # razao, verificacao, combinacao, x
@@ -274,7 +314,10 @@ def verificar_barra(an, b, elu, els, n=21, sec=None, grau=None, multi=None, trav
             if Cb not in flex_cache:
                 flex_cache[Cb] = R['_flex_y'](Cb)
             MyRd = flex_cache[Cb]
-            for verif, razao in mod.verificar_ponto(R, e['N'][i], e['Vy'][i], e['Vz'][i], e['My'][i], e['Mz'][i], MyRd):
+            Ni = max(float(e['N'][i]), 0.0) if tirante else e['N'][i]      # tirante comprimido sai da analise
+            pontos = (mod.verificar_ponto(R, Ni, e['Vy'][i], e['Vz'][i], e['My'][i], e['Mz'][i], MyRd)
+                      if carregado or not tirante else [('tracao', Ni / R['NtRd'])])
+            for verif, razao in pontos:
                 if razao > por_verif.get(verif, (0,))[0]:
                     # esforcos solicitantes concomitantes no ponto critico desta verificacao
                     sd = {k: float(e[k][i]) for k in ('N', 'Vy', 'Vz', 'T', 'My', 'Mz')}
@@ -284,7 +327,7 @@ def verificar_barra(an, b, elu, els, n=21, sec=None, grau=None, multi=None, trav
         # esbeltez: compressao (obrigatoria) e tracao (recomendacao, nao reprova). Esforco axial abaixo de
         # 0,1 % de A fy e tratado como nulo (ruido numerico em vigas, efeitos de 2a ordem desprezaveis)
         Nmin, Nmax = float(min(e['N'])), float(max(e['N']))
-        n_lim = 1e-3 * sec.A * mat.fy
+        n_lim = float('inf') if tirante else 1e-3 * sec.A * mat.fy
         for verif, ativo, lim_l, conta in (('esbeltez KL/r <= 200 (compressao)', Nmin < -n_lim, LAM_COMP, True),
                                            ('esbeltez L/r <= 300 (tracao, recomendacao)', Nmax > n_lim, LAM_TRAC, False)):
             if ativo and lam / lim_l > por_verif.get(verif, (0,))[0]:
@@ -304,11 +347,17 @@ def verificar_barra(an, b, elu, els, n=21, sec=None, grau=None, multi=None, trav
     funcao = (getattr(b, 'funcao', None) or ('diagonal' if trelica else (pilar_auto if vert else
                                                                       ('balanco' if balanco else 'viga'))))
     lim = getattr(b, 'limite_flecha', None)
+    if tirante:
+        r['tirante'] = dict(L_r=lam, carregado=carregado)
+        if not carregado:
+            funcao = 'tirante'
+            if not pior[1]:          # nunca tracionado: mostra 0 %
+                pior = (0.0, 'tracao', elu[0] if elu else '', 0.0)
     if lim is None:              # 0 = nao verificar a flecha desta barra (Revisor dimensionamento Q-03)
         lim = LIMITES_PADRAO.get(funcao, 250)
     # balanco: flecha = deslocamento da ponta livre em relacao a ponta fixa (a corda entre as pontas
     # acompanha a ponta e escondia a flecha); limite sobre 2L (NBR 8800:2024 Tabela B.1)
-    modo_balanco = balanco and funcao not in FUNCOES_PILAR + ('diagonal',)
+    modo_balanco = balanco and funcao not in FUNCOES_PILAR + ('diagonal', 'tirante')
     Lref = 2 * L if modo_balanco else L
     troca = sec is not sec0
     ky, kz = (sec0.Iy / sec.Iy, sec0.Iz / sec.Iz) if troca else (1.0, 1.0)
@@ -319,7 +368,7 @@ def verificar_barra(an, b, elu, els, n=21, sec=None, grau=None, multi=None, trav
             rr = an.resultado(nome)
             if funcao in FUNCOES_PILAR:
                 da, dc = rr.deslocamento(b.ni)[:2], rr.deslocamento(b.nf)[:2]
-                d = float(np.linalg.norm(dc - da)) * (max(ky, kz) if troca else 1.0)
+                d = _escala_desloc_pilar(an, bid, dc - da, sec0, sec) if troca else float(np.linalg.norm(dc - da))
             elif modo_balanco:
                 e = rr.esforcos(bid, 41)
                 d = max(kz * abs(float(e['uy'][-1] - e['uy'][0])), ky * abs(float(e['uz'][-1] - e['uz'][0])))
@@ -343,7 +392,8 @@ def verificar_barra(an, b, elu, els, n=21, sec=None, grau=None, multi=None, trav
             pior_g = (0.0, '')
             for nome in els:
                 rr = an.resultado(nome)
-                d = float(np.linalg.norm(rr.deslocamento(nt)[:2] - rr.deslocamento(nb)[:2]))
+                d_vec = rr.deslocamento(nt)[:2] - rr.deslocamento(nb)[:2]
+                d = _escala_desloc_pilar(an, bid, d_vec, sec0, sec) if troca else float(np.linalg.norm(d_vec))
                 if d > pior_g[0]:
                     pior_g = (d, nome)
             lim_g = H / LIMITE_GLOBAL

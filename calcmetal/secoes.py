@@ -377,6 +377,18 @@ def duplo_u(nome, bw, bf, t, e=0.0, ri=None):
     return _composto(_secao(nome, p, '2U', (bw_, bf_, t_, e_), cad), u)
 
 
+def duplo_ue(nome, bw, bf, D, t, e=0.0, ri=None):
+    """2Ue: perfil I formado por 2 Ue costa com costa (almas encostadas ou afastadas de e)."""
+    u = u_enrijecido(nome + ' (1 Ue)', bw, bf, D, t, ri)
+    bw_, bf_, D_, t_, e_ = _mm(bw, bf, D, t, e)
+    cad = _espelhar_par(u.geometria, e_ / 2 + t_ / 2)
+    p = parede_fina(cad, setorial=False)
+    h0 = bw_ - t_
+    p['Cw'] = p['Iz'] * h0**2 / 4          # duplamente simetrico (aprox. das mesas+enrijecedores, como IE)
+    p['J'] = 2 * u.J
+    return _composto(_secao(nome, p, '2Ue', (bw_, bf_, D_, t_, e_), cad), u)
+
+
 def cantoneiras_frente(nome, b1, b2, t, e=0.0, ri=None):
     """2LF: duas cantoneiras formadas a frio DE FRENTE (forma de U aberto em baixo): abas verticais b1
     nos lados de fora, abas horizontais b2 em baixo apontando uma para a outra, com afastamento e
@@ -522,12 +534,16 @@ def _do_catalogo(nome):
     t, d = item['tipo'], item['dims']
     if t in ('W', 'HP', 'IPE', 'HE', 'HL', 'HD', 'CS', 'CVS', 'VS', 'I lam'):
         s = perfil_i(nome, *d, tipo=t)
+        s.dims_editor = [float(v) for v in d]
     elif t == 'U lam':
         s = u_laminado(nome, *d)
+        s.dims_editor = [float(v) for v in d]
     elif t == 'L lam':
         s = cantoneira_laminada(nome, *d)
+        s.dims_editor = [float(d[0]), float(d[2] if len(d) >= 3 else d[0]), float(d[1])]
     elif t == 'WT':
         s = perfil_t(nome, *d)
+        s.dims_editor = [float(v) for v in d]
     else:
         return None
     # valores de catalogo (quando existirem) prevalecem sobre o calculo sem raios
@@ -572,6 +588,8 @@ FAMILIAS = {
              lambda n, d, ri: dupla_cantoneira(n, d[0], d[1], d[2], _livre(d[3], 2 * d[1]), ri=ri)),
     '2U':   ('I formado por 2 U costa com costa (formado a frio)', ['bw altura', 'bf mesa', 't espessura', 'E largura total (0 = encostados)'], True,
              lambda n, d, ri: duplo_u(n, d[0], d[1], d[2], _livre(d[3], 2 * d[1]), ri=ri)),
+    '2Ue':  ('I formado por 2 Ue costa com costa (formado a frio)', ['bw altura', 'bf mesa', 'D enrijecedor', 't espessura', 'E largura total (0 = encostados)'], True,
+             lambda n, d, ri: duplo_ue(n, d[0], d[1], d[2], d[3], _livre(d[4], 2 * d[1]), ri=ri)),
     '2LF':  ('Dupla cantoneira 2LF de frente, afastada (trelica)', ['b1 aba vertical', 'b2 aba horizontal', 't espessura', 'E largura total (0 = encostadas)'], True,
              lambda n, d, ri: cantoneiras_frente(n, d[0], d[1], d[2], _livre(d[3], 2 * d[1]), ri=ri)),
     '2RED': ('2 barras redondas paralelas afastadas (trelica)', ['D diâmetro', 'E largura total (0 = encostadas)'], False,
@@ -592,7 +610,292 @@ FAMILIAS = {
              lambda n, d, ri: chapa(n, *d)),
     'RED':  ('Barra redonda', ['D diâmetro'], False,
              lambda n, d, ri: barra_redonda(n, *d)),
+    'CONC': ('Concreto retangular (NBR 6118)', ['b largura', 'h altura'], False,
+             lambda n, d, ri: concreto_retangular(n, d[0], d[1])),
+    'CONC_T': ('Concreto seção T (NBR 6118)', ['bf mesa', 'hf esp. mesa', 'bw alma', 'h altura total'], False,
+               lambda n, d, ri: concreto_t(n, d[0], d[1], d[2], d[3])),
+    'CONC_CIRC': ('Concreto circular (NBR 6118)', ['D diâmetro'], False,
+                  lambda n, d, ri: concreto_circular(n, d[0])),
 }
+
+
+# =====================================================================================
+# Concreto armado (NBR 6118) e vigas mistas aco-concreto (NBR 8800 Anexo L)
+# =====================================================================================
+def _j_retangulo(b, h):
+    """Constante de torcao de Saint-Venant para retangulo solido b x h (m4)."""
+    a, c = (b, h) if b >= h else (h, b)
+    r = c / a
+    k = 1.0 / 3.0 - 0.21 * r * (1.0 - (r ** 4) / 12.0)
+    return k * a * (c ** 3)
+
+
+def concreto_retangular(nome: str, b_mm: float, h_mm: float) -> Secao:
+    """Secao retangular de concreto armado (entradas em mm, saidas em m)."""
+    b, h = float(b_mm) / 1000.0, float(h_mm) / 1000.0
+    if b <= 0 or h <= 0:
+        raise ValueError('Largura b e altura h devem ser maiores que zero')
+    A = b * h
+    Iy = b * h ** 3 / 12.0
+    Iz = h * b ** 3 / 12.0
+    J = _j_retangulo(b, h)
+    ry, rz = math.sqrt(Iy / A), math.sqrt(Iz / A)
+    pts = [[-b / 2, -h / 2], [b / 2, -h / 2], [b / 2, h / 2], [-b / 2, h / 2]]
+    return Secao(
+        nome=nome, A=A, Iy=Iy, Iz=Iz, J=J, Cw=0.0, alpha=0.0,
+        Wy=b * h ** 2 / 6.0, Wz=h * b ** 2 / 6.0, ry=ry, rz=rz,
+        y0=0.0, z0=0.0, r0=math.sqrt(ry ** 2 + rz ** 2), yc=0.0, zc=0.0,
+        massa=A * 2500.0, tipo='CRet', dims=[b, h], fonte='concreto armado (NBR 6118)',
+        geometria=[{'solido': True, 'material': 'concreto', 'pts': pts}],
+        meta={'b_mm': float(b_mm), 'h_mm': float(h_mm)},
+    )
+
+
+def concreto_t(nome: str, bf_mm: float, hf_mm: float, bw_mm: float, h_mm: float) -> Secao:
+    """Secao T de concreto armado (entradas em mm, saidas em m). Origem no centroide."""
+    bf, hf, bw, h = float(bf_mm) / 1000.0, float(hf_mm) / 1000.0, float(bw_mm) / 1000.0, float(h_mm) / 1000.0
+    if bf < bw or hf <= 0 or hf >= h or bw <= 0:
+        raise ValueError('Dimensoes invalidas para secao T (exige bf >= bw > 0 e 0 < hf < h)')
+    hw = h - hf
+    Af = bf * hf
+    Aw = bw * hw
+    A = Af + Aw
+    # distancia a partir da base (z = 0 na face inferior da alma)
+    zf = hw + hf / 2.0
+    zw = hw / 2.0
+    zc_base = (Af * zf + Aw * zw) / A
+    Iy = (bf * hf ** 3 / 12.0 + Af * (zf - zc_base) ** 2) + (bw * hw ** 3 / 12.0 + Aw * (zw - zc_base) ** 2)
+    Iz = (hf * bf ** 3 / 12.0) + (hw * bw ** 3 / 12.0)
+    J = _j_retangulo(bf, hf) + _j_retangulo(bw, hw)
+    y_sup = h - zc_base
+    y_inf = zc_base
+    Wy = Iy / max(y_sup, y_inf)
+    Wz = Iz / (bf / 2.0)
+    ry, rz = math.sqrt(Iy / A), math.sqrt(Iz / A)
+    pts_alma = [[-bw / 2, -zc_base], [bw / 2, -zc_base], [bw / 2, hw - zc_base], [-bw / 2, hw - zc_base]]
+    pts_mesa = [[-bf / 2, hw - zc_base], [bf / 2, hw - zc_base], [bf / 2, h - zc_base], [-bf / 2, h - zc_base]]
+    return Secao(
+        nome=nome, A=A, Iy=Iy, Iz=Iz, J=J, Cw=0.0, alpha=0.0,
+        Wy=Wy, Wz=Wz, ry=ry, rz=rz,
+        y0=0.0, z0=0.0, r0=math.sqrt(ry ** 2 + rz ** 2), yc=0.0, zc=0.0,
+        massa=A * 2500.0, tipo='CT', dims=[bf, hf, bw, h], fonte='concreto armado T (NBR 6118)',
+        geometria=[
+            {'solido': True, 'material': 'concreto', 'pts': pts_alma},
+            {'solido': True, 'material': 'concreto', 'pts': pts_mesa},
+        ],
+        meta={'bf_mm': float(bf_mm), 'hf_mm': float(hf_mm), 'bw_mm': float(bw_mm), 'h_mm': float(h_mm),
+              'z_cg_base': zc_base, 'y_sup': y_sup, 'y_inf': y_inf},
+    )
+
+
+def concreto_circular(nome: str, d_mm: float) -> Secao:
+    """Secao circular de concreto armado (diametro em mm, saidas em m)."""
+    d = float(d_mm) / 1000.0
+    if d <= 0:
+        raise ValueError('Diametro D deve ser maior que zero')
+    A = math.pi * d ** 2 / 4.0
+    I = math.pi * d ** 4 / 64.0
+    J = math.pi * d ** 4 / 32.0
+    W = I / (d / 2.0)
+    r = d / 4.0
+    nseg = 24
+    pts = [[(d / 2.0) * math.cos(2 * math.pi * k / nseg), (d / 2.0) * math.sin(2 * math.pi * k / nseg)] for k in range(nseg)]
+    return Secao(
+        nome=nome, A=A, Iy=I, Iz=I, J=J, Cw=0.0, alpha=0.0,
+        Wy=W, Wz=W, ry=r, rz=r,
+        y0=0.0, z0=0.0, r0=math.sqrt(2.0) * r, yc=0.0, zc=0.0,
+        massa=A * 2500.0, tipo='CCirc', dims=[d], fonte='concreto armado circular (NBR 6118)',
+        geometria=[{'solido': True, 'material': 'concreto', 'pts': pts}],
+        meta={'d_mm': float(d_mm)},
+    )
+
+
+def viga_mista(nome: str, perfil_aco_nome: str, hf_mm: float, bf_mm: float,
+               fck_mpa: float = 25.0, hc_mm: float = 0.0, tipo_laje: str = 'macica') -> Secao:
+    """Viga mista aco-concreto (NBR 8800:2024 Anexo L).
+    Calcula a secao homogeneizada para a analise elastica com n = Ea / Ecs.
+    """
+    from .materiais import propriedades_concreto_mpa
+    sec_aco = por_nome(perfil_aco_nome)
+    hf, bf, hc = float(hf_mm) / 1000.0, float(bf_mm) / 1000.0, float(hc_mm or 0.0) / 1000.0
+    if hf <= 0 or bf <= 0 or hc < 0 or hc >= hf:
+        raise ValueError('Dimensoes invalidas para laje da viga mista (hf > hc >= 0 e bf > 0)')
+    tc = hf - hc                      # espessura efetiva comprimida acima da forma
+    prop_c = propriedades_concreto_mpa(float(fck_mpa))
+    Ea_mpa = 200000.0
+    n_mod = Ea_mpa / prop_c['Ecs']    # relacao modular Ea / Ecs
+    # altura do perfil de aco
+    if sec_aco.dims:
+        d_aco = float(sec_aco.dims[0])
+    else:
+        zs = [p[1] for g in (sec_aco.geometria or []) for p in g.get('pts', [])]
+        d_aco = (max(zs) - min(zs)) if zs else 0.25
+    # sistema com z = 0 na base do perfil de aco
+    za = d_aco / 2.0
+    zc_laje = d_aco + hc + tc / 2.0
+    Aa = sec_aco.A
+    Ac_tr = (bf / n_mod) * tc
+    A_tr = Aa + Ac_tr
+    z_tr = (Aa * za + Ac_tr * zc_laje) / A_tr
+    Ia = sec_aco.Iy
+    Ic_tr = (bf / n_mod) * tc ** 3 / 12.0
+    I_tr = (Ia + Aa * (z_tr - za) ** 2) + (Ic_tr + Ac_tr * (zc_laje - z_tr) ** 2)
+    Iz_tr = sec_aco.Iz + (tc * (bf / n_mod) ** 3 / 12.0)
+    J_tr = sec_aco.J
+    y_inf = z_tr
+    y_sup = (d_aco + hf) - z_tr
+    Wy = I_tr / max(y_inf, y_sup)
+    Wz = Iz_tr / max(bf / 2.0, 0.05)
+    ry = math.sqrt(I_tr / A_tr)
+    rz = math.sqrt(Iz_tr / A_tr)
+    # massa linear real (perfil de aco + laje de concreto com altura media)
+    h_media = hf - 0.5 * hc
+    massa_aco = sec_aco.massa if sec_aco.massa else Aa * RHO_ACO
+    massa_total = massa_aco + (bf * h_media) * 2500.0
+    # geometria para desenho 2D/3D (centrada em z_tr)
+    geo = []
+    for g in (sec_aco.geometria or []):
+        gc = dict(g)
+        if 'pts' in g:
+            gc['pts'] = [[p[0], p[1] + za - z_tr] for p in g['pts']]
+        geo.append(gc)
+    z0_laje = d_aco - z_tr
+    z1_laje = d_aco + hf - z_tr
+    geo.append({'solido': True, 'material': 'concreto',
+                'pts': [[-bf / 2, z0_laje], [bf / 2, z0_laje], [bf / 2, z1_laje], [-bf / 2, z1_laje]]})
+    return Secao(
+        nome=nome, A=A_tr, Iy=I_tr, Iz=Iz_tr, J=J_tr, Cw=sec_aco.Cw, alpha=0.0,
+        Wy=Wy, Wz=Wz, ry=ry, rz=rz, y0=0.0, z0=0.0, r0=math.sqrt(ry ** 2 + rz ** 2),
+        yc=0.0, zc=0.0, massa=massa_total, tipo='VMista',
+        dims=[d_aco + hf, bf, hf, hc], fonte=f'viga mista (NBR 8800 Anexo L, n={n_mod:.2f})',
+        geometria=geo,
+        meta={
+            'perfil_aco': perfil_aco_nome,
+            'd_aco': d_aco,
+            'Aa': Aa,
+            'Ia': Ia,
+            'Iz_aco': sec_aco.Iz,
+            'massa_aco': massa_aco,
+            'sec_aco_tipo': sec_aco.tipo,
+            'sec_aco_dims': list(sec_aco.dims),
+            'hf_mm': float(hf_mm),
+            'bf_mm': float(bf_mm),
+            'hc_mm': float(hc_mm or 0.0),
+            'fck_mpa': float(fck_mpa),
+            'tipo_laje': tipo_laje,
+            'n': n_mod,
+            'z_tr_base': z_tr,
+            'I_tr': I_tr,
+            'A_tr': A_tr,
+        },
+    )
+
+
+def pilar_misto_preenchido(nome: str, subtipo: str, dims_mm: list[float], fck_mpa: float = 30.0) -> Secao:
+    """Pilar misto preenchido (NBR 8800:2024 Anexo M): 'box' (H, B, t) ou 'tubo' (D, t)."""
+    from .materiais import propriedades_concreto_mpa
+    prop_c = propriedades_concreto_mpa(float(fck_mpa))
+    n_mod = 200000.0 / prop_c['Ecs']
+    if subtipo == 'tubo':
+        D_mm, t_mm = float(dims_mm[0]), float(dims_mm[1])
+        D, t = D_mm / 1000.0, t_mm / 1000.0
+        Di = D - 2.0 * t
+        if Di <= 0.02 or t <= 0:
+            raise ValueError('Dimensoes invalidas para tubo preenchido')
+        Aa = math.pi * (D ** 2 - Di ** 2) / 4.0
+        Ac = math.pi * (Di ** 2) / 4.0
+        Ia = math.pi * (D ** 4 - Di ** 4) / 64.0
+        Ic = math.pi * (Di ** 4) / 64.0
+        A_tr = Aa + Ac / n_mod
+        I_tr = Ia + Ic / n_mod
+        r = math.sqrt(I_tr / A_tr)
+        nseg = 24
+        pts_e = [[(D / 2) * math.cos(2 * math.pi * k / nseg), (D / 2) * math.sin(2 * math.pi * k / nseg)] for k in range(nseg)]
+        pts_i = [[(Di / 2) * math.cos(2 * math.pi * k / nseg), (Di / 2) * math.sin(2 * math.pi * k / nseg)] for k in range(nseg)]
+        return Secao(
+            nome=nome, A=A_tr, Iy=I_tr, Iz=I_tr, J=2 * Ia + 2 * Ic / n_mod, Cw=0.0, alpha=0.0,
+            Wy=I_tr / (D / 2), Wz=I_tr / (D / 2), ry=r, rz=r, y0=0.0, z0=0.0, r0=math.sqrt(2) * r,
+            yc=0.0, zc=0.0, massa=Aa * RHO_ACO + Ac * 2500.0, tipo='PMistoP', dims=[D, D, t],
+            fonte=f'pilar misto tubo C{fck_mpa:g} (NBR 8800 Anexo M)',
+            geometria=[
+                {'solido': True, 'material': 'aco', 'pts': pts_e},
+                {'solido': True, 'material': 'concreto', 'pts': pts_i},
+            ],
+            meta={'subtipo': 'tubo', 'D_mm': D_mm, 't_mm': t_mm, 'fck_mpa': float(fck_mpa),
+                  'Aa': Aa, 'Ac': Ac, 'Ia_y': Ia, 'Ia_z': Ia, 'Ic_y': Ic, 'Ic_z': Ic},
+        )
+    H_mm, B_mm, t_mm = float(dims_mm[0]), float(dims_mm[1]), float(dims_mm[2])
+    H, B, t = H_mm / 1000.0, B_mm / 1000.0, t_mm / 1000.0
+    Hi, Bi = H - 2.0 * t, B - 2.0 * t
+    if Hi <= 0.02 or Bi <= 0.02 or t <= 0:
+        raise ValueError('Dimensoes invalidas para box preenchido')
+    Aa = B * H - Bi * Hi
+    Ac = Bi * Hi
+    Ia_y = (B * H ** 3 - Bi * Hi ** 3) / 12.0
+    Ia_z = (H * B ** 3 - Hi * Bi ** 3) / 12.0
+    Ic_y = Bi * Hi ** 3 / 12.0
+    Ic_z = Hi * Bi ** 3 / 12.0
+    A_tr = Aa + Ac / n_mod
+    Iy_tr = Ia_y + Ic_y / n_mod
+    Iz_tr = Ia_z + Ic_z / n_mod
+    ry, rz = math.sqrt(Iy_tr / A_tr), math.sqrt(Iz_tr / A_tr)
+    return Secao(
+        nome=nome, A=A_tr, Iy=Iy_tr, Iz=Iz_tr, J=_j_retangulo(B, H) * 0.5, Cw=0.0, alpha=0.0,
+        Wy=Iy_tr / (H / 2), Wz=Iz_tr / (B / 2), ry=ry, rz=rz, y0=0.0, z0=0.0, r0=math.sqrt(ry ** 2 + rz ** 2),
+        yc=0.0, zc=0.0, massa=Aa * RHO_ACO + Ac * 2500.0, tipo='PMistoP', dims=[H, B, t],
+        fonte=f'pilar misto box C{fck_mpa:g} (NBR 8800 Anexo M)',
+        geometria=[
+            {'solido': True, 'material': 'aco', 'pts': [[-B / 2, -H / 2], [B / 2, -H / 2], [B / 2, H / 2], [-B / 2, H / 2]]},
+            {'solido': True, 'material': 'concreto', 'pts': [[-Bi / 2, -Hi / 2], [Bi / 2, -Hi / 2], [Bi / 2, Hi / 2], [-Bi / 2, Hi / 2]]},
+        ],
+        meta={'subtipo': 'box', 'H_mm': H_mm, 'B_mm': B_mm, 't_mm': t_mm, 'fck_mpa': float(fck_mpa),
+              'Aa': Aa, 'Ac': Ac, 'Ia_y': Ia_y, 'Ia_z': Ia_z, 'Ic_y': Ic_y, 'Ic_z': Ic_z},
+    )
+
+
+def pilar_misto_revestido(nome: str, perfil_aco_nome: str, b_mm: float, h_mm: float,
+                          fck_mpa: float = 30.0, As_mm2: float = 452.0) -> Secao:
+    """Pilar misto totalmente revestido (perfil I/W em concreto b x h + 4 barras de canto)."""
+    from .materiais import propriedades_concreto_mpa
+    sec_aco = por_nome(perfil_aco_nome)
+    b, h = float(b_mm) / 1000.0, float(h_mm) / 1000.0
+    if len(sec_aco.dims) >= 4:
+        d_a, bf_a, tf_a, tw_a = [float(x) for x in sec_aco.dims[:4]]
+    else:
+        d_a, bf_a, tf_a, tw_a = 0.20, 0.15, 0.01, 0.006
+    if b < bf_a + 0.04 or h < d_a + 0.04:
+        raise ValueError('Concreto deve envolver totalmente o perfil de aco (min 20 mm por lado)')
+    prop_c = propriedades_concreto_mpa(float(fck_mpa))
+    n_mod = 200000.0 / prop_c['Ecs']
+    Aa = sec_aco.A
+    Ac = max(0.01, b * h - Aa)
+    As = max(0.0, float(As_mm2) * 1e-6)
+    Ic_y = max(1e-6, b * h ** 3 / 12.0 - sec_aco.Iy)
+    Ic_z = max(1e-6, h * b ** 3 / 12.0 - sec_aco.Iz)
+    zc = max(0.02, h / 2.0 - 0.045)
+    yc = max(0.02, b / 2.0 - 0.045)
+    Is_y = As * zc ** 2
+    Is_z = As * yc ** 2
+    A_tr = Aa + Ac / n_mod + As
+    Iy_tr = sec_aco.Iy + Ic_y / n_mod + Is_y
+    Iz_tr = sec_aco.Iz + Ic_z / n_mod + Is_z
+    ry, rz = math.sqrt(Iy_tr / A_tr), math.sqrt(Iz_tr / A_tr)
+    geo = [{'solido': True, 'material': 'concreto', 'pts': [[-b / 2, -h / 2], [b / 2, -h / 2], [b / 2, h / 2], [-b / 2, h / 2]]}]
+    geo.extend(sec_aco.geometria or [])
+    return Secao(
+        nome=nome, A=A_tr, Iy=Iy_tr, Iz=Iz_tr, J=_j_retangulo(b, h) / max(n_mod, 1.0), Cw=0.0, alpha=0.0,
+        Wy=Iy_tr / (h / 2), Wz=Iz_tr / (b / 2), ry=ry, rz=rz, y0=0.0, z0=0.0, r0=math.sqrt(ry ** 2 + rz ** 2),
+        yc=0.0, zc=0.0, massa=Aa * RHO_ACO + Ac * 2500.0, tipo='PMistoR', dims=[h, b],
+        fonte=f'pilar misto revestido C{fck_mpa:g} (NBR 8800 Anexo M)',
+        geometria=geo,
+        meta={
+            'perfil_aco': perfil_aco_nome, 'b_mm': float(b_mm), 'h_mm': float(h_mm),
+            'd_a_mm': d_a * 1000.0, 'bf_a_mm': bf_a * 1000.0, 'tf_a_mm': tf_a * 1000.0, 'tw_a_mm': tw_a * 1000.0,
+            'fck_mpa': float(fck_mpa), 'As_mm2': float(As_mm2),
+            'Aa': Aa, 'Ac': Ac, 'Ia_y': sec_aco.Iy, 'Ia_z': sec_aco.Iz,
+            'Ic_y': Ic_y, 'Ic_z': Ic_z, 'Is_y': Is_y, 'Is_z': Is_z,
+        },
+    )
 
 
 def _livre(E, ocupado):
@@ -705,7 +1008,13 @@ def nome_suspeito(nome: str) -> bool:
     if _do_usuario(nome) or catalogo().get(_chave(nome)):
         return False
     txt = nome.replace(',', '.').strip()
-    m = re.match(r'^\s*(2\s*(?:LF|RED|L|U)|\[|[A-Za-z]+)\s*(.*)$', txt, re.I)
+    if re.match(r'^\s*(?:VMISTA|MISTA)\s+.+\+\s*\d', txt, re.I):
+        return False
+    if re.match(r'^\s*(?:PMISTA_REV|PMISTA)\s+', txt, re.I):
+        return False
+    if re.match(r'^\s*(?:CONC_T|CONC_CIRC|CONC|CR_C|CC|CT|CR)\s*[\d.\sxX*]+$', txt, re.I):
+        return False
+    m = re.match(r'^\s*(2\s*(?:LF|RED|L|Ue|UENR|U)|\[|[A-Za-z]+)\s*(.*)$', txt, re.I)
     if not m:
         return True
     resto = re.sub(r'(?i)(?<![a-z])e\s*=?\s*\d+(?:\.\d+)?', ' ', m.group(2))
@@ -718,16 +1027,84 @@ def por_nome(nome: str) -> Secao:
     'Ue 200x75x25x2,65', 'UENR 90 x 40 x 12 x 0.95', 'U 90 x 40 x 1.2', '[ 92 x 40 x 0.95',
     'Cr 50x100x20x2', 'CART 30 x 40 x 12 x 0.8', 'Ze 200x75x20x2', 'Z 200x75x2', 'L 50x2', 'L 60x40x2',
     'BOX 150 x 60 x 3', 'TR 100x50x3', 'TUBO 48.3 x 3', 'CA 142 x 40 x 12 x 0.95', 'IENR 90x40x12x0.95',
-    '2L 50x50x3', '2L 60x40x2 e8', '2U 150x50x2', '2U 150x50x2 e10', 'CU 150x50x2',
+    '2L 50x50x3', '2L 60x40x2 e8', '2U 150x50x2', '2U 150x50x2 e10', '2Ue 150x60x20x2', '2Ue 150x60x20x2 e10', 'CU 150x50x2',
     '2LF 30x30x2 e20' (cantoneiras de frente), '2RED 10 e30' (2 barras redondas D10 afastadas 30 mm),
     'W 150 x 13', 'IPE 200', 'CS 250 x 52', 'I 300x150x9.5x6.3', 'LLM 50.8 x 6.35', 'RET 50 x 6.35', 'RED 12.7'"""
     s = _do_usuario(nome) or _do_catalogo(nome)
     if s:
         return s
     txt = nome.replace(',', '.').strip()
-    # compostos: '2L 50x50x3', '2L 50x3', '2L 60x40x2 e8', '2U 150x50x2', '2U 150x50x2 e10'
+    # pilares mistos: 'PMISTA BOX 200x200x6.3 C30', 'PMISTA TUBO 219x6.3 C30', 'PMISTA_REV W 200 x 35.9 + 350x350 C30'
+    mpm = re.match(r'^\s*(PMISTA_REV|PMISTA)\s+(.+)$', txt, re.I)
+    if mpm:
+        tp_pm = mpm.group(1).upper()
+        resto_pm = mpm.group(2).strip()
+        fck_pm = 30.0
+        mf = re.search(r'\bC\s*(\d{2})\b', resto_pm, re.I)
+        if mf:
+            fck_pm = float(mf.group(1))
+            resto_pm = resto_pm[:mf.start()] + resto_pm[mf.end():]
+        if tp_pm == 'PMISTA_REV' or '+' in resto_pm:
+            partes = resto_pm.split('+')
+            if len(partes) == 2:
+                nums_c = [float(v) for v in re.findall(r'\d+(?:\.\d+)?', partes[1])]
+                if len(nums_c) >= 2:
+                    return pilar_misto_revestido(nome, partes[0].strip(), nums_c[0], nums_c[1], fck_mpa=fck_pm)
+            raise ValueError(f'Pilar misto revestido "{nome}": use "PMISTA_REV <perfil> + <b>x<h> [C30]"')
+        sub = 'tubo' if re.search(r'\bTUBO\b', resto_pm, re.I) else 'box'
+        nums_p = [float(v) for v in re.findall(r'\d+(?:\.\d+)?', resto_pm)]
+        if sub == 'tubo' and len(nums_p) >= 2:
+            return pilar_misto_preenchido(nome, 'tubo', nums_p[:2], fck_mpa=fck_pm)
+        if sub == 'box' and len(nums_p) >= 3:
+            return pilar_misto_preenchido(nome, 'box', nums_p[:3], fck_mpa=fck_pm)
+        if sub == 'box' and len(nums_p) == 2:
+            return pilar_misto_preenchido(nome, 'box', [nums_p[0], nums_p[0], nums_p[1]], fck_mpa=fck_pm)
+        raise ValueError(f'Pilar misto preenchido "{nome}": use "PMISTA BOX HxBxt [C30]" ou "PMISTA TUBO Dxt [C30]"')
+    # vigas mistas: 'VMISTA W 250x32.7 + 120x1500' ou 'VMISTA I 300x150x9.5x6.3 + 120x1500 C30 hc75'
+    mm = re.match(r'^\s*(?:VMISTA|MISTA)\s+(.+?)\s*\+\s*(.+)$', txt, re.I)
+    if mm:
+        perfil_aco = mm.group(1).strip()
+        resto_laje = mm.group(2).strip()
+        fck_m = 25.0
+        mfck = re.search(r'\bC\s*(\d{2})\b', resto_laje, re.I)
+        if mfck:
+            fck_m = float(mfck.group(1))
+            resto_laje = resto_laje[:mfck.start()] + resto_laje[mfck.end():]
+        hc_m = 0.0
+        tipo_laje = 'macica'
+        nerv_par = bool(re.search(r'\bpar\b', resto_laje, re.I))      # 'hc75 par': nervuras paralelas a viga
+        mhc = re.search(r'\bhc\s*=?\s*(\d+(?:\.\d+)?)\b', resto_laje, re.I)
+        if mhc:
+            hc_m = float(mhc.group(1))
+            tipo_laje = 'steel_deck'
+            resto_laje = resto_laje[:mhc.start()] + resto_laje[mhc.end():]
+        nums_l = [float(v) for v in re.findall(r'\d+(?:\.\d+)?', resto_laje)]
+        if len(nums_l) >= 2:
+            try:
+                sv = viga_mista(nome, perfil_aco, nums_l[0], nums_l[1], fck_mpa=fck_m, hc_mm=hc_m, tipo_laje=tipo_laje)
+                sv.meta['nervura'] = 'par' if nerv_par and hc_m > 0 else 'perp'
+                return sv
+            except (ValueError, np.linalg.LinAlgError, ZeroDivisionError) as ex:
+                raise ValueError(f'Viga mista "{nome}": dimensoes invalidas ({ex})')
+        raise ValueError(f'Viga mista "{nome}": use "VMISTA <perfil> + <hf>x<bf> [C25] [hc75]"')
+    # concreto armado: 'CONC 200x500', 'CONC_T 600x120x200x500', 'CONC_CIRC 400'
+    mc = re.match(r'^\s*(CONC_T|CONC_CIRC|CONC|CT|CC)\s*(.*)$', txt, re.I)
+    if mc:
+        tc = mc.group(1).upper()
+        nums_c = [float(v) for v in re.findall(r'\d+(?:\.\d+)?', mc.group(2))]
+        try:
+            if tc == 'CONC' and len(nums_c) == 2:
+                return concreto_retangular(nome, nums_c[0], nums_c[1])
+            if tc in ('CONC_T', 'CT') and len(nums_c) == 4:
+                return concreto_t(nome, *nums_c)
+            if tc in ('CONC_CIRC', 'CC') and len(nums_c) == 1:
+                return concreto_circular(nome, nums_c[0])
+        except (ValueError, np.linalg.LinAlgError, ZeroDivisionError) as ex:
+            raise ValueError(f'Secao de concreto "{nome}": dimensoes invalidas ({ex})')
+        raise ValueError(f'Secao de concreto "{nome}" nao reconhecida (use CONC bxh, CONC_T bfxhfx bwx h ou CONC_CIRC D)')
+    # compostos: '2L 50x50x3', '2L 50x3', '2L 60x40x2 e8', '2U 150x50x2', '2Ue 150x60x20x2 e10'
     # (e = afastamento entre os perfis em mm, chapas espacadoras; omitido = encostados)
-    m = re.match(r'^\s*2\s*(LF|RED|L|U)(?![A-Za-z])\s*(.*)$', txt, re.I)
+    m = re.match(r'^\s*2\s*(LF|RED|L|Ue|UENR|U)(?![A-Za-z])\s*(.*)$', txt, re.I)
     if m:
         tp = m.group(1).upper()
         resto = m.group(2)
@@ -742,12 +1119,14 @@ def por_nome(nome: str) -> Secao:
                 return f(nome, nums[0], nums[-2] if len(nums) == 3 else nums[0], nums[-1], e)
             if tp == 'U' and len(nums) == 3:
                 return duplo_u(nome, *nums, e=e)
+            if tp in ('UE', 'UENR') and len(nums) == 4:
+                return duplo_ue(nome, *nums, e=e)
             if tp == 'RED' and len(nums) == 1:
                 return barras_redondas_duplas(nome, nums[0], e)
         except (ValueError, np.linalg.LinAlgError, ZeroDivisionError) as ex:
             raise ValueError(f'Perfil "{nome}": dimensoes invalidas ({ex})')
         raise ValueError(f'Perfil "{nome}" nao reconhecido (use 2L/2LF b1 x b2 x t [e afastamento], '
-                         f'2U bw x bf x t [e afastamento] ou 2RED D e afastamento)')
+                         f'2U bw x bf x t [e afastamento], 2Ue bw x bf x D x t [e afastamento] ou 2RED D e afastamento)')
     m = re.match(r'^\s*(\[|[A-Za-z]+)\s*(.*)$', txt)
     if not m:
         raise ValueError(f'Nome de perfil invalido: "{nome}"')

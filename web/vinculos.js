@@ -11,12 +11,18 @@
    - desenho: rotulas (circulo vazado na ponta da barra) e seção do perfil no meio da barra (modo Modelo)
    Depende de app.js e cad.js. */
 
-const VINC = window.VINC = {};
+import { estado, hooks, $, $$, esc, fmt, num, apoioNome, mapaNos } from './estado.js';
+import { barraVisivel, barraEditavel, nosPorEstado, infoCamada, camadaDe } from './camadas.js';
+import { CAD, salvarEstado, posAlteracao, nosDaSelecao, def, comSelecao, hist, prompt_, pNo } from './cad.js';
+import { getTela, getCtx, desenhar, agendarDesenho, proj, linha, texto, eixosBarra, buscarGeometrias, corPerfil, corUso } from './app.js';
+
+export const VINC = {};
 const APOIO_ROT = {engaste: 'Engaste', articulado: 'Articulado', rolete_z: 'Rolete', livre: 'Livre'};
 
 // ============================================================ operacoes no modelo
 const normBeta = v => { let b = ((Math.round(num(v) * 1e6) / 1e6) % 360 + 360) % 360; return b > 359.9999 ? 0 : b; };
 VINC.girar = function (ids, delta, absoluto) {
+  const M = estado.M;
   ids = [...ids]; if (!ids.length) return hist('Selecione barras para girar.', 'er');
   salvarEstado();
   for (const b of M.barras) if (ids.includes(b.id)) {
@@ -27,14 +33,16 @@ VINC.girar = function (ids, delta, absoluto) {
   hist(absoluto ? `β = ${normBeta(delta)}° em ${ids.length} barra(s).` : `Perfil girado ${delta > 0 ? '+' : ''}${delta}° em ${ids.length} barra(s).`, 'ok');
 };
 VINC.apoio = function (ids, tipo) {
+  const M = estado.M;
   ids = [...ids]; if (!ids.length) return hist('Selecione nós para o apoio.', 'er');
   salvarEstado();
   for (const n of M.nos) if (ids.includes(n.id)) { if (tipo === 'livre') delete n.apoio; else n.apoio = tipo; }
   posAlteracao(); hist(`Apoio ${APOIO_ROT[tipo] || tipo} em ${ids.length} nó(s).`, 'ok');
 };
 // travamento lateral (fora do plano) no no: liga/desliga
-VINC.travado = nid => !!(M.nos.find(n => n.id === nid) || {}).travado;
+VINC.travado = nid => !!(estado.M.nos.find(n => n.id === nid) || {}).travado;
 VINC.travar = function (ids, forcar) {
+  const M = estado.M;
   ids = [...ids]; if (!ids.length) return hist('Selecione nós para o travamento lateral.', 'er');
   const ligar = forcar !== undefined ? forcar : !ids.every(VINC.travado);
   salvarEstado();
@@ -45,6 +53,7 @@ VINC.travar = function (ids, forcar) {
 };
 // barras que chegam no no, com a ponta ('i' ou 'f') ligada a ele
 function pontasNo(nid) {
+  const M = estado.M;
   const r = [];
   for (const b of M.barras) { if (b.ni === nid) r.push({b, k: 'lib_i'}); if (b.nf === nid) r.push({b, k: 'lib_f'}); }
   return r;
@@ -77,11 +86,13 @@ VINC.alternarRotula = function (ids, forcar) {
 function nosAlvo() { return CAD.selN.size ? [...CAD.selN] : []; }
 function barrasAlvo() { return [...CAD.selB]; }
 function noPerto(x, y, raio = 10) {
+  const M = estado.M;
   let melhor = null, dmin = raio; const edi = nosPorEstado().edi;
   for (const n of M.nos) { if (!edi.has(n.id)) continue; const p = proj(pNo(n)), d = Math.hypot(p[0] - x, p[1] - y); if (d < dmin) { dmin = d; melhor = n.id; } }
   return melhor;
 }
 function barraPerto(x, y, raio = 9) {
+  const M = estado.M;
   let melhor = null, dmin = raio; const nos = mapaNos();
   for (const b of M.barras) {
     if (!barraEditavel(b)) continue;
@@ -158,13 +169,17 @@ function criarPaleta() {
   g.title = 'Com nós/barras selecionados aplica na seleção; sem seleção vira ferramenta (clique nos nós/barras, Esc sai)';
   const ks = ['engaste', 'articulado', 'rolete_z', 'livre', '|', 'rotula', 'travamento', '|', 'girar-', 'girar+'];
   const ROT = {engaste: 'Engaste', articulado: 'Articulado', rolete_z: 'Rolete', livre: 'Sem apoio', rotula: 'Rótula', travamento: 'Travar', 'girar-': '−90°', 'girar+': '+90°'};
-  g.innerHTML = ks.map(k => k === '|' ? '<span class="sep"></span>' : `<button class="mini ico rot" data-ferr="${k}" title="${DICA[k]}">${icone(k)}<span>${ROT[k]}</span></button>`).join('');
+  g.innerHTML = ks.map(k => k === '|' ? '<span class="sep"></span>' : `<button class="mini ico rot" data-ferr="${k}" title="${DICA[k]}" aria-pressed="false">${icone(k)}<span>${ROT[k]}</span></button>`).join('');
   $('#barra-vista').appendChild(g);
   $$('[data-ferr]', g).forEach(b => b.onclick = () => acaoPaleta(b.dataset.ferr));
 }
 function atualizarPaleta() {
-  $$('#paleta-vinc [data-ferr]').forEach(b => b.classList.toggle('on', b.dataset.ferr === CAD.ferramenta));
-  tela.classList.toggle('ferramenta', !!CAD.ferramenta);
+  $$('#paleta-vinc [data-ferr]').forEach(b => {
+    const ativo = b.dataset.ferr === CAD.ferramenta;
+    b.classList.toggle('on', ativo);
+    b.setAttribute('aria-pressed', String(ativo));
+  });
+  getTela().classList.toggle('ferramenta', !!CAD.ferramenta);
 }
 
 // ============================================================ menu de contexto
@@ -172,17 +187,18 @@ let menuEl = null;
 function fecharMenu() { if (menuEl) { menuEl.remove(); menuEl = null; } }
 function abrirMenu(cx, cy, titulo, itens) {
   fecharMenu();
-  menuEl = document.createElement('div'); menuEl.className = 'menu-ctx';
+  menuEl = document.createElement('div'); menuEl.className = 'menu-ctx'; menuEl.setAttribute('role', 'menu');
   menuEl.innerHTML = `<div class="tit">${esc(titulo)}</div>` + itens.map((it, i) => it === '-' ? '<hr>' :
-    `<button data-i="${i}">${it.ico ? icone(it.ico) : '<i></i>'}<span>${esc(it.t)}</span>${it.marca ? '<b>✓</b>' : ''}</button>`).join('');
+    `<button role="menuitem" data-i="${i}">${it.ico ? icone(it.ico) : '<i></i>'}<span>${esc(it.t)}</span>${it.marca ? '<b>✓</b>' : ''}</button>`).join('');
   document.body.appendChild(menuEl);
   const r = menuEl.getBoundingClientRect();
   menuEl.style.left = Math.min(cx, innerWidth - r.width - 6) + 'px';
   menuEl.style.top = Math.min(cy, innerHeight - r.height - 6) + 'px';
   $$('button[data-i]', menuEl).forEach(b => b.onclick = () => { const it = itens[+b.dataset.i]; fecharMenu(); it.f(); });
 }
-// chamado pelo mouseup do cad.js num clique simples com o botao direito; true = tratado (nao vira Enter)
+// chamado pelo pointerup do cad.js num clique simples com o botao direito; true = tratado (nao vira Enter)
 CAD.menuContexto = function (x, y, e) {
+  const M = estado.M;
   if (CAD.ferramenta) { VINC.sairFerramenta(); return true; }
   if (CAD.cmd || !M) return false;
   const nid = noPerto(x, y, 8), bid = nid === null ? barraPerto(x, y) : null;
@@ -218,41 +234,10 @@ CAD.menuContexto = function (x, y, e) {
   }
   return true;
 };
-window.addEventListener('mousedown', e => { if (menuEl && !menuEl.contains(e.target)) fecharMenu(); }, true);
-window.addEventListener('wheel', fecharMenu, {passive: true});
-
-// ============================================================ teclado (captura: roda antes do cad.js)
-window.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && (menuEl || CAD.ferramenta)) { e.preventDefault(); e.stopImmediatePropagation(); if (menuEl) fecharMenu(); else VINC.sairFerramenta(); return; }
-  const alvo = e.target, emCampo = /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName);
-  if (emCampo || !$('#modal').hidden || e.ctrlKey || e.altKey) return;
-  if ((e.key === '[' || e.key === ']') && CAD.selB.size) {
-    e.preventDefault(); e.stopImmediatePropagation(); VINC.girar(barrasAlvo(), e.key === ']' ? 90 : -90);
-  }
-}, true);
-
-// ============================================================ comandos da linha de comando
-def(['GIRAR', 'GI', 'BETA'], () => comSelecao(function () {
-  this.requer = 'texto'; prompt_('Girar perfil — ângulo a somar em graus, ou =ângulo para valor absoluto <90>:');
-  this.enterEtapa = () => { VINC.girar(barrasAlvo(), 90); this.feito = true; finalizar(); };
-  this.texto = t => {
-    const abs = t.trim().startsWith('='), v = parseFloat(t.replace('=', '').replace(',', '.'));
-    if (!isFinite(v)) return false;
-    VINC.girar(barrasAlvo(), v, abs); this.feito = true; return true;
-  };
-}, 'barras', false), 'gira o perfil das barras selecionadas (β); teclas [ e ] = ∓90°');
-def(['ROTULANO', 'RN'], () => comSelecao(function () {
-  VINC.alternarRotula(nosAlvo().length ? nosAlvo() : [...nosDaSelecao()]); this.feito = true;
-}, 'nós', false), 'rótula no nó (liga/desliga); uma barra do nó fica contínua');
-def(['TRAVAR', 'TL', 'TRAV'], () => comSelecao(function () {
-  VINC.travar(nosAlvo().length ? nosAlvo() : [...nosDaSelecao()]); this.feito = true;
-}, 'nós', false), 'travamento lateral no nó (liga/desliga): Lz, Lt e Lb medidos entre nós travados');
-
-// ============================================================ cartao no painel Selecao
-const _renderSelecao = renderSelecao;
-renderSelecao = function () {               // eslint-disable-line no-global-assign
-  _renderSelecao();
-  if (!M || !window.CAD) return;
+// ============================================================ cartao no painel Selecao e desenho
+function renderCartaoVinculacao() {
+  const M = estado.M;
+  if (!M) return;
   const el = $('#selecao'), nb = CAD.selB.size, nn = CAD.selN.size;
   if (!nb && !nn) return;
   let h = '<div class="cartao vinc"><h3>Vinculação</h3>';
@@ -260,20 +245,20 @@ renderSelecao = function () {               // eslint-disable-line no-global-ass
     const bs = M.barras.filter(b => CAD.selB.has(b.id)), betas = new Set(bs.map(b => normBeta(+b.beta || 0)));
     const bt = betas.size === 1 ? [...betas][0] : null;
     h += `<div class="linha-vinc"><span class="rot">Giro β</span>
-      <button class="mini ico" data-g="-90" title="−90° (tecla [ )">${icone('girar-')}</button>
-      <button class="mini ico" data-g="90" title="+90° (tecla ] )">${icone('girar+')}</button>
+      <button class="mini ico" data-g="-90" title="−90° (tecla [ )" aria-label="Girar perfil −90°">${icone('girar-')}</button>
+      <button class="mini ico" data-g="90" title="+90° (tecla ] )" aria-label="Girar perfil +90°">${icone('girar+')}</button>
       <button class="mini" data-g="180">180°</button>
-      <input id="vx-beta" value="${bt === null ? '' : fmt(bt, bt % 1 ? 2 : 0)}" placeholder="vários" title="β em graus (Enter aplica)"><span class="dica">°</span></div>
+      <input id="vx-beta" value="${bt === null ? '' : fmt(bt, bt % 1 ? 2 : 0)}" placeholder="vários" title="β em graus (Enter aplica)" aria-label="Ângulo β em graus"><span class="dica">°</span></div>
       <div class="dica">Gira a seção em torno do eixo da barra. Pilar vertical com β = 0: altura do perfil em X.</div>`;
   }
   if (nn) {
     const ids = [...CAD.selN], nomes = new Set(ids.map(id => apoioNome(M.nos.find(n => n.id === id)?.apoio)));
     const atual = nomes.size === 1 ? [...nomes][0] : null, rot = ids.every(VINC.noRotulado);
     h += `<div class="linha-vinc"><span class="rot">Apoio</span>${Object.keys(APOIO_ROT).map(k =>
-      `<button class="mini ico ${atual === k ? 'on' : ''}" data-ap="${k}" title="${APOIO_ROT[k]}">${icone(k)}</button>`).join('')}</div>
-      <div class="linha-vinc"><span class="rot">Rótula</span><button class="mini ico ${rot ? 'on' : ''}" id="vx-rot" title="${rot ? 'Remover rótula' : 'Rotular nó'}">${icone('rotula')}</button>
+      `<button class="mini ico ${atual === k ? 'on' : ''}" data-ap="${k}" title="${APOIO_ROT[k]}" aria-label="${APOIO_ROT[k]}" aria-pressed="${atual === k}">${icone(k)}</button>`).join('')}</div>
+      <div class="linha-vinc"><span class="rot">Rótula</span><button class="mini ico ${rot ? 'on' : ''}" id="vx-rot" title="${rot ? 'Remover rótula' : 'Rotular nó'}" aria-label="${rot ? 'Remover rótula' : 'Rotular nó'}" aria-pressed="${rot}">${icone('rotula')}</button>
       <span class="dica">${rot ? 'nó rotulado' : 'nó contínuo'} · uma barra fica contínua</span></div>
-      <div class="linha-vinc"><span class="rot">Travam.</span><button class="mini ico ${ids.every(VINC.travado) ? 'on' : ''}" id="vx-trav" title="Travamento lateral (liga/desliga)">${icone('travamento')}</button>
+      <div class="linha-vinc"><span class="rot">Travam.</span><button class="mini ico ${ids.every(VINC.travado) ? 'on' : ''}" id="vx-trav" title="Travamento lateral (liga/desliga)" aria-label="Travamento lateral" aria-pressed="${ids.every(VINC.travado)}">${icone('travamento')}</button>
       <span class="dica">${ids.every(VINC.travado) ? 'travado lateralmente' : 'sem travamento lateral'} · terça, mão-francesa, escora</span></div>`;
   }
   h += '</div>';
@@ -285,10 +270,11 @@ renderSelecao = function () {               // eslint-disable-line no-global-ass
   $$('[data-ap]', el).forEach(b => b.onclick = () => VINC.apoio(nosAlvo(), b.dataset.ap));
   const ir = $('#vx-rot'); if (ir) ir.onclick = () => VINC.alternarRotula(nosAlvo());
   const it = $('#vx-trav'); if (it) it.onclick = () => VINC.travar(nosAlvo());
-};
+}
 
 // ============================================================ desenho
 function desenharRotulas() {
+  const M = estado.M, ctx = getCtx();
   const modo = $('#modo').value; if (modo !== 'modelo' && modo !== 'solido') return;
   const nos = mapaNos();
   for (const b of M.barras) {
@@ -306,6 +292,7 @@ function desenharRotulas() {
 }
 // travamento lateral: triangulo laranja pequeno sobre o no (em todos os modos de exibicao)
 function desenharTravamentos() {
+  const M = estado.M, ctx = getCtx();
   const vis = nosPorEstado().vis;
   for (const n of M.nos) {
     if (!n.travado || !vis.has(n.id)) continue;
@@ -316,6 +303,7 @@ function desenharTravamentos() {
 }
 // seção do perfil (desenho real, pequeno) no meio de cada barra + β quando ≠ 0
 function desenharSecoes() {
+  const M = estado.M, ctx = getCtx(), cam = estado.cam, GEO = estado.GEO;
   if ($('#modo').value !== 'modelo') return;
   const nos = mapaNos(), lista = M.barras.filter(barraVisivel);
   if (lista.length > 800) return;
@@ -340,6 +328,7 @@ function desenharSecoes() {
   }
 }
 function desenharAlvoFerramenta() {
+  const M = estado.M, ctx = getCtx();
   const F = FERR[CAD.ferramenta]; if (!F || !mouseTela) return;
   const [x, y] = mouseTela;
   ctx.strokeStyle = '#e8590c'; ctx.lineWidth = 2;
@@ -349,12 +338,39 @@ function desenharAlvoFerramenta() {
     const nos = mapaNos(), b = M.barras.find(o => o.id === id); linha(proj(pNo(nos[b.ni])), proj(pNo(nos[b.nf])), 'rgba(232,89,12,.55)', 7);
   }
 }
-const _sobreposicao = CAD.desenharSobreposicao;
-CAD.desenharSobreposicao = function () {
-  if (M) { desenharSecoes(); desenharRotulas(); desenharTravamentos(); desenharAlvoFerramenta(); }
-  _sobreposicao();
-};
-tela.addEventListener('mousemove', e => { const r = tela.getBoundingClientRect(); mouseTela = [e.clientX - r.left, e.clientY - r.top]; });
-tela.addEventListener('mouseleave', () => { mouseTela = null; });
 
-criarPaleta(); atualizarPaleta();
+export function initVinculos() {
+  const tela = getTela();
+  window.addEventListener('pointerdown', e => { if (menuEl && !menuEl.contains(e.target)) fecharMenu(); }, true);
+  window.addEventListener('wheel', fecharMenu, {passive: true});
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && (menuEl || CAD.ferramenta)) { e.preventDefault(); e.stopImmediatePropagation(); if (menuEl) fecharMenu(); else VINC.sairFerramenta(); return; }
+    const alvo = e.target, emCampo = /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName);
+    if (emCampo || !$('#modal').hidden || e.ctrlKey || e.altKey) return;
+    if ((e.key === '[' || e.key === ']') && CAD.selB.size) {
+      e.preventDefault(); e.stopImmediatePropagation(); VINC.girar(barrasAlvo(), e.key === ']' ? 90 : -90);
+    }
+  }, true);
+
+  def(['GIRAR', 'GI', 'BETA'], () => comSelecao(function () {
+    this.requer = 'texto'; prompt_('Girar perfil — ângulo a somar em graus, ou =ângulo para valor absoluto <90>:');
+    this.enterEtapa = () => { VINC.girar(barrasAlvo(), 90); this.feito = true; finalizar(); };
+    this.texto = t => {
+      const abs = t.trim().startsWith('='), v = parseFloat(t.replace('=', '').replace(',', '.'));
+      if (!isFinite(v)) return false;
+      VINC.girar(barrasAlvo(), v, abs); this.feito = true; return true;
+    };
+  }, 'barras', false), 'gira o perfil das barras selecionadas (β); teclas [ e ] = ∓90°');
+  def(['ROTULANO', 'RN'], () => comSelecao(function () {
+    VINC.alternarRotula(nosAlvo().length ? nosAlvo() : [...nosDaSelecao()]); this.feito = true;
+  }, 'nós', false), 'rótula no nó (liga/desliga); uma barra do nó fica contínua');
+  def(['TRAVAR', 'TL', 'TRAV'], () => comSelecao(function () {
+    VINC.travar(nosAlvo().length ? nosAlvo() : [...nosDaSelecao()]); this.feito = true;
+  }, 'nós', false), 'travamento lateral no nó (liga/desliga): Lz, Lt e Lb medidos entre nós travados');
+
+  hooks.posRenderSelecao.push(renderCartaoVinculacao);
+  hooks.preSobreposicao.push(() => { if (estado.M) { desenharSecoes(); desenharRotulas(); desenharTravamentos(); desenharAlvoFerramenta(); } });
+  tela.addEventListener('pointermove', e => { const r = tela.getBoundingClientRect(); mouseTela = [e.clientX - r.left, e.clientY - r.top]; });
+  tela.addEventListener('mouseleave', () => { mouseTela = null; });
+  criarPaleta(); atualizarPaleta();
+}

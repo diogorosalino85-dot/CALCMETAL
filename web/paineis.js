@@ -2,16 +2,23 @@
 // Carga por área (kN/m² internamente) num polígono plano de nós -> distribuída pelo servidor
 // (calcmetal/paineis.py) nas barras receptoras em uma direção (faixas de influência).
 // M.paineis = [{id, nome, nos: [...], receptoras: null | {camada} | {barras: [...]}, cargas: [{caso, valor, direcao, area}]}]
-const PAIN = {prev: {}, seq: 0, tm: null, erro: null};
+import { estado, $, $$, esc, fmt, num, api, confirmar, status, casos } from './estado.js';
+import { UN, fmtP, vUN } from './unidades.js';
+import { camadas, barraVisivel } from './camadas.js';
+import { CAD, salvarEstado } from './cad.js';
+import { alterado, atualizarContadores, atualizarCasosCargas, renderSelecao, renderCargas, abrirAba, desenhar, proj, texto, seta, add3, getCtx } from './app.js';
 
-function paineis() { return (M && M.paineis) || []; }
+export const PAIN = {prev: {}, seq: 0, tm: null, erro: null};
 
-function agendarPaineis() {
+export function paineis() { return (estado.M && estado.M.paineis) || []; }
+
+export function agendarPaineis() {
   clearTimeout(PAIN.tm);
   if (!paineis().length) { PAIN.prev = {}; return; }
   PAIN.tm = setTimeout(atualizarPaineis, 300);
 }
-async function atualizarPaineis() {
+export async function atualizarPaineis() {
+  const M = estado.M;
   if (!M || !paineis().length) { PAIN.prev = {}; return; }
   const seq = ++PAIN.seq;
   try {
@@ -20,52 +27,62 @@ async function atualizarPaineis() {
     PAIN.prev = {}; for (const p of r.paineis) PAIN.prev[p.id] = p; PAIN.erro = null;
   } catch (e) { if (seq !== PAIN.seq) return; PAIN.erro = e.message; }
   renderPaineisLista();
-  if (SEL && SEL.tipo === 'painel') renderSelecao();
+  if (estado.SEL && estado.SEL.tipo === 'painel') renderSelecao();
   desenhar();
 }
 
 function novoIdPainel() { return paineis().reduce((m, p) => Math.max(m, +p.id || 0), 0) + 1; }
 
-function criarPainel(nosIds) {
+export function criarPainel(nosIds) {
+  const M = estado.M;
   if (nosIds.length < 3) return status('Selecione 3 ou mais nós no plano do painel.', 'erro');
-  if (typeof salvarEstado === 'function') salvarEstado();
+  salvarEstado();
   M.paineis = M.paineis || [];
   const caso0 = casos().find(c => c !== M.peso_proprio) || 'G';
   const p = {id: novoIdPainel(), nome: '', nos: [...nosIds].sort((a, b) => a - b), receptoras: null,
     cargas: [{caso: caso0, valor: 0, direcao: 'Z', area: 'real'}]};
   M.paineis.push(p);
-  if (window.CAD) { CAD.selB.clear(); CAD.selN.clear(); }
-  SEL = {tipo: 'painel', id: p.id};
+  CAD.selB.clear(); CAD.selN.clear();
+  estado.SEL = {tipo: 'painel', id: p.id};
   alterado(); atualizarContadores(); atualizarCasosCargas(); renderPaineisLista(); renderSelecao();
   abrirAba('dir', 'selecao');
   status(`Painel ${p.id} criado com ${p.nos.length} nós. Informe as cargas por m².`);
 }
 
 // ---------------------------------------------------------- lista (aba Modelo)
-function renderPaineisLista() {
+export function renderPaineisLista() {
+  const M = estado.M;
   const el = $('#tab-paineis'); if (!el || !M) return;
   const cont = $('#cont-pain'); if (cont) cont.textContent = `(${paineis().length})`;
-  if (!paineis().length) { el.innerHTML = '<div class="dica">Selecione 3 ou mais nós de um plano (ex.: todos os nós de uma água do telhado) e use <b>Criar painel de carga</b> no painel Seleção.</div>'; return; }
-  el.innerHTML = '<table class="edit"><thead><tr><th>id</th><th>nome</th><th>nós</th><th>área</th><th>cargas</th></tr></thead><tbody>' +
+  const btnNovo = '<div class="botoes" style="margin-bottom:6px"><button type="button" class="btn primario mini" id="pn-novo-cmd">+ Novo painel m² (clicar vértices)</button></div>';
+  if (!paineis().length) {
+    el.innerHTML = btnNovo + '<div class="dica">Clique em <b>+ Novo painel m²</b> para clicar os vértices no desenho (Enter ou clique no 1º ponto fecha o polígono), ou selecione 3+ nós e use o comando <code>PAINEL</code>.</div>';
+    const bn = $('#pn-novo-cmd', el); if (bn) bn.onclick = () => { CAD.iniciar?.('PAINEL'); $('#cmd-input')?.focus(); };
+    return;
+  }
+  el.innerHTML = btnNovo + '<table class="edit"><thead><tr><th>id</th><th>nome</th><th>nós</th><th>área</th><th>cargas</th></tr></thead><tbody>' +
     paineis().map(p => {
       const pv = PAIN.prev[p.id], ar = pv && pv.ok ? fmt(UN.L(1) ** 2 * pv.info.area, 2) + ` ${UN.l}²` : (pv && !pv.ok ? '<span style="color:#d64545">erro</span>' : '…');
-      const sel = SEL && SEL.tipo === 'painel' && SEL.id === p.id;
-      return `<tr data-pain="${p.id}" class="${sel ? 'sel' : ''}" style="cursor:pointer"><td>${p.id}</td><td>${esc(p.nome || '')}</td><td>${p.nos.length}</td><td>${ar}</td>
+      const sel = estado.SEL && estado.SEL.tipo === 'painel' && estado.SEL.id === p.id;
+      return `<tr data-pain="${p.id}" class="${sel ? 'sel' : ''}${pv && !pv.ok ? ' linha-erro' : ''}" title="${pv && !pv.ok ? esc(pv.erro) : ''}" style="cursor:pointer"><td>${p.id}</td><td>${esc(p.nome || '')}</td><td>${p.nos.length}</td><td>${ar}</td>
         <td>${(p.cargas || []).filter(c => +c.valor).map(c => esc(c.caso)).join(', ') || '—'}</td></tr>`;
     }).join('') + '</tbody></table>';
+  const bn = $('#pn-novo-cmd', el); if (bn) bn.onclick = () => { CAD.iniciar?.('PAINEL'); $('#cmd-input')?.focus(); };
   $$('[data-pain]', el).forEach(tr => tr.onclick = () => {
-    if (window.CAD) { CAD.selB.clear(); CAD.selN.clear(); }
-    SEL = {tipo: 'painel', id: +tr.dataset.pain}; renderSelecao(); renderPaineisLista(); abrirAba('dir', 'selecao'); desenhar();
+    CAD.selB.clear(); CAD.selN.clear();
+    estado.SEL = {tipo: 'painel', id: +tr.dataset.pain}; renderSelecao(); renderPaineisLista(); abrirAba('dir', 'selecao'); desenhar();
   });
+  atualizarContadores();
 }
 
 // ---------------------------------------------------------- editor (painel Seleção)
-function renderSelPainel(el) {
-  const p = paineis().find(x => x.id === SEL.id); if (!p) { el.innerHTML = ''; return; }
+export function renderSelPainel(el) {
+  const M = estado.M;
+  const p = paineis().find(x => x.id === estado.SEL.id); if (!p) { el.innerHTML = ''; return; }
   const pv = PAIN.prev[p.id];
   const rec = p.receptoras || {};
   const modoRec = rec.barras ? 'barras' : (rec.camada ? 'camada' : 'auto');
-  const cams = typeof camadas === 'function' ? camadas() : [];
+  const cams = camadas();
   const listaCasos = casos();
   let h = `<div class="cartao"><h3>Painel de carga ${p.id} <span class="dica">${p.nos.length} nós</span></h3>
     <div class="form">
@@ -85,7 +102,7 @@ function renderSelPainel(el) {
       <td><input data-pc="valor" data-i="${i}" inputmode="decimal" value="${vUN(UN.P(+c.valor || 0))}" title="positivo = para baixo (vertical) ou pressão (normal); negativo = sucção"></td>
       <td><select data-pc="direcao" data-i="${i}"><option value="Z" ${c.direcao !== 'normal' ? 'selected' : ''}>vertical (−Z)</option><option value="normal" ${c.direcao === 'normal' ? 'selected' : ''}>normal ao painel</option></select></td>
       <td><select data-pc="area" data-i="${i}"><option value="real" ${c.area !== 'projetada' ? 'selected' : ''}>real (inclinada)</option><option value="projetada" ${c.area === 'projetada' ? 'selected' : ''}>projeção horizontal</option></select></td>
-      <td><button class="btn mini" data-pc-rm="${i}">✕</button></td></tr>`).join('') +
+      <td><button class="btn mini" data-pc-rm="${i}" aria-label="Remover carga">✕</button></td></tr>`).join('') +
     `</tbody></table>
     <div class="botoes"><button class="btn mini" id="pn-add">+ carga</button></div>
     <div class="dica" style="margin-top:4px">Peso da telha: vertical, área real · Sobrecarga de cobertura: vertical, projeção horizontal · Vento: normal ao painel (negativo = sucção).
@@ -113,22 +130,22 @@ function renderSelPainel(el) {
     const v = e.target.value;
     if (v === 'auto') p.receptoras = null;
     else if (v.startsWith('cam:')) p.receptoras = {camada: v.slice(4)};
-    else { const sel = window.CAD ? [...CAD.selB] : []; p.receptoras = {barras: sel.length ? sel : (pv && pv.ok ? pv.info.receptoras : [])}; }
+    else { const sel = [...CAD.selB]; p.receptoras = {barras: sel.length ? sel : (pv && pv.ok ? pv.info.receptoras : [])}; }
     mudou(); renderSelecao();
   };
   $('#pn-usar-sel').onclick = () => {
-    const sel = window.CAD ? [...CAD.selB] : [];
+    const sel = [...CAD.selB];
     if (!sel.length) return status('Selecione as barras receptoras no desenho (Ctrl+clique) e clique de novo.', 'erro');
     p.receptoras = {barras: sel}; mudou(); renderSelecao();
   };
   $('#pn-nos-sel').onclick = () => {
-    const sel = window.CAD ? [...CAD.selN] : [];
+    const sel = [...CAD.selN];
     if (sel.length < 3) return status('Selecione 3 ou mais nós no desenho (Ctrl+clique) e clique de novo.', 'erro');
-    if (typeof salvarEstado === 'function') salvarEstado();
+    salvarEstado();
     p.nos = sel.sort((a, b) => a - b); mudou(); renderSelecao();
   };
   $('#pn-ver-rec').onclick = () => {
-    if (!pv || !pv.ok || !window.CAD) return;
+    if (!pv || !pv.ok) return;
     CAD.selB.clear(); for (const b of pv.info.receptoras) CAD.selB.add(b); desenhar();
     status(`${pv.info.receptoras.length} barra(s) receptora(s) destacadas no desenho.`);
   };
@@ -141,14 +158,14 @@ function renderSelPainel(el) {
   $('#pn-add').onclick = () => { p.cargas.push({caso: (p.cargas.at(-1) || {}).caso || 'G', valor: 0, direcao: 'Z', area: 'real'}); mudou(false); renderSelecao(); };
   $('#pn-excluir').onclick = async () => {
     if (!await confirmar(`Excluir o painel ${p.id}? As cargas que ele gera deixam de existir.`)) return;
-    if (typeof salvarEstado === 'function') salvarEstado();
-    M.paineis = paineis().filter(x => x !== p); SEL = null; delete PAIN.prev[p.id];
+    salvarEstado();
+    M.paineis = paineis().filter(x => x !== p); estado.SEL = null; delete PAIN.prev[p.id];
     mudou(); renderSelecao();
   };
   $('#pn-explodir').onclick = async () => {
     if (!pv || !pv.ok) return status('A distribuição ainda não foi calculada (ou tem erro).', 'erro');
     if (!await confirmar(`Trocar o painel ${p.id} por ${pv.cargas.length} cargas lineares nas barras? O painel será removido.`)) return;
-    if (typeof salvarEstado === 'function') salvarEstado();
+    salvarEstado();
     for (const c of pv.cargas) {
       const r6 = v => +Number(v).toPrecision(6);
       const ci = c.qi.map(r6), cf = c.qf.map(r6), unif = ci.every((v, k) => Math.abs(v - cf[k]) < 1e-9);
@@ -156,19 +173,20 @@ function renderSelPainel(el) {
       if (c.a !== undefined && c.a !== null) { nova.a = r6(c.a); nova.b = r6(c.b); }   // trecho (painel em 2 direções)
       M.cargas_barras.push(nova);
     }
-    M.paineis = paineis().filter(x => x !== p); SEL = null; delete PAIN.prev[p.id];
-    if (typeof renderCargas === 'function') renderCargas();
+    M.paineis = paineis().filter(x => x !== p); estado.SEL = null; delete PAIN.prev[p.id];
+    renderCargas();
     mudou(); renderSelecao(); status(`Painel ${p.id} convertido em ${pv.cargas.length} cargas de barra.`);
   };
 }
 
 // ---------------------------------------------------------- desenho
-function desenharPaineis(nos, cx) {
+export function desenharPaineis(nos, cx) {
+  const ctx = getCtx();
   if (!paineis().length) return;
   const caso = $('#caso-cargas') ? $('#caso-cargas').value : '__todos__';
   for (const p of paineis()) {
     const pv = PAIN.prev[p.id];
-    const sel = SEL && SEL.tipo === 'painel' && SEL.id === p.id;
+    const sel = estado.SEL && estado.SEL.tipo === 'painel' && estado.SEL.id === p.id;
     const contorno = pv && pv.ok ? pv.info.contorno : p.nos.map(i => nos[i]).filter(Boolean).map(n => [n.x, n.y, n.z]);
     if (contorno.length < 3) continue;
     const pts = contorno.map(P => proj(P));
@@ -185,7 +203,7 @@ function desenharPaineis(nos, cx) {
     const lista = pv.cargas.filter(k => k.caso === caso); if (!lista.length) continue;
     const qmax = Math.max(1e-9, ...lista.map(k => Math.max(Math.hypot(...k.qi), Math.hypot(...k.qf))));
     const Lr = cx.tam * 0.05;
-    const bm = {}; for (const b of M.barras) bm[b.id] = b;
+    const bm = {}; for (const b of estado.M.barras) bm[b.id] = b;
     for (const k of lista) {
       const b = bm[k.barra]; if (!b || !barraVisivel(b)) continue; const a = nos[b.ni], f = nos[b.nf]; if (!a || !f) continue;
       const base = [];

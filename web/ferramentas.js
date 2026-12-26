@@ -1,15 +1,97 @@
 // CalcMetal - menu Ferramentas: calculadora de ligações, lista de material, exportar DXF, recarregar motor.
-// Usa as funções globais de app.js (api, modal, status, baixar, esc, fmt, num, M, RES, SEL).
-(function () {
-  const PARAF = ['ASTM A325 (d <= 24)', 'ASTM A325 (d > 24)', 'ASTM A307', 'ISO 4.6', 'ISO 8.8', 'ISO 10.9', 'ASTM A490', 'sem qualificacao (fub 300)'];
-  const LIG = {tipo: 'parafusos', p: {}};
+import { estado, $, esc, fmt, num, api, modal, fecharModal, status, baixar, corUso } from './estado.js';
+import { CAD } from './cad.js';
+import { localizar, carregarPerfis } from './app.js';
 
-  // esforços da barra selecionada (envoltória ELU) para preencher a ligação
-  function esforcosSel() {
-    if (!SEL || SEL.tipo !== 'barra' || !RES || !RES.ok || !RES.relatorio) return null;
-    const e = RES.relatorio.envoltoria && RES.relatorio.envoltoria[SEL.id]; if (!e) return null;
-    const amax = c => Math.max(Math.abs(e[c][0]), Math.abs(e[c][2]));
-    return {barra: SEL.id, N: amax('N'), Ntr: Math.max(0, e.N[2]), Ncomp: Math.max(0, -e.N[0]), V: Math.max(amax('Vz'), amax('Vy'))};
+const PARAF = ['ASTM A325 (d <= 24)', 'ASTM A325 (d > 24)', 'ASTM A307', 'ISO 4.6', 'ISO 8.8', 'ISO 10.9', 'ASTM A490', 'sem qualificacao (fub 300)'];
+const LIG = {tipo: 'parafusos', p: {}, barras: [], origem: 'sugestao', modoF: 'corte_tracao'};
+
+  // esforcos da(s) barra(s) selecionada(s) (envoltoria ELU) — funcao pura testavel em Node
+  export function extrairEsforcosLigacao(selBarIds, M, RES) {
+    if (!M || !RES || !RES.ok || !RES.relatorio || !RES.relatorio.envoltoria) return null;
+    const raw = selBarIds ? [...selBarIds] : [];
+    const ids = [];
+    for (const x of raw) {
+      const id = Number(x);
+      if (!Number.isFinite(id) || ids.includes(id)) continue;
+      if ((M.barras || []).some(b => b.id === id)) ids.push(id);
+      if (ids.length === 2) break;
+    }
+    if (!ids.length) return null;
+
+    const env = RES.relatorio.envoltoria;
+    const nosMap = {};
+    for (const n of M.nos || []) nosMap[n.id] = n;
+    const barMap = {};
+    for (const b of M.barras || []) barMap[b.id] = b;
+
+    const dirSaindo = (b, nid) => {
+      const outro = b.ni === nid ? b.nf : b.ni;
+      const n0 = nosMap[nid], n1 = nosMap[outro];
+      if (!n0 || !n1) return [1, 0, 0];
+      const vx = n1.x - n0.x, vy = n1.y - n0.y, vz = n1.z - n0.z;
+      const L = Math.hypot(vx, vy, vz) || 1;
+      return [vx / L, vy / L, vz / L];
+    };
+
+    let no_comum = null, angulo_graus = null;
+    if (ids.length === 2) {
+      const b1 = barMap[ids[0]], b2 = barMap[ids[1]];
+      if (b1 && b2) {
+        const cand = [b1.ni, b1.nf].find(nid => nid === b2.ni || nid === b2.nf);
+        if (cand !== undefined) {
+          no_comum = cand;
+          const u1 = dirSaindo(b1, cand), u2 = dirSaindo(b2, cand);
+          const dot = Math.max(-1, Math.min(1, u1[0] * u2[0] + u1[1] * u2[1] + u1[2] * u2[2]));
+          angulo_graus = Math.round(Math.acos(dot) * 180 / Math.PI * 10) / 10;
+        }
+      }
+    }
+
+    const itens = [];
+    for (const id of ids) {
+      const e = env[id] || env[String(id)];
+      if (!e) continue;
+      const b = barMap[id];
+      const amax = c => (e[c] && e[c].length >= 3) ? Math.max(Math.abs(+e[c][0] || 0), Math.abs(+e[c][2] || 0)) : 0;
+      const N_tracao = e.N ? Math.max(0, +e.N[2] || 0) : 0;
+      const N_comp = e.N ? Math.max(0, -(+e.N[0] || 0)) : 0;
+      const N_abs = amax('N');
+      const Vy_max = amax('Vy');
+      const Vz_max = amax('Vz');
+      const V_res = Math.max(Vy_max, Vz_max);
+      const F_res = Math.hypot(N_abs, V_res);
+      const My_max = amax('My');
+      const Mz_max = amax('Mz');
+      itens.push({
+        id,
+        secao: b ? b.secao : '',
+        fonte: 'envoltoria',
+        N_tracao: +N_tracao.toFixed(2),
+        N_comp: +N_comp.toFixed(2),
+        N_abs: +N_abs.toFixed(2),
+        Vy_max: +Vy_max.toFixed(2),
+        Vz_max: +Vz_max.toFixed(2),
+        V_res: +V_res.toFixed(2),
+        F_res: +F_res.toFixed(2),
+        My_max: +My_max.toFixed(2),
+        Mz_max: +Mz_max.toFixed(2),
+        M_max: +Math.max(My_max, Mz_max).toFixed(2),
+      });
+    }
+    if (!itens.length) return null;
+
+    const r2 = v => Math.round(v * 100) / 100;
+    const sugestao = {
+      origem: itens.length === 2 ? 'max_2_barras' : `barra_${itens[0].id}`,
+      Fv_kN: r2(Math.max(...itens.map(i => i.V_res))),
+      Ft_kN: r2(Math.max(...itens.map(i => i.N_tracao))),
+      F_solda_kN: r2(Math.max(...itens.map(i => i.F_res))),
+      N_comp_kN: r2(Math.max(...itens.map(i => i.N_comp))),
+      V_kN: r2(Math.max(...itens.map(i => i.V_res))),
+      M_kNm: r2(Math.max(...itens.map(i => i.M_max))),
+    };
+    return {no_comum, angulo_graus, barras: itens, sugestao};
   }
 
   function campos(tipo, p) {
@@ -51,14 +133,106 @@
     return h;
   }
 
-  function abrirLigacoes() {
-    const es = esforcosSel();
-    if (es && !Object.keys(LIG.p).length) {
-      LIG.p = {Fv: +es.N.toFixed(2), F: +es.N.toFixed(2), N: +es.Ncomp.toFixed(2), V: +es.V.toFixed(2)};
+  function _aplicarForcasLigacao(dados, origem, modoF) {
+    if (!dados || !dados.barras || !dados.barras.length) return;
+    const b1 = dados.barras[0], b2 = dados.barras[1] || null;
+    let Fv = 0, Ft = 0, F_solda = 0, N_comp = 0, V = 0;
+    if (origem === 'b1') {
+      Fv = b1.V_res; Ft = b1.N_tracao; F_solda = b1.F_res; N_comp = b1.N_comp; V = b1.V_res;
+    } else if (origem === 'b2' && b2) {
+      Fv = b2.V_res; Ft = b2.N_tracao; F_solda = b2.F_res; N_comp = b2.N_comp; V = b2.V_res;
+    } else if (origem === 'max') {
+      Fv = Math.max(...dados.barras.map(i => i.V_res));
+      Ft = Math.max(...dados.barras.map(i => i.N_tracao));
+      F_solda = Math.max(...dados.barras.map(i => i.F_res));
+      N_comp = Math.max(...dados.barras.map(i => i.N_comp));
+      V = Fv;
+    } else {
+      const s = dados.sugestao;
+      Fv = s.Fv_kN; Ft = s.Ft_kN; F_solda = s.F_solda_kN; N_comp = s.N_comp_kN; V = s.V_kN;
     }
+    if (modoF === 'resultante') {
+      Fv = F_solda;
+      Ft = 0;
+    }
+    const patch = {
+      Fv: +Fv.toFixed(2),
+      Ft: +Ft.toFixed(2),
+      F: +F_solda.toFixed(2),
+      N: +N_comp.toFixed(2),
+      V: +V.toFixed(2),
+    };
+    const sg = dados.sugestao || {};
+    if (sg.t_mm !== undefined) patch.t = +Number(sg.t_mm).toFixed(2);
+    if (sg.fy_mpa !== undefined) patch.fy = +Number(sg.fy_mpa).toFixed(1);
+    if (sg.fu_mpa !== undefined) patch.fu = +Number(sg.fu_mpa).toFixed(1);
+    if (sg.d_mm !== undefined) patch.d = +Number(sg.d_mm).toFixed(1);
+    if (sg.bf_mm !== undefined) patch.bf = +Number(sg.bf_mm).toFixed(1);
+    if (sg.norma && LIG.tipo !== 'placa_base') patch.norma = sg.norma;
+
+    LIG.p = {...LIG.p, ...patch};
+    const form = $('#lig-form');
+    if (form) {
+      for (const [k, v] of Object.entries(patch)) {
+        const inp = form.querySelector(`[data-lp="${k}"]`);
+        if (inp) inp.value = String(v);
+      }
+    }
+  }
+
+  function _resumoEsforcosLigacao(dados) {
+    if (!dados || !dados.barras || !dados.barras.length) {
+      return 'Calcule a estrutura (F5) e selecione 1 ou 2 barras para importar as forças automaticamente.';
+    }
+    const cab = dados.no_comum != null
+      ? `<b>Nó comum ${dados.no_comum}</b>${dados.angulo_graus != null ? ` · ângulo ${fmt(dados.angulo_graus, 1)}°` : ''} · `
+      : (dados.barras.length === 2 ? '<b>Barras sem nó comum</b> (usando envoltória) · ' : '');
+    const linhas = dados.barras.map(b =>
+      `B${b.id} (${esc(b.secao)}): N+=${fmt(b.N_tracao, 1)} · N-=${fmt(b.N_comp, 1)} · V=${fmt(b.V_res, 1)} kN · M=${fmt(b.M_max, 1)} kN·m · F<sub>res</sub>=${fmt(b.F_res, 1)} kN`
+    ).join('<br>');
+    return `${cab}${dados.barras[0].fonte && dados.barras[0].fonte.startsWith('no_') ? 'esforços exatos no nó (ELU)' : 'envoltória ELU'}<br>${linhas}`;
+  }
+
+  function abrirLigacoes(opts) {
+    const M = estado.M;
+    const passadas = opts && Array.isArray(opts.barras) ? opts.barras : null;
+    const selCanvas = CAD.selB && CAD.selB.size ? [...CAD.selB] : (estado.SEL && estado.SEL.tipo === 'barra' ? [estado.SEL.id] : []);
+    const barrasIni = (passadas || selCanvas).map(Number).filter(n => Number.isFinite(n)).slice(0, 2);
+    if (barrasIni.length || !LIG.barras.length) LIG.barras = barrasIni;
+
+    const barrasOpts = (selId, permitirVazio) => {
+      const lista = (M && M.barras) ? M.barras : [];
+      return (permitirVazio ? '<option value="">— (nenhuma)</option>' : '') +
+        lista.map(b => `<option value="${b.id}" ${b.id === selId ? 'selected' : ''}>B${b.id} — ${esc(b.secao)}</option>`).join('');
+    };
+
+    const dadosIni = extrairEsforcosLigacao(LIG.barras, M, estado.RES);
+    if (dadosIni) _aplicarForcasLigacao(dadosIni, LIG.origem, LIG.modoF);
+
     const corpo = `<div class="campo-linha" style="gap:6px;margin-bottom:6px">${['parafusos', 'solda', 'placa_base'].map(t =>
       `<button class="btn ${LIG.tipo === t ? 'primario' : ''}" data-lt="${t}">${{parafusos: 'Parafusos', solda: 'Solda de filete', placa_base: 'Placa de base'}[t]}</button>`).join('')}</div>
-      ${es ? `<div class="dica">Esforços da barra ${es.barra} (envoltória ELU): |N| máx = ${fmt(es.N, 2)} kN · V máx = ${fmt(es.V, 2)} kN. Os campos de força começam com esses valores.</div>` : '<div class="dica">Selecione uma barra calculada para trazer os esforços dela.</div>'}
+      <div style="border:1px solid var(--borda);border-radius:6px;padding:7px 9px;margin-bottom:8px;background:var(--painel-alt,#f6f8fa)">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:end">
+          <label style="flex:1;min-width:120px;display:flex;flex-direction:column;gap:2px;font-size:11px">Barra 1<select id="lig-b1">${barrasOpts(LIG.barras[0] ?? null, true)}</select></label>
+          <label style="flex:1;min-width:120px;display:flex;flex-direction:column;gap:2px;font-size:11px">Barra 2<select id="lig-b2">${barrasOpts(LIG.barras[1] ?? null, true)}</select></label>
+          <label style="flex:1;min-width:140px;display:flex;flex-direction:column;gap:2px;font-size:11px">Origem das forças
+            <select id="lig-origem">
+              <option value="sugestao"${LIG.origem === 'sugestao' ? ' selected' : ''}>Automático (nó comum / env.)</option>
+              <option value="b1"${LIG.origem === 'b1' ? ' selected' : ''}>Barra 1</option>
+              <option value="b2"${LIG.origem === 'b2' ? ' selected' : ''}>Barra 2</option>
+              <option value="max"${LIG.origem === 'max' ? ' selected' : ''}>Máx. entre as 2 barras</option>
+            </select>
+          </label>
+          <label style="flex:1;min-width:145px;display:flex;flex-direction:column;gap:2px;font-size:11px">Esforço nos parafusos
+            <select id="lig-modo-f">
+              <option value="corte_tracao"${LIG.modoF === 'corte_tracao' ? ' selected' : ''}>Corte + Tração (V / N+)</option>
+              <option value="resultante"${LIG.modoF === 'resultante' ? ' selected' : ''}>Cisalhamento total (Fres)</option>
+            </select>
+          </label>
+          <button type="button" class="btn" id="lig-importar" title="Importar esforços ELU das barras selecionadas">↻ Importar forças</button>
+        </div>
+        <div id="lig-imp-msg" class="dica" style="margin-top:5px">${_resumoEsforcosLigacao(dadosIni)}</div>
+      </div>
       <div class="form" id="lig-form">${campos(LIG.tipo, LIG.p)}</div><div id="lig-res" style="margin-top:8px"></div>
       <div class="dica" style="margin-top:6px">NBR 8800:2024 (6.2, 6.3, 6.6.5) e NBR 14762:2010 (10.2, 10.3). Placa de base: só compressão centrada (caso C1) — confira momento e chumbadores na NBR 8800 6.7.</div>`;
     modal('Calculadora de ligações', corpo, async () => {
@@ -69,7 +243,49 @@
       return false;                                   // mantém a janela aberta
     }, 'Calcular');
     $('#modal .caixa').classList.add('larga');
-    document.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { LIG.p = {...LIG.p, ...ler($('#lig-form'))}; LIG.tipo = b.dataset.lt; abrirLigacoes(); });
+
+    const importarAgora = async (chamarApi = true) => {
+      const b1 = num($('#lig-b1')?.value), b2 = num($('#lig-b2')?.value);
+      LIG.barras = [b1, b2].filter((v, i, arr) => v > 0 && arr.indexOf(v) === i);
+      LIG.origem = $('#lig-origem')?.value || 'sugestao';
+      LIG.modoF = $('#lig-modo-f')?.value || 'corte_tracao';
+      const msg = $('#lig-imp-msg');
+      if (!LIG.barras.length) {
+        if (msg) msg.innerHTML = 'Selecione ao menos 1 barra para importar os esforços.';
+        return;
+      }
+      if (!estado.RES || !estado.RES.ok) {
+        if (msg) msg.innerHTML = '<span style="color:var(--alerta)">Calcule a estrutura (F5) primeiro para importar os esforços.</span>';
+        return;
+      }
+      const local = extrairEsforcosLigacao(LIG.barras, estado.M, estado.RES);
+      if (local) {
+        _aplicarForcasLigacao(local, LIG.origem, LIG.modoF);
+        if (msg) msg.innerHTML = _resumoEsforcosLigacao(local);
+      }
+      if (!chamarApi) return;
+      try {
+        const r = await api('/api/esforcos_ligacao', {barras: LIG.barras, modelo: estado.M});
+        if (r && r.barras && r.barras.length) {
+          _aplicarForcasLigacao(r, LIG.origem, LIG.modoF);
+          if (msg) msg.innerHTML = _resumoEsforcosLigacao(r);
+        }
+      } catch (e) {
+        if (!local && msg) msg.innerHTML = `<span style="color:var(--ruim)">${esc(e.message)}</span>`;
+      }
+    };
+
+    if ($('#lig-importar')) $('#lig-importar').onclick = () => importarAgora(true);
+    for (const id of ['#lig-b1', '#lig-b2', '#lig-origem', '#lig-modo-f']) {
+      const el = $(id);
+      if (el) el.onchange = () => importarAgora(true);
+    }
+    document.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => {
+      LIG.p = {...LIG.p, ...ler($('#lig-form'))};
+      LIG.tipo = b.dataset.lt;
+      abrirLigacoes({barras: LIG.barras});
+    });
+    if (LIG.barras.length && estado.RES && estado.RES.ok) importarAgora(true);
   }
 
   // ---------------------------------------------------------------- ligações soldadas automáticas (treliças)
@@ -77,7 +293,7 @@
   const STATUS_COR = {ok: 'var(--ok)', verificar: 'var(--alerta)', 'nao cabe': 'var(--ruim)', 'nao atende': 'var(--ruim)', 'sem dados': 'var(--suave)'};
 
   // gussets: só nos nós que o usuário escolher (M.detalhamento.gussets); o programa apenas sugere
-  const DET = () => (M.detalhamento = M.detalhamento || {});
+  const DET = () => (estado.M.detalhamento = estado.M.detalhamento || {});
   const lerNos = txt => [...new Set(String(txt || '').split(/[\s,;]+/).filter(x => /^\d+$/.test(x)).map(Number))];
 
   function htmlChapas(r) {
@@ -140,17 +356,18 @@
   }
 
   function ligarSoldas(r) {
-    const nome = ((typeof ARQ !== 'undefined' && ARQ) || 'modelo').replace(/\.json$/, '').split('/').pop();
-    $('#lsa-csv').onclick = () => baixar(nome + '_ligacoes_soldadas.csv', '﻿' + r.csv, 'text/csv');
+    const nome = (estado.ARQ || 'modelo').replace(/\.json$/, '').split('/').pop();
+    $('#lsa-csv').onclick = () => baixar(nome + '_ligacoes_soldadas.csv', '\ufeff' + r.csv, 'text/csv');
     $('#lsa-txt').onclick = () => baixar(nome + '_ligacoes_soldadas.txt', r.texto);
-    document.querySelectorAll('#lsa-tab tr[data-b], #lsa-exc tr[data-b], #lsa-bz tr[data-b]').forEach(tr => tr.onclick = () => { $('#modal').hidden = true; localizar('b' + tr.dataset.b); });
+    document.querySelectorAll('#lsa-tab tr[data-b], #lsa-exc tr[data-b], #lsa-bz tr[data-b]').forEach(tr => tr.onclick = () => { fecharModal(); localizar('b' + tr.dataset.b); });
   }
 
   function ligacoesSoldadas() {
+    const M = estado.M, RES = estado.RES;
     if (!M || !M.barras.length) return status('Modelo vazio', 'erro');
     if (!RES || !RES.ok) return status('Calcule o modelo primeiro: as soldas usam a envoltória ELU', 'erro');
     if (LSA.res !== RES) LSA.ult = null;          // modelo recalculado: resultado antigo não vale mais
-    const nSel = window.CAD && CAD.selB ? CAD.selB.size : 0, o = LSA.op;
+    const nSel = CAD.selB ? CAD.selB.size : 0, o = LSA.op;
     const corpo = `<div class="form" id="lsa-form">
       <label>Eletrodo<select id="lsa-el">${['E70XX', 'E60XX'].map(e => `<option ${o.eletrodo === e ? 'selected' : ''}>${e}</option>`).join('')}</select></label>
       <label title="Vazio = automática: w = menor espessura ligada (arredondada a 0,5 mm; mínimo da Tab. 10 na NBR 8800)">Perna w (mm)<input id="lsa-w" value="${esc(o.w)}" placeholder="auto"></label>
@@ -192,8 +409,9 @@
 
   const LMO = {L: '6', c: '3', p: '0', sobra: '300', unir: true, solda: true, enc: 'eixo', folga: '2'};
   async function listaMaterial() {
+    const M = estado.M, RES = estado.RES, DESATUALIZADO = estado.DESATUALIZADO;
     if (!M || !M.barras.length) return status('Modelo vazio', 'erro');
-    const temRes = !!(RES && RES.ok && !(typeof DESATUALIZADO !== 'undefined' && DESATUALIZADO));
+    const temRes = !!(RES && RES.ok && !DESATUALIZADO);
     const chk = (id, rot, v, dica, des) => `<label style="flex-direction:row;align-items:center;gap:4px" title="${esc(dica)}"><input type="checkbox" id="${id}" ${v ? 'checked' : ''} ${des ? 'disabled' : ''}> ${rot}</label>`;
     const corpo = `<div class="form"><label>Barra comercial (m)<input id="lm-L" value="${esc(LMO.L)}"></label><label>Corte / serra (mm)<input id="lm-c" value="${esc(LMO.c)}"></label>
       <label>Perda adicional (%)<input id="lm-p" value="${esc(LMO.p)}"></label><label title="Sobras a partir deste comprimento são listadas como aproveitáveis">Sobra aproveitável ≥ (mm)<input id="lm-s" value="${esc(LMO.sobra)}"></label>
@@ -249,11 +467,11 @@
       h += `<div class="botoes" style="margin-top:6px"><button class="btn" id="lm-csv">CSV das marcas</button><button class="btn" id="lm-csvp">CSV do plano de corte</button><button class="btn" id="lm-txt">Baixar texto</button></div>
         <div class="dica" style="margin-top:4px">Comprimento ${({eixo: 'entre nós (eixos)', topo: 'até a face do banzo, com a folga', sobreposta: 'até a face oposta do banzo'})[r.encaixe || 'eixo']}. Corte das pontas em graus com o eixo da peça (ponta soldada sobre o banzo: paralela a ele). Peças espelhadas têm a mesma marca.</div>`;
       $('#lm-res').innerHTML = h;
-      const nome = ((typeof ARQ !== 'undefined' && ARQ) || 'modelo').replace(/\.json$/, '').split('/').pop();
-      $('#lm-csv').onclick = () => baixar(nome + '_lista_material.csv', '﻿' + ult.csv, 'text/csv');
-      $('#lm-csvp').onclick = () => baixar(nome + '_plano_de_corte.csv', '﻿' + ult.csv_plano, 'text/csv');
+      const nome = (estado.ARQ || 'modelo').replace(/\.json$/, '').split('/').pop();
+      $('#lm-csv').onclick = () => baixar(nome + '_lista_material.csv', '\ufeff' + ult.csv, 'text/csv');
+      $('#lm-csvp').onclick = () => baixar(nome + '_plano_de_corte.csv', '\ufeff' + ult.csv_plano, 'text/csv');
       $('#lm-txt').onclick = () => baixar(nome + '_lista_material.txt', ult.texto);
-      document.querySelectorAll('#lm-marcas tr[data-b], #lm-conj tr[data-b]').forEach(tr => tr.onclick = () => { $('#modal').hidden = true; localizar('b' + tr.dataset.b); });
+      document.querySelectorAll('#lm-marcas tr[data-b], #lm-conj tr[data-b]').forEach(tr => tr.onclick = () => { fecharModal(); localizar('b' + tr.dataset.b); });
       return false;
     };
     modal('Lista de material', corpo, calc, 'Calcular');
@@ -262,6 +480,7 @@
   }
 
   async function exportarDxf() {
+    const M = estado.M, RES = estado.RES;
     if (!M || !M.barras.length) return status('Modelo vazio', 'erro');
     const corpo = `<div class="form"><label>Unidade<select id="dx-esc"><option value="1000">mm</option><option value="1">m</option></select></label>
       <label>Camadas<select id="dx-por"><option value="perfil">uma por perfil</option><option value="camada">camadas do CalcMetal</option></select></label>
@@ -273,7 +492,7 @@
       const r = await api('/api/dxf', {modelo: M, opcoes: {escala: num($('#dx-esc').value), por: $('#dx-por').value, vista: $('#dx-vista').value,
         textos: $('#dx-txt').checked, nos: $('#dx-nos').checked, taxas: $('#dx-tx').checked}});
       if (r.ok === false) throw new Error(r.erro);
-      const nome = ((typeof ARQ !== 'undefined' && ARQ) || 'modelo').replace(/\.json$/, '').split('/').pop();
+      const nome = (estado.ARQ || 'modelo').replace(/\.json$/, '').split('/').pop();
       baixar(nome + '.dxf', r.dxf, 'application/dxf');
       status(r.aviso ? 'DXF exportado. ' + r.aviso : 'DXF exportado.');
     }, 'Exportar');
@@ -283,9 +502,10 @@
     const r = await api('/api/recarregar', {});
     if (r.ok === false) throw new Error(r.erro);
     status('Motor de cálculo recarregado (arquivos .py). Recalcule o modelo.');
-    if (typeof carregarPerfis === 'function') carregarPerfis();
+    carregarPerfis();
   }
 
-  window.ACOES_EXTRA = Object.assign(window.ACOES_EXTRA || {}, {
-    'ligacoes': abrirLigacoes, 'ligacoes-soldadas': ligacoesSoldadas, 'lista-material': listaMaterial, 'dxf': exportarDxf, 'recarregar': recarregarMotor});
-})();
+  export function initFerramentas() {
+    Object.assign(estado.ACOES_EXTRA, {
+      'ligacoes': abrirLigacoes, 'ligacoes-soldadas': ligacoesSoldadas, 'lista-material': listaMaterial, 'dxf': exportarDxf, 'recarregar': recarregarMotor});
+  }

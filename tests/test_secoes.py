@@ -177,3 +177,34 @@ def test_aviso_perfil_inexistente():
              barras=[dict(id=7, ni=1, nf=2, secao='2L 30 x 2.25 (meu)')], peso_proprio='PP')
     an = Analise(de_dict(d))
     assert any('2L 30 x 2.25 (meu)' in a and 'barras 7' in a for a in an.avisos)
+
+
+def test_catalogo_dims_editor_e_api_perfil():
+    import servidor
+    for nome, familia in [('W 150 x 13', 'I'), ('ULAM 25.4 x 1.2', 'ULAM'), ('LLM 15.9 x 3.2', 'LLM'), ('WT 150 x 13', 'T')]:
+        r = servidor.api_perfil(nome)
+        assert 'dims' in r and len(r['dims']) == len(S.FAMILIAS[familia][1])
+        s2 = S.construir('copia', familia, r['dims'])
+        assert s2.A > 0
+    assert 'dims' not in servidor.api_perfil('Ue 150 x 60 x 20 x 2')
+
+
+def test_duplo_ue():
+    from calcmetal.materiais import material
+    from calcmetal import capacidade as CAP
+    from calcmetal.dimensionamento import nbr14762
+    ie = S.por_nome('IE 150x60x20x2')
+    s0 = S.por_nome('2Ue 150x60x20x2')
+    s10 = S.por_nome('2Ue 150x60x20x2 e10')
+    assert s0.tipo == '2Ue' and s0.componente == '2Ue 150x60x20x2 (1 Ue)'
+    assert s0.A == pytest.approx(ie.A) and s0.Iy == pytest.approx(ie.Iy) and s0.Iz == pytest.approx(ie.Iz)
+    assert s10.A == pytest.approx(s0.A) and s10.Iy == pytest.approx(s0.Iy) and s10.Iz > s0.Iz
+    assert S.construir('x', '2Ue', [150, 60, 20, 2, 130]).Iz == pytest.approx(s10.Iz)
+    assert S.construir('x', '2Ue', [150, 60, 20, 2, 0]).Iz == pytest.approx(s0.Iz)
+    assert not S.nome_suspeito('2Ue 150x60x20x2 e10')
+    mat = material('ASTM A36')
+    u1 = S.por_nome('Ue 150x60x20x2')
+    assert nbr14762.cortante(s0, mat, 'z') == pytest.approx(2 * nbr14762.cortante(u1, mat, 'z'))
+    assert nbr14762.cortante(s0, mat, 'y') == pytest.approx(2 * nbr14762.cortante(u1, mat, 'y'))
+    r = CAP.capacidade(s10, mat, 5.0, memoria=False)
+    assert r['max'] > 0 and r['norma'] == 'NBR 14762'

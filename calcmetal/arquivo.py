@@ -25,7 +25,13 @@ def de_dict(d) -> Modelo:
     m = Modelo()
     m.caso_peso_proprio = d.get('peso_proprio', 'PP')
     for nome, p in d.get('materiais', {}).items():
-        m.materiais[nome] = Material(nome, **{k: float(v) for k, v in p.items()})
+        kw = {}
+        for k, v in p.items():
+            if k in ('tipo', 'caa', 'aco_armadura', 'aco_estribo'):
+                kw[k] = str(v)
+            else:
+                kw[k] = float(v)
+        m.materiais[nome] = Material(nome, **kw)
     for nome, p in d.get('secoes', {}).items():
         if p == 'auto' or p is None:
             m.secoes[nome] = S.por_nome(nome)
@@ -37,6 +43,8 @@ def de_dict(d) -> Modelo:
         if n.get('travado'):                 # travamento lateral no no (terca, mao-francesa, escora)
             m.travados.add(n['id'])
     padrao_mat = d.get('material_padrao', 'Aco')
+    padrao_conc = d.get('concreto_padrao', 'C25')
+    padrao_aco = d.get('aco_padrao') or (padrao_mat if padrao_mat not in materiais.CONCRETOS else 'ASTM A572 GR50')
     suspeitos = {}
     for b in d['barras']:
         if b['secao'] not in m.secoes:
@@ -45,15 +53,26 @@ def de_dict(d) -> Modelo:
                 suspeitos[b['secao']] = []
         if b['secao'] in suspeitos:
             suspeitos[b['secao']].append(b['id'])
-        mat = b.get('material', padrao_mat)
+        sec_b = m.secoes[b['secao']]
+        eh_conc = sec_b.tipo in ('CRet', 'CT', 'CCirc')
+        if eh_conc and not b.get('material'):
+            mat = padrao_conc
+        else:
+            mat = b.get('material', padrao_mat if not eh_conc else padrao_conc)
+            if eh_conc and mat in m.materiais and getattr(m.materiais[mat], 'tipo', 'aco') == 'aco':
+                mat = padrao_conc
+            elif not eh_conc and (mat in materiais.CONCRETOS or (mat in m.materiais and getattr(m.materiais[mat], 'tipo', 'aco') == 'concreto')):
+                mat = padrao_aco
         if mat not in m.materiais:
             m.materiais[mat] = materiais.material(mat)
-        br = m.barra(b['id'], b['ni'], b['nf'], b['secao'], b.get('material', padrao_mat), b.get('beta', 0.0),
+        br = m.barra(b['id'], b['ni'], b['nf'], b['secao'], mat, b.get('beta', 0.0),
                      _b6(b.get('lib_i', 'nenhuma'), LIBS), _b6(b.get('lib_f', 'nenhuma'), LIBS))
         br.dim = dict(d.get('flambagem_padrao', {}), **b.get('flambagem', {}))
         br.funcao = b.get('funcao')
         br.limite_flecha = b.get('limite_flecha')
         br.so_tracao = bool(b.get('so_tracao', False))
+        br.armadura = dict(b.get('armadura') or {})
+        br.mista = dict(b.get('mista') or {})
     for c in d.get('cargas_nodais', []):
         m.carga_no(c['caso'], c['no'], *(c.get(k, 0.0) for k in ('Fx', 'Fy', 'Fz', 'Mx', 'My', 'Mz')))
     for c in d.get('cargas_barras', []):
@@ -121,4 +140,5 @@ def de_dict(d) -> Modelo:
                     del m.combinacoes[nome]; m.tipo_combinacao.pop(nome, None)
             if not any(m.tipo_combinacao.get(n, 'ELU') == 'ELU' for n in m.combinacoes):
                 raise ValueError('Todas as combinações ELU foram desativadas: reative pelo menos uma na aba Ações.')
+    m.eixos_ref = d.get('eixos') or {}           # eixos de referencia da interface: dao nome aos eixos das pranchas
     return m
