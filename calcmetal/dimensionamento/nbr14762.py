@@ -1,7 +1,7 @@
 """
 NBR 14762:2010 - Perfis formados a frio. Metodo da Resistencia Direta (Anexo C) com
 cargas criticas local e distorcional obtidas pelo Metodo das Faixas Finitas (fsm.py).
-Perfil U simples: tambem pelo Metodo das Larguras Efetivas (9.2), na compressao e na flexao em torno do
+Perfil U simples e 2U: tambem pelo Metodo das Larguras Efetivas (9.2), na compressao e na flexao em torno do
 eixo perpendicular a alma; vale o MENOR dos dois metodos.
 
 gama: compressao 1,20 | flexao 1,10 | tracao 1,10 (escoamento) / 1,35 (ruptura fora da ligacao) /
@@ -76,6 +76,16 @@ def modulo_efetivo_u(sec, E, sig):
     return Ief / (c - novo)
 
 
+def _u_do_perfil(sec):
+    """(perfil U isolado, quantidade) para o metodo das larguras efetivas; (None, 0) nos demais tipos.
+    2U: cada U tem as proprias mesas AL e alma AA, com a mesma linha neutra -> 2 x o U isolado."""
+    if sec.tipo == 'U':
+        return sec, 1
+    if sec.tipo == '2U':
+        return sec.secao_componente, 2
+    return None, 0
+
+
 def compressao(sec, mat, Ly, Lz, Lt, crit):
     A, fy, E, G = sec.A, mat.fy, mat.E, mat.G
     ge = cargas_globais(sec, E, G, Ly, Lz, Lt)
@@ -88,7 +98,8 @@ def compressao(sec, mat, Ly, Lz, Lt, crit):
     lamd = math.sqrt(A * fy / Nd) if Nd != float('inf') else 0.0
     NcRdist = A * fy if lamd <= 0.561 else A * fy * (1 - 0.25 / lamd**1.2) / lamd**1.2
     casos = [(NcRe, 'global'), (NcRl, 'local'), (NcRdist, 'distorcional')]
-    NcRef = area_efetiva_u(sec, E, chi * fy) * chi * fy if sec.tipo == 'U' else None      # larguras efetivas
+    u, n_u = _u_do_perfil(sec)
+    NcRef = n_u * area_efetiva_u(u, E, chi * fy) * chi * fy if u else None      # larguras efetivas
     if NcRef is not None:
         casos.append((NcRef, MODO_LARG_EF))
     NcR, modo = min(casos, key=lambda v: v[0])
@@ -185,6 +196,7 @@ def flexao(sec, mat, eixo, Lz, Lt, Cb, crit, com_flt=True):
     else:
         Me, chi = float('inf'), 1.0
     MRe = chi * W * fy
+    u, n_u = _u_do_perfil(sec)
     melhor = None
     for sinal in ('+', '-'):
         anexo_e = None
@@ -200,8 +212,8 @@ def flexao(sec, mat, eixo, Lz, Lt, Cb, crit, com_flt=True):
         lamd = math.sqrt(W * fy / Md) if Md != float('inf') else 0.0
         MRdist = W * fy if lamd <= 0.673 else W * fy * (1 - 0.22 / lamd) / lamd
         casos = [(MRe, 'FLT' if chi < 1 else 'escoamento'), (MRl, 'local'), (MRdist, 'distorcional')]
-        if sec.tipo == 'U' and eixo == 'y':
-            casos.append((modulo_efetivo_u(sec, E, chi * fy) * chi * fy, MODO_LARG_EF))
+        if u and eixo == 'y':
+            casos.append((n_u * modulo_efetivo_u(u, E, chi * fy) * chi * fy, MODO_LARG_EF))
         MR, modo = min(casos, key=lambda v: v[0])
         r = dict(MRd=MR / G_FLEX, modo=modo,
                  chi_flt=chi, Me=Me, Ml=Ml, Mdist=Md, sentido=sinal)

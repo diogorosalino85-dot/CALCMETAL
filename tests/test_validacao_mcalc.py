@@ -108,3 +108,14 @@ def test_u_adota_o_menor_dos_dois_metodos():
     assert m['modo'] == 'local' and m['MRd'] < ef           # aqui a resistencia direta e a menor
     ue = S.por_nome('Ue 90 x 40 x 12 x 0.95')
     assert N1.compressao(ue, ACO, 1, 1, 1, fsm.criticos(ue, ACO.E))['NcRef'] is None
+
+
+@pytest.mark.parametrize('e', [0, 10])
+def test_2u_usa_larguras_efetivas_de_dois_u(e):
+    u, dois = S.por_nome('U 100 x 100 x 4.75'), S.duplo_u('2U teste', 100, 100, 4.75, e)
+    assert dois.Wy == pytest.approx(2 * u.Wy, rel=1e-6)
+    m = [N1.flexao(s, ACO, 'y', 1, 1, 1, fsm.criticos(s, ACO.E), com_flt=False) for s in (u, dois)]
+    assert m[1]['modo'] == N1.MODO_LARG_EF
+    assert m[1]['MRd'] == pytest.approx(2 * m[0]['MRd'], rel=1e-6)
+    c = N1.compressao(dois, ACO, 0.1, 0.1, 0.1, fsm.criticos(dois, ACO.E))
+    assert c['NcRd'] == pytest.approx(min(c['NcRe'], c['NcRl'], c['NcRdist'], c['NcRef']))
