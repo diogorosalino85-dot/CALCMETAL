@@ -4,13 +4,14 @@
   3. caixa CA = 2 x Ue: area e modulo Wy sao exatamente o dobro dos de um Ue.
 Forcas do mCalcLSF em kgf e kgf.m."""
 import math
+from types import SimpleNamespace
 import numpy as np
 import pytest
 
 from calcmetal import secoes as S
 from calcmetal.analise import Analise
 from calcmetal.arquivo import de_dict
-from calcmetal.dimensionamento import fsm
+from calcmetal.dimensionamento import fsm, nbr14762 as N1
 
 KGF = 9.80665e-3
 
@@ -76,3 +77,34 @@ def test_caixa_ca_igual_a_dois_ue(dims):
     ca, ue = S.por_nome('CA ' + dims), S.por_nome('Ue ' + dims)
     assert ca.A == pytest.approx(2 * ue.A, rel=0.005)
     assert ca.Wy == pytest.approx(2 * ue.Wy, rel=0.005)
+
+
+ACO = SimpleNamespace(fy=250e6, fu=400e6, E=2e11, G=77e9)
+
+
+# MRd do mCalcLSF em kN.m (1 kgf = 10 N), sem flambagem lateral: U simples de mesa esbelta
+@pytest.mark.parametrize('nome,mcalc', [('U 100 x 100 x 4.75', 8.632), ('U 75 x 40 x 2', 1.366), ('U 100 x 40 x 2', 2.036),
+                                        ('U 100 x 50 x 2', 2.165), ('U 125 x 50 x 3', 5.015)])
+def test_flexao_do_u_de_mesa_esbelta_bate_com_mcalc(nome, mcalc):
+    s = S.por_nome(nome)
+    r = N1.flexao(s, ACO, 'y', 1, 1, 1, fsm.criticos(s, ACO.E), com_flt=False)
+    assert r['modo'] == N1.MODO_LARG_EF
+    assert r['MRd'] / 1e3 == pytest.approx(mcalc, rel=0.03)
+
+
+def test_u_de_mesa_espessa_nao_perde_resistencia():
+    s = S.por_nome('U 100 x 40 x 3.35')
+    assert N1.modulo_efetivo_u(s, ACO.E, ACO.fy) == pytest.approx(s.Wy, rel=1e-9)
+    assert N1.area_efetiva_u(s, ACO.E, ACO.fy) == pytest.approx(s.A, rel=1e-9)
+
+
+def test_u_adota_o_menor_dos_dois_metodos():
+    s = S.por_nome('U 90 x 40 x 0.8')
+    crit = fsm.criticos(s, ACO.E)
+    c = N1.compressao(s, ACO, 0.1, 0.1, 0.1, crit)
+    assert c['NcRd'] == pytest.approx(min(c['NcRe'], c['NcRl'], c['NcRdist'], c['NcRef']))
+    ef = N1.modulo_efetivo_u(s, ACO.E, ACO.fy) * ACO.fy / N1.G_FLEX
+    m = N1.flexao(s, ACO, 'y', 1, 1, 1, crit, com_flt=False)
+    assert m['modo'] == 'local' and m['MRd'] < ef           # aqui a resistencia direta e a menor
+    ue = S.por_nome('Ue 90 x 40 x 12 x 0.95')
+    assert N1.compressao(ue, ACO, 1, 1, 1, fsm.criticos(ue, ACO.E))['NcRef'] is None

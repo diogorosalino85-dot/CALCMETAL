@@ -1,6 +1,8 @@
 """
 NBR 14762:2010 - Perfis formados a frio. Metodo da Resistencia Direta (Anexo C) com
 cargas criticas local e distorcional obtidas pelo Metodo das Faixas Finitas (fsm.py).
+Perfil U simples: tambem pelo Metodo das Larguras Efetivas (9.2), na compressao e na flexao em torno do
+eixo perpendicular a alma; vale o MENOR dos dois metodos.
 
 gama: compressao 1,20 | flexao 1,10 | tracao 1,10 (escoamento) / 1,35 (ruptura fora da ligacao) /
       1,65 (ruptura na regiao da ligacao) | cortante 1,10
@@ -25,6 +27,55 @@ def _mrd_local(Rref, Ncr):
     return Rref * (1 - 0.15 / lam**0.8) / lam**0.8, lam
 
 
+MODO_LARG_EF = 'local (larguras efetivas)'
+K_MESA_U = 0.43       # elemento AL (uma borda livre) sob compressao uniforme
+
+
+def _largura_efetiva(b, t, k, sig, E):
+    """Largura efetiva do elemento (9.2.2): lambda_p = (b/t) / [0,95 (k E/sigma)^0,5]."""
+    lam = (b / t) / (0.95 * math.sqrt(k * E / sig))
+    return b if lam <= 0.673 else b * (1 - 0.22 / lam) / lam
+
+
+def _planos_u(sec):
+    """(mesa, alma, t) em m: larguras planas do U simples, sem as dobras (valem para qualquer raio interno)."""
+    g = sec.geometria[0]
+    pts = g['pts']
+    alma = 2 * max(abs(z) for y, z in pts if abs(y) < 1e-9)
+    return pts[0][0] - pts[1][0], alma, g['t'][0]
+
+
+def area_efetiva_u(sec, E, sig):
+    """Area efetiva (m2) do U simples sob compressao uniforme sig: mesas AL (k = 0,43) e alma AA (k = 4)."""
+    b, h, t = _planos_u(sec)
+    return sec.A - t * (2 * (b - _largura_efetiva(b, t, K_MESA_U, sig, E)) + h - _largura_efetiva(h, t, 4.0, sig, E))
+
+
+def modulo_efetivo_u(sec, E, sig):
+    """Wef (m3) da fibra comprimida do U simples na flexao em torno do eixo y (perpendicular a alma), com
+    tensao sig nessa fibra. Mesa comprimida AL (k = 0,43); alma AA com k = 4 + 2(1-psi) + 2(1-psi)^3.
+    Desconta da secao bruta as faixas nao efetivas e itera a posicao da linha neutra."""
+    b, h, t = _planos_u(sec)
+    c = sec.dims[0] / 2                        # fibra extrema
+    db = b - _largura_efetiva(b, t, K_MESA_U, sig, E)
+    zn = 0.0                                   # linha neutra, a partir da meia altura (+ = lado comprimido)
+    for _ in range(100):
+        psi = (-h / 2 - zn) / (h / 2 - zn)
+        k = 4 + 2 * (1 - psi) + 2 * (1 - psi)**3
+        ef = _largura_efetiva(h, t, k, sig * (h / 2 - zn) / (c - zn), E)
+        b1 = ef / (3 - psi)
+        b2 = ef / 2 if psi <= -0.236 else ef - b1
+        dh = max(0.0, h / 2 - zn - b1 - b2)    # faixa da alma comprimida nao efetiva
+        faixas = [(db * t, c - t / 2, db * t**3 / 12), (dh * t, h / 2 - b1 - dh / 2, t * dh**3 / 12)]
+        A = sec.A - sum(a for a, _, _ in faixas)
+        novo = -sum(a * z for a, z, _ in faixas) / A
+        if abs(novo - zn) < 1e-9 * c:
+            break
+        zn = novo
+    Ief = sec.Iy - sum(i + a * z**2 for a, z, i in faixas) - A * novo**2
+    return Ief / (c - novo)
+
+
 def compressao(sec, mat, Ly, Lz, Lt, crit):
     A, fy, E, G = sec.A, mat.fy, mat.E, mat.G
     ge = cargas_globais(sec, E, G, Ly, Lz, Lt)
@@ -36,11 +87,16 @@ def compressao(sec, mat, Ly, Lz, Lt, crit):
     NcRl, laml = _mrd_local(NcRe, Nl)
     lamd = math.sqrt(A * fy / Nd) if Nd != float('inf') else 0.0
     NcRdist = A * fy if lamd <= 0.561 else A * fy * (1 - 0.25 / lamd**1.2) / lamd**1.2
-    NcR, modo = min([(NcRe, 'global'), (NcRl, 'local'), (NcRdist, 'distorcional')], key=lambda v: v[0])
+    casos = [(NcRe, 'global'), (NcRl, 'local'), (NcRdist, 'distorcional')]
+    NcRef = area_efetiva_u(sec, E, chi * fy) * chi * fy if sec.tipo == 'U' else None      # larguras efetivas
+    if NcRef is not None:
+        casos.append((NcRef, MODO_LARG_EF))
+    NcR, modo = min(casos, key=lambda v: v[0])
     if NcR >= A * fy * 0.9999:
         modo = 'escoamento'
     return dict(NcRd=NcR / G_COMP, modo=modo, chi=chi, lam0=lam0, Ne=ge['Ne'], Nl=Nl, Ndist=Nd,
-                lam_l=laml, lam_d=lamd, NcRe=NcRe / G_COMP, NcRl=NcRl / G_COMP, NcRdist=NcRdist / G_COMP)
+                lam_l=laml, lam_d=lamd, NcRe=NcRe / G_COMP, NcRl=NcRl / G_COMP, NcRdist=NcRdist / G_COMP,
+                NcRef=None if NcRef is None else NcRef / G_COMP)
 
 
 def tracao(sec, mat, Ct_An=None, An0_Ag=1.0):
@@ -143,8 +199,10 @@ def flexao(sec, mat, eixo, Lz, Lt, Cb, crit, com_flt=True):
         MRl, laml = _mrd_local(MRe, Ml)
         lamd = math.sqrt(W * fy / Md) if Md != float('inf') else 0.0
         MRdist = W * fy if lamd <= 0.673 else W * fy * (1 - 0.22 / lamd) / lamd
-        MR, modo = min([(MRe, 'FLT' if chi < 1 else 'escoamento'), (MRl, 'local'), (MRdist, 'distorcional')],
-                       key=lambda v: v[0])
+        casos = [(MRe, 'FLT' if chi < 1 else 'escoamento'), (MRl, 'local'), (MRdist, 'distorcional')]
+        if sec.tipo == 'U' and eixo == 'y':
+            casos.append((modulo_efetivo_u(sec, E, chi * fy) * chi * fy, MODO_LARG_EF))
+        MR, modo = min(casos, key=lambda v: v[0])
         r = dict(MRd=MR / G_FLEX, modo=modo,
                  chi_flt=chi, Me=Me, Ml=Ml, Mdist=Md, sentido=sinal)
         if anexo_e:
