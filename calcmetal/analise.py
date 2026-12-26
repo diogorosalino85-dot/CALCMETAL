@@ -236,7 +236,7 @@ class Analise:
     # ------------------------------------------------------------------------------
     def _montar(self):
         m = self.m
-        rows, cols, vals = [], [], []
+        rows, cols, vals, instaveis = [], [], [], []
         for b in m.barras.values():
             ni, nf = m.nos[b.ni], m.nos[b.nf]
             sec, mat = m.secoes[b.secao], m.materiais[b.material]
@@ -246,12 +246,21 @@ class Analise:
             lib = np.array([*b.lib_i, *b.lib_f], bool)
             if lib[[4, 5, 10, 11]].all() and not lib[3] and not lib[9]:
                 lib[9] = True      # barra de trelica (rotulada nas 2 pontas): so esforco axial
-            k, _ = condensar(k_full, np.zeros(12), lib)
+            try:
+                k, _ = condensar(k_full, np.zeros(12), lib)
+            except ValueError:
+                solto = lambda v: ', '.join(c for c, x in zip(COMPONENTES, v) if x) or 'nada'
+                instaveis.append(f'  Barra {b.id} (nos {b.ni}-{b.nf}): liberado no inicio: {solto(b.lib_i)}; no fim: {solto(b.lib_f)}')
+                continue
             gi = np.r_[6 * self.idx_no[b.ni] + np.arange(6), 6 * self.idx_no[b.nf] + np.arange(6)]
             self.barras_calc[b.id] = _BarraCalc(b.id, gi, R, T, L, k, lib, mat.E, sec.Iy, sec.Iz, k_full, sec.A)
             kg = T.T @ k @ T
             rr, cc = np.meshgrid(gi, gi, indexing='ij')
             rows.append(rr.ravel()); cols.append(cc.ravel()); vals.append(kg.ravel())
+        if instaveis:
+            raise ErroAnalise(f'Liberacoes tornam {len(instaveis)} barra(s) instavel(is): ela se move sem nenhuma resistencia. '
+                              'Prenda parte dos esforcos liberados.\n' + '\n'.join(instaveis[:40])
+                              + (f'\n  ... e mais {len(instaveis) - 40} barra(s)' if len(instaveis) > 40 else ''))
         # molas
         for n in m.nos.values():
             for d, kv in enumerate(n.molas):

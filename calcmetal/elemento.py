@@ -90,6 +90,16 @@ def carga_equivalente_local(qa, qb, L):
     return p
 
 
+def _singular(krr):
+    """True se os GDL liberados formam um mecanismo. Escala cada GDL pela propria rigidez: comparar o determinante
+    com o maior termo reprovava barras validas de parede fina (GJ/L milhares de vezes menor que EI/L)."""
+    d = np.abs(np.diag(krr))
+    if not d.all():
+        return True
+    e = 1 / np.sqrt(d)
+    return np.abs(np.linalg.eigvalsh(krr * np.outer(e, e))).min() < 1e-9
+
+
 def condensar(k, p, liberados):
     """Condensacao estatica dos GDL liberados (rotulas). Retorna (k, p) 12x12 / 12."""
     r = [i for i in range(12) if liberados[i]]
@@ -97,7 +107,7 @@ def condensar(k, p, liberados):
         return k, p
     c = [i for i in range(12) if not liberados[i]]
     krr = k[np.ix_(r, r)]
-    if abs(np.linalg.det(krr)) < 1e-12 * max(1.0, np.abs(krr).max()) ** len(r):
+    if _singular(krr):
         raise ValueError('Liberacoes tornam a barra instavel')
     kcr = k[np.ix_(c, r)]
     X = np.linalg.solve(krr, kcr.T)        # krr^-1 krc
