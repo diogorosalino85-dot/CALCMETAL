@@ -301,7 +301,14 @@ def caixa_2ue(nome, bw, bf, D, t, ri=None):
            for s in (1, -1) for z in (h / 2, -h / 2)]
     c = [caixa] + enr
     p = parede_fina(c, setorial=False)
-    p['Cw'] = 0.0
+    # A, I e W exatos = 2 Ue: a geometria acima tem canto vivo no encontro mesa/enrijecedor e superestimava
+    # A (ate 4,7 %) e Wy (ate 7,9 %). Ela segue valendo para J (celula fechada), desenho e faixas finitas.
+    um = parede_fina([Cadeia(arredondar([(bf - t, h / 2 - d), (bf - t, h / 2), (0, h / 2), (0, -h / 2),
+                                         (bf - t, -h / 2), (bf - t, -h / 2 + d)], _rm(t, ri)), t)])
+    A, Iy = 2 * um['A'], 2 * um['Iy']
+    Iz = 2 * (um['Iz'] + um['A'] * (bf - t / 2 - um['yc'])**2)
+    p.update(A=A, Iy=Iy, Iz=Iz, Wy=Iy / (bw / 2), Wz=Iz / bf, ry=math.sqrt(Iy / A), rz=math.sqrt(Iz / A),
+             r0=math.sqrt((Iy + Iz) / A), Cw=0.0)
     return _secao(nome, p, 'CA', (bw, bf, D, t), c)
 
 

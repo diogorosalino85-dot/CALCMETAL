@@ -98,3 +98,36 @@ def test_aviso_contagem_perfis_diferente(monkeypatch):
     assert any('1 perfis para 2 barras' in a for a in avisos)
     _, avisos = _importar(monkeypatch, [])                                   # sem perfis: sem aviso
     assert not any('perfis para' in a for a in avisos)
+
+
+def _linha(ni, nf, tipo=4, lib=0):
+    v = [0] * 20
+    v[1], v[2], v[4], v[13] = ni, nf, tipo, lib
+    return v
+
+
+def test_rotacao_e_liberacoes_importadas(monkeypatch):
+    fake = _fake([])
+    fake['LSF2Linhas'] = _bloco('Linha', [_linha(0, 1, lib=3120), _linha(1, 2, lib=16)])
+    perfil = lambda ang: ['Ue 100x50x17x2', ang] + [0.0] * 12
+    fake['LSF2Dimensionamento'] = {'valores': [0, 0, 2] + perfil(450.0) + perfil(0.0)}
+    monkeypatch.setattr(importar_lsf, 'parse', lambda caminho: fake)
+    d, avisos = importar_lsf.importar('x.lsf')
+    b1, b2 = d['barras']
+    assert b1['beta'] == 90 and 'beta' not in b2
+    assert b1['lib_i'] == b1['lib_f'] == [0, 0, 0, 0, 1, 1]
+    assert b2['lib_i'] == [0, 0, 0, 0, 1, 0] and 'lib_f' not in b2
+    assert not any('Rotacao' in a or 'Liberacoes' in a for a in avisos)
+
+
+def test_cargas_horizontais_codigos_5_e_6(monkeypatch):
+    d, avisos = _importar(monkeypatch, [[0, 0, 0, 0, 0, -100.0, -300.0, 5], [0, 1, 0, 0, 0, 50.0, 0, 6]])
+    cx, cy = d['cargas_barras']
+    assert cx['q'] == [round(-100 * KGF, 6), 0, 0] and cx['qf'] == [round(-300 * KGF, 6), 0, 0]
+    assert cy['q'] == [0, round(50 * KGF, 6), 0]
+    assert any('codigo 6' in a for a in avisos)
+
+
+def test_codigo_desconhecido_continua_avisando(monkeypatch):
+    d, avisos = _importar(monkeypatch, [[0, 0, 0, 0, 0, -100.0, 0, 3]])
+    assert not d['cargas_barras'] and any('desconhecido' in a for a in avisos)
