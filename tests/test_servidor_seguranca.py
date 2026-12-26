@@ -136,3 +136,20 @@ def test_caminho_lsf(tmp_path, monkeypatch):
     mru.write_text(str(fora) + '\n', encoding='cp1252')
     monkeypatch.setattr(servidor, 'LSF_MRU', str(mru))
     assert servidor._caminho_lsf(f'"{fora}"') == os.path.realpath(str(fora))
+
+
+def test_post_recusado_com_corpo_grande_recebe_a_resposta(srv):
+    """Sem ler o corpo, o Windows derrubava a conexao e o cliente nao via o 403."""
+    for _ in range(10):
+        r, b = _req(srv, 'POST', '/api/vivo', {'modelo': 'x' * 300000}, {'Origin': 'http://evil.example.com'})
+        assert r.status == 403 and not json.loads(b)['ok']
+
+
+def test_post_recusado_que_nao_envia_o_corpo_nao_prende_o_servidor(srv):
+    import socket, time
+    t0 = time.monotonic()
+    with socket.create_connection(('127.0.0.1', srv), timeout=10) as s:
+        s.sendall(f'POST /api/vivo HTTP/1.1\r\nHost: 127.0.0.1:{srv}\r\nOrigin: http://evil.example.com\r\n'
+                  'Content-Type: application/json\r\nContent-Length: 999999999\r\n\r\n'.encode())
+        assert b' 403 ' in s.recv(4096)
+    assert time.monotonic() - t0 < 5

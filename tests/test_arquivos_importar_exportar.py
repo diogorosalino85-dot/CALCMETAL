@@ -95,8 +95,10 @@ def test_dxf_do_proprio_programa_volta_igual():
     assert a['unidade'] == 0.001 and a['plano'] and all(c['perfil'] for c in a['camadas'])
     x = dxf_importar.importar(t, {c['nome']: c['perfil'] for c in a['camadas']}, 0.001, 'xz', 'ZAR-250', 'engaste')['modelo']
     assert len(x['barras']) == len(d['barras']) and sum(1 for n in x['nos'] if n.get('apoio')) == 2
-    pos = lambda m: sorted((n['x'], n['z']) for n in m['nos'])
-    assert pos(x) == pytest.approx(pos(d), abs=2e-3)
+    # mesmos nos, em qualquer ordem: cada um tem exatamente um par a menos de 2 mm
+    assert len(x['nos']) == len(d['nos'])
+    for n in d['nos']:
+        assert sum(abs(q['x'] - n['x']) <= 2e-3 and abs(q['z'] - n['z']) <= 2e-3 for q in x['nos']) == 1, n
 
 
 def test_dxf_bloco_polilinha_divisao_e_repetida():

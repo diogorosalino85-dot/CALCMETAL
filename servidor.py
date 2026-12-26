@@ -1289,6 +1289,21 @@ class Manipulador(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(dados)
 
+    def _descartar_corpo(self, limite=1 << 20, espera=1.0):
+        """Le e joga fora o corpo de um POST recusado. Fechar com dados por ler faz o Windows derrubar a conexao e o
+        cliente perde a resposta 403. Limitado em tamanho e tempo: o pedido vem de origem nao confiavel."""
+        try:
+            falta = min(int(self.headers.get('Content-Length') or 0), limite)
+            self.connection.settimeout(espera)
+            fim = time.monotonic() + espera
+            while falta > 0 and time.monotonic() < fim:
+                lido = self.rfile.read1(min(falta, 65536))
+                if not lido:
+                    break
+                falta -= len(lido)
+        except (ValueError, OSError):
+            pass
+
     def _erro(self, ex):
         self._json({'ok': False, 'erro': str(ex), 'detalhe': traceback.format_exc()[-1500:]}, 200)
 
@@ -1366,6 +1381,7 @@ class Manipulador(BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path)
         motivo = self._recusa(post=True)
         if motivo:
+            self._descartar_corpo()
             return self._json({'ok': False, 'erro': motivo}, 403)
         try:
             n = int(self.headers.get('Content-Length', 0))
