@@ -682,9 +682,9 @@ aside.dock-panel.flutuante .dock-hdr{cursor:move;background:var(--selecao)}
 .cgb-auto{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--borda-suave);color:var(--suave)}
 .cgb-auto .cgb-caso{color:var(--texto)}
 .cgb-bts{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px}
-#pincel-cargas{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:6;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;max-width:calc(100% - 210px);
+#pincel-cargas,#pincel-prop{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:6;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;max-width:calc(100% - 210px);
   background:var(--superficie);border:1px solid var(--acento);border-radius:3px;padding:6px 10px;box-shadow:0 3px 12px rgba(0,0,0,.16)}
-#pincel-cargas[hidden]{display:none}
+#pincel-cargas[hidden],#pincel-prop[hidden]{display:none}
 #pincel-cargas label{display:flex;gap:4px;align-items:center;white-space:nowrap}
 /* seletor de perfis */
 #sel-perfil{position:fixed;z-index:3000;display:grid;grid-template:1fr auto/150px 1fr;background:var(--superficie);color:var(--texto);border:1px solid var(--borda);border-radius:4px;box-shadow:0 8px 28px rgba(0,0,0,.24);overflow:hidden;font-size:12px}

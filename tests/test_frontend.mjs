@@ -721,3 +721,116 @@ test('estado.js: soAco reconhece modelo so de aco', async () => {
   assert.equal(soAco(m()), false);
   assert.equal(soAco({ ...m('W 200 x 35.9'), lajes_mistas: [{}] }), false);
 });
+
+test('copiar_propriedades.js: copia secao e material (inclusive origem sem material) mantendo demais campos e bim intactos', async () => {
+  const { copiarPropriedades } = await import('../web/copiar_propriedades.js');
+  const m = {
+    nos: [{ id: 1, x: 0, y: 0, z: 0 }, { id: 2, x: 4, y: 0, z: 0 }, { id: 3, x: 8, y: 0, z: 0 }],
+    barras: [
+      {
+        id: 1, ni: 1, nf: 2, secao: 'TR 70x70x3', material: 'ASTM A36',
+        beta: 90, lib_i: 'rotula', lib_f: 'nenhuma', flambagem: { Lb: 1.5 },
+        funcao: 'viga', so_tracao: true, camada: 'Vigas', bim: 'CC-ORIGEM',
+      },
+      {
+        id: 2, ni: 2, nf: 3, secao: 'W 150x13', material: 'ZAR-250',
+        beta: 45, lib_i: 'nenhuma', lib_f: 'rotula', flambagem: { Lz: 3.0 },
+        funcao: 'pilar', so_tracao: false, camada: 'Pilares', bim: 'CC-DEST-2',
+      },
+      {
+        id: 3, ni: 1, nf: 3, secao: 'Ue 150x60x20x2',
+        beta: 0, lib_i: 'nenhuma', lib_f: 'nenhuma', bim: 'CC-ORIGEM-SEM-MAT',
+      },
+    ],
+    cargas_barras: [{ caso: 'SC', barra: 2, q: [0, 0, -2.5] }],
+    cargas_pontuais: [{ caso: 'SC', barra: 2, a: 1.5, F: [0, 0, -4] }],
+  };
+  const cargasAntes = JSON.stringify([m.cargas_barras, m.cargas_pontuais]);
+
+  // Copia de barra com material explicito -> altera secao e material, preserva todo o resto (incluindo bim)
+  const r1 = copiarPropriedades(m, 1, [2]);
+  assert.deepEqual(r1, { alteradas: 1, iguais: 0, auxiliares: 0, mistas: 0 });
+  const b2 = m.barras.find(b => b.id === 2);
+  assert.equal(b2.secao, 'TR 70x70x3');
+  assert.equal(b2.material, 'ASTM A36');
+  assert.equal(b2.id, 2);
+  assert.equal(b2.ni, 2);
+  assert.equal(b2.nf, 3);
+  assert.equal(b2.beta, 45);
+  assert.equal(b2.lib_i, 'nenhuma');
+  assert.equal(b2.lib_f, 'rotula');
+  assert.deepEqual(b2.flambagem, { Lz: 3.0 });
+  assert.equal(b2.funcao, 'pilar');
+  assert.equal(b2.so_tracao, false);
+  assert.equal(b2.camada, 'Pilares');
+  assert.equal(b2.bim, 'CC-DEST-2');
+  assert.equal(JSON.stringify([m.cargas_barras, m.cargas_pontuais]), cargasAntes);
+
+  // Origem sem material (segue padrao do modelo) -> destino tambem deixa de ter material
+  const r2 = copiarPropriedades(m, 3, [2]);
+  assert.deepEqual(r2, { alteradas: 1, iguais: 0, auxiliares: 0, mistas: 0 });
+  assert.equal(b2.secao, 'Ue 150x60x20x2');
+  assert.equal('material' in b2, false);
+  assert.equal(b2.bim, 'CC-DEST-2');
+});
+
+test('copiar_propriedades.js: ignora auxiliares (origem/destino), mistas (destino) e barras ja iguais', async () => {
+  const { copiarPropriedades } = await import('../web/copiar_propriedades.js');
+  const m = {
+    nos: [{ id: 1, x: 0, y: 0, z: 0 }, { id: 2, x: 4, y: 0, z: 0 }],
+    barras: [
+      { id: 1, ni: 1, nf: 2, secao: 'TR 70x70x3', material: 'ASTM A36', bim: 'B1' },
+      { id: 2, ni: 1, nf: 2, secao: 'TR 70x70x3', material: 'ASTM A36', bim: 'B2' },
+      { id: 3, ni: 1, nf: 2, secao: 'W 150x13', bim: 'B3' },
+      { id: 4, ni: 1, nf: 2, secao: 'LIGACAO', auxiliar: true, bim: 'B4' },
+      { id: 5, ni: 1, nf: 2, secao: 'LIGACAO', bim: 'B5' },
+      { id: 6, ni: 1, nf: 2, secao: 'VMISTA W 250 x 32.7 + 120x1500 C25', mista: { laje: 'L1', trib_m: 3 }, bim: 'B6' },
+      { id: 7, ni: 1, nf: 2, secao: 'W 150x13', bim: 'B7' },
+    ],
+  };
+
+  // Lote misto incluindo a propria origem, igual, alterada, auxiliares e mista
+  const r = copiarPropriedades(m, 1, [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(r, { alteradas: 1, iguais: 1, auxiliares: 2, mistas: 1 });
+  assert.equal(m.barras.find(b => b.id === 3).secao, 'TR 70x70x3');
+  assert.equal(m.barras.find(b => b.id === 3).material, 'ASTM A36');
+  assert.equal(m.barras.find(b => b.id === 4).secao, 'LIGACAO');
+  assert.equal(m.barras.find(b => b.id === 5).secao, 'LIGACAO');
+  assert.equal(m.barras.find(b => b.id === 6).secao, 'VMISTA W 250 x 32.7 + 120x1500 C25');
+  assert.deepEqual(m.barras.find(b => b.id === 6).mista, { laje: 'L1', trib_m: 3 });
+
+  // Destino ja igual (inclusive ambos sem material): nao altera nem conta como alterado
+  const antesIgual = JSON.stringify(m);
+  const rIgual = copiarPropriedades(m, 1, [2, 3]);
+  assert.deepEqual(rIgual, { alteradas: 0, iguais: 2, auxiliares: 0, mistas: 0 });
+  assert.equal(JSON.stringify(m), antesIgual);
+
+  // Origem sem material vs destino ja igual sem material
+  m.barras.push({ id: 8, ni: 1, nf: 2, secao: 'W 150x13' });
+  const rSemMat = copiarPropriedades(m, 7, [8]);
+  assert.deepEqual(rSemMat, { alteradas: 0, iguais: 1, auxiliares: 0, mistas: 0 });
+
+  // Barra auxiliar (por flag ou perfil LIGACAO) nao serve de origem
+  const antesAux = JSON.stringify(m);
+  assert.deepEqual(copiarPropriedades(m, 4, [7]), { alteradas: 0, iguais: 0, auxiliares: 0, mistas: 0 });
+  assert.deepEqual(copiarPropriedades(m, 5, [7]), { alteradas: 0, iguais: 0, auxiliares: 0, mistas: 0 });
+  assert.equal(JSON.stringify(m), antesAux);
+});
+
+test('copiar_propriedades.js: mensagem descreve aplicadas, iguais e motivo das ignoradas', async () => {
+  const { mensagemCopia } = await import('../web/copiar_propriedades.js');
+  assert.equal(
+    mensagemCopia('TR 70x70x3', { alteradas: 1, iguais: 0, auxiliares: 0, mistas: 0 }, [12]),
+    'TR 70x70x3 aplicado à barra 12.',
+  );
+  assert.equal(
+    mensagemCopia('TR 70x70x3', { alteradas: 5, iguais: 2, auxiliares: 0, mistas: 0 }, [1, 2, 3, 4, 5, 6, 7]),
+    'TR 70x70x3 aplicado a 5 barras. 2 já eram iguais.',
+  );
+  const msgIgn = mensagemCopia('TR 70x70x3', { alteradas: 2, iguais: 0, auxiliares: 1, mistas: 2 }, [1, 2, 3, 4, 5]);
+  assert.match(msgIgn, /TR 70x70x3 aplicado a 2 barras\./);
+  assert.match(msgIgn, /1 barra auxiliar \(LIGACAO\) ignorada\./);
+  assert.match(msgIgn, /2 barras de laje mista ignoradas\./);
+  assert.match(mensagemCopia('TR 70x70x3', { alteradas: 0, iguais: 0, auxiliares: 1, mistas: 0 }, [9]), /Barra 9 ignorada.*auxiliar/);
+  assert.match(mensagemCopia('TR 70x70x3', { alteradas: 0, iguais: 0, auxiliares: 0, mistas: 1 }, [10]), /Barra 10 ignorada.*laje mista/);
+});

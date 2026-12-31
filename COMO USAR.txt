@@ -40,6 +40,7 @@ INTERFACE GRAFICA (recomendado)
     E / Del    APAGAR        M   MOVER        CO  COPIAR       MI  ESPELHAR
     AR         MATRIZ  copias repetidas (ex.: porticos a cada 5 m:  AR  4  @0,5,0)
     DIV        DIVIDIR barras em partes      P   PERFIL (da selecao e das proximas barras)
+    CPR        COPIARPROP  copia perfil e material de uma barra para outras (clique ou janela)
     AP         APOIO   (Engaste/Articulado/Rolete/Livre)        RT  ROTULA (Inicio/Fim/Ambas/Nenhuma)
     GI         GIRAR perfil (soma o angulo; =45 define beta)    RN  ROTULA NO NO (liga/desliga)
     CA         CARGA distribuida nas barras selecionadas         PL  PLANO de trabalho (XZ/XY/YZ + nivel)
