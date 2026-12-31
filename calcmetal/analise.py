@@ -13,7 +13,7 @@ from scipy.sparse.csgraph import reverse_cuthill_mckee
 from . import progresso
 from .modelo import Modelo
 from .elemento import (eixos_locais, matriz_transformacao, rigidez_local,
-                       carga_equivalente_local, condensar, geometrica_local, forca_pontual_local, carga_parcial_local)
+                       carga_equivalente_local, condensar, condensar_lote, geometrica_local, forca_pontual_local, carga_parcial_local)
 
 COMPONENTES = ('N', 'Vy', 'Vz', 'T', 'My', 'Mz')
 
@@ -704,44 +704,68 @@ class Analise:
 
     def _pre_2a(self):
         """Dados fixos da montagem em 2a ordem (calculados uma vez por analise): indices da
-        matriz esparsa e matriz geometrica para N = 1 de cada barra (geometrica_local e linear em N)."""
+        matriz esparsa, matrizes empilhadas (nb, 12, 12) e grupos de liberacoes."""
         if getattr(self, '_dados2', None) is None:
             ids = list(self.barras_calc)
-            rr = np.concatenate([np.repeat(self.barras_calc[b].gi, 12) for b in ids])
-            cc = np.concatenate([np.tile(self.barras_calc[b].gi, 12) for b in ids])
-            g1 = {b: geometrica_local(1.0, bc.L, bc.A, bc.Iy, bc.Iz) for b, bc in self.barras_calc.items()}
-            mr = np.array([g for g, _ in self._molas], int)
-            mv = np.array([kv for _, kv in self._molas], float)
-            self._dados2 = (ids, rr, cc, g1, mr, mv)
+            nb = len(ids)
+            id_idx = {b: i for i, b in enumerate(ids)}
+            if nb:
+                gi = np.array([self.barras_calc[b].gi for b in ids], dtype=int)
+                rr = np.repeat(gi, 12, axis=1).ravel()
+                cc = np.tile(gi, (1, 12)).ravel()
+                k_full = np.array([self.barras_calc[b].k_full for b in ids], dtype=float)
+                g1 = np.array([geometrica_local(1.0, self.barras_calc[b].L, self.barras_calc[b].A,
+                                                self.barras_calc[b].Iy, self.barras_calc[b].Iz) for b in ids], dtype=float)
+                T = np.array([self.barras_calc[b].T for b in ids], dtype=float)
+                Tt = np.swapaxes(T, 1, 2)
+            else:
+                gi = np.empty((0, 12), dtype=int)
+                rr = cc = np.empty(0, dtype=int)
+                k_full = g1 = T = Tt = np.empty((0, 12, 12), dtype=float)
+            mr = np.array([g for g, _ in self._molas], dtype=int)
+            mv = np.array([kv for _, kv in self._molas], dtype=float)
+            rows = np.concatenate([rr, mr])
+            cols = np.concatenate([cc, mr])
+            grupos = {}
+            for i, b in enumerate(ids):
+                lib = tuple(bool(v) for v in self.barras_calc[b].lib)
+                if any(lib):
+                    grupos.setdefault(lib, []).append(i)
+            grupos_lib = [(np.array(idxs, dtype=int), lib) for lib, idxs in grupos.items()]
+            trac_idx = np.array([id_idx[b] for b in self.so_tracao], dtype=int)
+            self._dados2 = (ids, id_idx, gi, rows, cols, k_full, g1, T, Tt, mv, grupos_lib, trac_idx)
         return self._dados2
 
     def _resolver_2a(self, Pn, p_raw, reducao, maxit=80, tol=1e-7):
-        Nb = {b: 0.0 for b in self.barras_calc}
         n = self.ngdl
-        zero12 = np.zeros(12)
-        ids, rr, cc, g1, mr, mv = self._pre_2a()
-        rows = np.concatenate([rr, mr]); cols = np.concatenate([cc, mr])
-        trac = set(self.so_tracao)
-        fora = set()                                     # tirantes comprimidos (desligados)
+        ids, id_idx, gi, rows, cols, k_full, g1, T, Tt, mv, grupos_lib, trac_idx = self._pre_2a()
+        nb = len(ids)
+        Nb = np.zeros(nb, dtype=float)
+        P_raw = np.zeros((nb, 12), dtype=float)
+        for bid, p in p_raw.items():
+            P_raw[id_idx[bid]] = p
+        k_base = reducao * k_full
+        fora_idx = np.empty(0, dtype=int)                # tirantes comprimidos (desligados)
         for it in range(1, maxit + 1):
-            vals = []
+            Kk = k_base + Nb[:, None, None] * g1
+            if fora_idx.size:
+                kf = k_full[fora_idx].copy()
+                a = kf[:, 0, 0] * (1 - 1e-6)
+                kf[:, 0, 0] -= a; kf[:, 6, 6] -= a; kf[:, 0, 6] += a; kf[:, 6, 0] += a
+                Kk[fora_idx] = reducao * kf
+            Kc = Kk
+            Pc = P_raw.copy() if grupos_lib else P_raw
+            for idx, lib in grupos_lib:
+                Kc[idx], Pc[idx] = condensar_lote(Kk[idx], P_raw[idx], lib)
             P = Pn.copy()
-            kcs, pcs = {}, {}
-            for bid in ids:
-                bc = self.barras_calc[bid]
-                if bid in fora:
-                    kf = bc.k_full.copy()
-                    a = kf[0, 0] * (1 - 1e-6)
-                    kf[0, 0] -= a; kf[6, 6] -= a; kf[0, 6] += a; kf[6, 0] += a
-                    kk = reducao * kf
-                else:
-                    kk = reducao * bc.k_full + Nb[bid] * g1[bid]
-                kc, pc = condensar(kk, p_raw.get(bid, zero12), bc.lib)
-                kcs[bid], pcs[bid] = kc, pc
-                P[bc.gi] += bc.T.T @ pc
-                vals.append((bc.T.T @ kc @ bc.T).ravel())
-            vals.append(mv)
-            K = sp.csr_matrix((np.concatenate(vals), (rows, cols)), shape=(n, n))
+            if nb:
+                Pg = (Tt @ Pc[..., None])[..., 0]
+                np.add.at(P, gi, Pg)
+                Kg = Tt @ Kc @ T
+                vals = np.concatenate([Kg.ravel(), mv]) if mv.size else Kg.ravel()
+            else:
+                vals = mv
+            K = sp.csr_matrix((vals, (rows, cols)), shape=(n, n))
             if self._K_extra is not None:
                 K = K + self._K_extra
             Kff = K[self.livres][:, self.livres].tocsc()
@@ -754,16 +778,25 @@ class Analise:
             u = np.zeros(n)
             if lu is not None:
                 u[self.livres] = lu.solve(P[self.livres])
-            forcas = {bid: kcs[bid] @ (bc.T @ u[bc.gi]) - pcs[bid] for bid, bc in self.barras_calc.items()}
-            Nn = {bid: 0.5 * (f[6] - f[0]) for bid, f in forcas.items()}
-            novo = {b for b in trac if self._alongamento(b, u) < -1e-12} if trac else fora
-            for b in novo:
-                Nn[b] = 0.0
-            dif = max((abs(Nn[b] - Nb[b]) for b in Nb), default=0.0)
-            ref = max([1.0] + [abs(v) for v in Nn.values()])
+            if nb:
+                ul = (T @ u[gi][..., None])[..., 0]
+                F = (Kc @ ul[..., None])[..., 0] - Pc
+                Nn = 0.5 * (F[:, 6] - F[:, 0])
+            else:
+                F = np.empty((0, 12), dtype=float)
+                Nn = np.empty(0, dtype=float)
+            if trac_idx.size:
+                along = ul[trac_idx, 6] - ul[trac_idx, 0]
+                novo_idx = trac_idx[along < -1e-12]
+                if novo_idx.size:
+                    Nn[novo_idx] = 0.0
+                mudou = not np.array_equal(novo_idx, fora_idx)
+                fora_idx = novo_idx
+            else:
+                mudou = False
+            dif = float(np.abs(Nn - Nb).max()) if nb else 0.0
+            ref = max(1.0, float(np.abs(Nn).max()) if nb else 0.0)
             Nb = Nn
-            mudou = novo != fora
-            fora = novo
             if dif <= tol * ref and not mudou:
                 break
         else:
@@ -774,7 +807,10 @@ class Analise:
             except np.linalg.LinAlgError:
                 raise ErroAnalise('INSTABILIDADE: matriz de rigidez tangente nao positiva definida '
                                   '(cargas acima da critica de flambagem global).')
-        return u, K, P, forcas, Nb, it, fora
+        forcas = {bid: F[i] for i, bid in enumerate(ids)}
+        Nb_dict = {bid: float(Nb[i]) for i, bid in enumerate(ids)}
+        fora = {ids[i] for i in fora_idx}
+        return u, K, P, forcas, Nb_dict, it, fora
 
     def segunda_ordem(self, nome, reducao=1.0, nocional=None, rotulo=None) -> Resultado:
         """Analise P-Delta (com P-delta interno nas barras) de um caso ou combinacao."""
