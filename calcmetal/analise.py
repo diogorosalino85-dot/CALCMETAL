@@ -73,6 +73,7 @@ class Resultado:
     # cache (barra, n) -> esforcos / flecha: o resultado nao muda depois de criado, e a envoltoria,
     # o dimensionamento e o servidor consultam as mesmas barras varias vezes
     _cache: dict = field(default_factory=dict, repr=False, compare=False)
+    _ns_e: dict = field(default_factory=dict, repr=False, compare=False)
 
     # ---- consultas -------------------------------------------------------------
     def deslocamento(self, no) -> np.ndarray:
@@ -89,6 +90,18 @@ class Resultado:
         bc = self.analise.barras_calc[barra]
         L = bc.L
         xs = _pontos(L, n)
+        if 1 < n < 801 and 800 % (n - 1) == 0:
+            for n0 in self._ns_e.get(barra, ()):
+                if (n0 - 1) % (n - 1) == 0 and 800 % (n0 - 1) == 0:
+                    e0 = self._cache.get(('e', barra, n0))
+                    if e0 is not None:
+                        p = (n0 - 1) // (n - 1)
+                        out = {k: (xs if k == 'x' else v[::p].copy()) for k, v in e0.items()}
+                        self._cache[chave] = out
+                        ns = self._ns_e.setdefault(barra, [])
+                        if n not in ns:
+                            ns.append(n)
+                        return out
         if n < 801:      # integra numa malha fina e interpola nos pontos pedidos
             e = self.esforcos(barra, 801)
             if n > 1 and 800 % (n - 1) == 0:              # os pontos pedidos ja sao pontos da malha fina
@@ -100,6 +113,10 @@ class Resultado:
             # pontos pedidos; outra quantidade de pontos refaz a malha
             self._cache.pop(('e', barra, 801), None)
             self._cache[chave] = out
+            if n > 1 and 800 % (n - 1) == 0:
+                ns = self._ns_e.setdefault(barra, [])
+                if n not in ns:
+                    ns.append(n)
             return out
         x = xs
         n = len(x)
