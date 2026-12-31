@@ -43,7 +43,7 @@ def _pontos(L, n):
     return x
 
 
-@lru_cache(maxsize=4096)
+@lru_cache(maxsize=512)
 def _malha(L, n):
     """Malha x, passos dx e coordenadas normalizadas (x/L, 1 - x/L) para (L, n)."""
     x = _pontos(L, n)
@@ -235,7 +235,7 @@ class Resultado:
                     r = rhs[1:-1].copy()
                     r[0] -= c_ei * a
                     r[-1] -= c_ei * b
-                    return np.concatenate(([a], solve_banded((1, 1), ab, r, overwrite_ab=True, overwrite_b=True, check_finite=False), [b]))
+                    return np.concatenate(([a], solve_banded((1, 1), ab, r, overwrite_ab=True, overwrite_b=True), [b]))
                 uy = resolve(EIz, Mz1 - Nb * v0[0], v0[0], vL[0])
                 uz = resolve(EIy, -My1 - Nb * v0[1], v0[1], vL[1])
             for _ in range(1 if Nb > 0 else 100):
