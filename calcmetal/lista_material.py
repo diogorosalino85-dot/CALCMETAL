@@ -3,7 +3,8 @@ Lista de material: pecas com marca, comprimento de corte, angulo de corte das po
 comerciais, sobras aproveitaveis e (opcional) solda das ligacoes.
 
 Pecas de fabricacao: trechos colineares do mesmo perfil e aco que formam o banzo continuo num no viram uma
-peca so (unir_banzos); acima da barra comercial a peca leva emenda.
+peca so (unir_banzos); acima da barra comercial a peca leva emenda. Em pisos e grelhas, a viga continua que
+cruza a outra tambem e uma peca so, e a rotula do modelo separa as pecas (detalhamento.topologia).
 Marcas: pecas iguais (mesmo papel, perfil, aco, comprimento arredondado a agrupar_mm e angulos de corte das
 pontas arredondados a 1 grau) recebem a mesma marca. Prefixo pelo papel da barra no modelo
 (detalhamento.papel_barras): B banzo, D diagonal, M montante, P pilar. Pecas espelhadas recebem a mesma marca.
@@ -78,8 +79,9 @@ def pecas_fisicas(m, unir_banzos=True):
     if unir_banzos:
         for t in topologia(m)[1].values():
             par = t['par']
-            if par and par[0].secao == par[1].secao and par[0].material == par[1].material:
-                pai[raiz(par[0].id)] = raiz(par[1].id)
+            unir = [par] if par and not t['cortado'] and par[0].secao == par[1].secao and par[0].material == par[1].material else []
+            for a, b in unir + t['passantes']:
+                pai[raiz(a.id)] = raiz(b.id)
     grupos = {}
     for bid in barras_met:
         grupos.setdefault(raiz(bid), []).append(barras_met[bid])
@@ -227,11 +229,14 @@ def lista(m, comprimento_barra=6.0, corte_mm=3.0, perda_pct=0.0, agrupar_mm=1.0,
             'volume_m3': vol_conc,
             'peso_kg': sum(_comprimento(m, b) * (m.secoes[b.secao].massa or m.secoes[b.secao].A * 2500.0) for b in conc_barras),
         }
-    r['chapas'] = chapas_lista(solda)
+    r['chapas'] = chapas_lista(solda) + chapas_apoios(solda)
+    r['fixadores'] = fixadores(solda)
+    r['n_sem_detalhe'] = sum(x['n'] for x in (solda or {}).get('apoios_det') or [] if not x['ok'])
     r['total_chapas_kg'] = sum(c['kg'] for c in r['chapas'])
     r['conjuntos'], r['avulsas'] = conjuntos(m, fis, marcas, solda)
     r['total_solda_kg'] = solda['resumo']['metal_depositado_kg'] if solda else 0.0
     r['total_geral_kg'] = tot + r['total_chapas_kg'] + r['total_solda_kg']
+    r['total_compra_geral_kg'] = r['total_compra_kg'] + r['total_chapas_kg']      # chapa pelo peso da peça cortada
     if solda:
         s = solda['resumo']
         r['solda'] = {'eletrodo': solda['eletrodo'], 'total_m': s['solda_m'],
@@ -285,6 +290,12 @@ def _planos_conjuntos(m, papel):
                     pilha.append(y)
             comps.append(comp)
         for comp in comps:
+            # piso ou grelha no plano horizontal, sem diagonais: montado no local, nao e conjunto de fabricacao
+            nn = {x for y in comp for x in (m.barras[y].ni, m.barras[y].nf)}
+            if abs(float(n[2])) > 0.999 and any(nos[x]['viga'] for x in nn) and not any(
+                    0.17 < abs(float(nos[x]['d'][p.id] @ nos[x]['d'][q.id])) < 0.985
+                    for x in nn for p in nos[x]['bs'] for q in nos[x]['bs'] if p.id in comp and q.id in comp):
+                continue
             if len(comp) >= 3:
                 grupos.append((n, sorted(comp)))
                 livres -= comp
@@ -374,6 +385,28 @@ def chapas_lista(solda):
     return out
 
 
+def chapas_apoios(solda):
+    """Chapas de Apoios e emendas (base, topo e borda): so os detalhes que atendem."""
+    return [{'marca': x['marca'], 't': x['dims'][2], 'dims_mm': list(x['dims'][:2]), 'qtd': x['n'], 'kg_un': x['kg_un'], 'kg': x['kg'],
+             'area_mm2': x['dims'][0] * x['dims'][1], 'nos': x['nos'], 'local': x['local']}
+            for x in (solda or {}).get('apoios_det') or [] if x['ok']]
+
+
+def fixadores(solda):
+    """Chumbadores dos detalhes que atendem, somados por tipo."""
+    g = {}
+    for x in (solda or {}).get('apoios_det') or []:
+        if not x['ok'] or x['tipo'] not in ('base', 'borda'):
+            continue
+        u = x['usado']
+        nome, n = ((f'Chumbador M{u["d"]} da placa de base', 4) if x['tipo'] == 'base' else
+                   (f'Chumbador M{u["d"]}, hef {u["hef"]:g} mm, fu {u["fu"]:g} MPa', u['n']))
+        it = g.setdefault(nome, {'item': nome, 'qtd': 0, 'marcas': []})
+        it['qtd'] += n * x['n']
+        it['marcas'].append(x['marca'])
+    return list(g.values())
+
+
 ENCAIXE_TXT = {'eixo': 'comprimento entre nos', 'topo': 'ate a face do banzo', 'sobreposta': 'ate a face oposta do banzo'}
 
 
@@ -409,10 +442,14 @@ def texto(r):
         if p.get('sobras_aproveitaveis'):
             L.append('      sobras aproveitaveis (mm): ' + ', '.join(f'{x * 1000:.0f}' for x in p['sobras_aproveitaveis']))
     if r.get('chapas'):
-        L.append('  Chapas de ligacao (gussets escolhidos; envolvente arredondada a 5 mm):')
+        L.append('  Chapas (G = gusset, envolvente arredondada a 5 mm; PB = base; PT = topo; PF = borda):')
         for c in r['chapas']:
             L.append(f'    {c["marca"]:5s} chapa {c["t"]:g} mm  {c["dims_mm"][0]:.0f} x {c["dims_mm"][1]:.0f} mm  {c["qtd"]:3d} x '
                      f'{c["kg_un"]:.2f} kg = {c["kg"]:.2f} kg   nos {", ".join(map(str, c["nos"]))}')
+    for f in r.get('fixadores') or []:
+        L.append(f'    {f["qtd"]:5d} x {f["item"]} ({", ".join(f["marcas"])})')
+    if r.get('n_sem_detalhe'):
+        L.append(f'  FALTA: {r["n_sem_detalhe"]} apoio(s) ou emenda(s) sem detalhe que atenda; chapas e chumbadores deles nao estao na lista.')
     if r.get('conjuntos'):
         L.append('  Conjuntos (trelicas iguais = mesmo nome; peso de icamento inclui chapas e solda):')
         for c in r['conjuntos']:
@@ -424,6 +461,9 @@ def texto(r):
     if r.get('total_chapas_kg') or r.get('total_solda_kg'):
         L.append(f'  PESO TOTAL: perfis {r["total_kg"]:.1f} + chapas {r["total_chapas_kg"]:.1f} + solda {r["total_solda_kg"]:.2f} '
                  f'= {r["total_geral_kg"]:.1f} kg')
+    if r.get('total_chapas_kg'):
+        L.append(f'  COMPRA: perfis {r["total_compra_kg"]:.1f} + chapas {r["total_chapas_kg"]:.1f} = {r["total_compra_geral_kg"]:.1f} kg '
+                 '(chapas pelo peso cortado, sem perda)')
     if r.get('solda'):
         s = r['solda']
         L.append(f'  Solda ({s["eletrodo"]}): {s["total_m"]:.2f} m de filete ('
@@ -440,6 +480,12 @@ def csv_linhas(r):
                        round(k.get('L_eixo', k['L']) * 1000), k['corte_graus'][0],
                        k['corte_graus'][1], round(k['kg_un'], 2), round(k['kg'], 2), 'sim' if k['emenda'] else '',
                        ' '.join(map(str, k['barras']))])
+    for c in r.get('chapas') or []:
+        a, b = c['dims_mm']
+        linhas.append([c['marca'], f'Chapa {c["t"]:g} x {b:g}', '', c['qtd'], round(a), round(a), '', '', round(c['kg_un'], 2), round(c['kg'], 2), '',
+                       'nos ' + ' '.join(map(str, c['nos']))])
+    for f in r.get('fixadores') or []:
+        linhas.append(['', f['item'], '', f['qtd'], '', '', '', '', '', '', '', ' '.join(f['marcas'])])
     return linhas
 
 

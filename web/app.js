@@ -7,11 +7,12 @@ import {
   idsDe, refFalta, validaBarra, validaCargaBarra, validaCargaNo, validaMovel,
   dependenciasBarra, atualizarQf, mesclarModeloNoAtual,
 } from './estado.js';
-import { UN, fmtS, fmtP, vUN } from './unidades.js';
+import { UN, fmtS, fmtP, unTxt, vUN } from './unidades.js';
 import {
   CAMADA_PADRAO, camadas, camadaDe, infoCamada, corBarra, disciplinaBarra, barraVisivel, barraEditavel,
   barraBloqueada, nosPorEstado, preencherCamadaAtual, renderCamadas, opcoesCamada,
 } from './camadas.js';
+import { DG, PADRAO_DIAG, gravarPrefsDiag, corSinal, comAlfa, trechosPorSinal, extremosDiagrama, extremosDesloc, extremosUso, agruparResultados, usoBarra } from './diagramas.js';
 import { cantosEixos } from './eixos.js';
 import { semCargas } from './cargas_barra.js';
 import { acaoAbrir, acaoSalvar, acaoSalvarComo, acaoImportar, acaoExportar, podeDescartar } from './arquivos.js';
@@ -34,7 +35,9 @@ const _casos = casos;
 
 // ============================================================ modelo
 // manterPilha: modelo vindo do Claude ou do editor JSON entra no Ctrl+Z (correcao 13); abrir/novo/importar/gerar zeram a pilha
-export function carregarModelo(m, arq, manterPilha = false) {
+// marca: impressao digital do arquivo no disco ao abrir (para avisar se outro programa o alterou antes de salvar por cima)
+export function carregarModelo(m, arq, manterPilha = false, marca) {
+  estado.MARCA = marca || (arq && arq === estado.ARQ ? estado.MARCA : null);
   estado.M = normalizar(m); estado.ARQ = arq || null; estado.RES = null; estado.DIAG = null; estado.SEL = null; estado.DESATUALIZADO = false;
   if (!estado.VIVO_APLICANDO) marcarSujo(manterPilha);
   CAD.aoCarregar(manterPilha);
@@ -88,8 +91,9 @@ async function consultarVivo(forcar = false) {
       if (estado.M) salvarEstado();            // Ctrl+Z desfaz a alteracao do Claude
       estado.VIVO_APLICANDO = true;
       try { carregarModelo(r.modelo, 'arq' in r ? r.arq : estado.ARQ, true); } finally { estado.VIVO_APLICANDO = false; }
-      if (tinhaNos && r.modelo.nos && r.modelo.nos.length) { Object.assign(estado.cam, camSalva); desenhar(); }
-      status('Modelo atualizado pelo Claude' + (r.arq ? ' · ' + r.arq : ''));
+      const doBim = r.origem === 'constructcraft';      // modelo de outro programa: enquadra em vez de manter a camera
+      if (!doBim && tinhaNos && r.modelo.nos && r.modelo.nos.length) { Object.assign(estado.cam, camSalva); desenhar(); }
+      status(doBim ? 'Modelo recebido do ConstructCraft (Ctrl+Z volta ao anterior)' : 'Modelo atualizado pelo Claude' + (r.arq ? ' · ' + r.arq : ''));
     }
     if (r.calcular) await calcular();
     if (VIVO_ERRO) { VIVO_ERRO = false; status('Conexão com o servidor restabelecida (modelo ao vivo).'); }
@@ -580,17 +584,23 @@ function verSetasVento() {
 }
 
 // ---------------------------------------------------------- acoes / vento / analise
+const casosSemClasse = () => casos().filter(c => {
+  const a = estado.M.acoes[c];
+  return a ? !(a.natureza && (a.categoria || a.psi)) : c !== estado.M.peso_proprio;
+});
 export function renderAcoes() {
   const el = $('#form-acoes');
   const cs = casos();
   let h = '<h4>Classificação dos casos (NBR 8681 / 8800)</h4>';
+  const semClasse = casosSemClasse();
+  if (semClasse.length) h += `<div class="aviso">Sem classificação: <b>${semClasse.map(esc).join(', ')}</b>. ${estado.M.gerar_combinacoes ? 'Escolha a natureza e a categoria: elas definem os coeficientes das combinações, e sem isso o modelo não calcula.' : 'As combinações deste modelo são manuais e não usam a classificação. Classifique se for gerar as automáticas.'}</div>`;
   h += '<table class="edit"><thead><tr><th>caso</th><th>natureza</th><th>categoria</th><th>grupo</th></tr></thead><tbody>';
   for (const c of cs) {
-    const a = estado.M.acoes[c] || (c === estado.M.peso_proprio ? {natureza: 'permanente', categoria: 'metalica'} : {natureza: 'variavel', categoria: 'uso_comercial'});
-    const cats = a.natureza === 'permanente' ? CAT_PERM : CAT_VAR;
+    const a = estado.M.acoes[c] || (c === estado.M.peso_proprio ? {natureza: 'permanente', categoria: 'metalica'} : {natureza: '', categoria: ''});
+    const cats = a.natureza === 'permanente' ? CAT_PERM : (a.natureza ? CAT_VAR : []);
     h += `<tr data-caso="${esc(c)}"><td>${esc(c)}</td>
-      <td><select data-k="natureza"><option ${a.natureza === 'permanente' ? 'selected' : ''}>permanente</option><option ${a.natureza === 'variavel' ? 'selected' : ''}>variavel</option></select></td>
-      <td><select data-k="categoria">${cats.map(k => `<option value="${esc(k)}" ${k === a.categoria ? 'selected' : ''}>${esc(ROTULOS_CAT[k] || k)}</option>`).join('')}</select></td>
+      <td><select data-k="natureza">${a.natureza ? '' : '<option value="" selected>não classificado</option>'}<option ${a.natureza === 'permanente' ? 'selected' : ''}>permanente</option><option ${a.natureza === 'variavel' ? 'selected' : ''}>variavel</option></select></td>
+      <td><select data-k="categoria" ${a.natureza ? '' : 'disabled'}>${a.categoria ? '' : '<option value="" selected>escolha…</option>'}${cats.map(k => `<option value="${esc(k)}" ${k === a.categoria ? 'selected' : ''}>${esc(ROTULOS_CAT[k] || k)}</option>`).join('')}</select></td>
       <td><input data-k="grupo" value="${esc(a.grupo || '')}" placeholder="—"></td></tr>`;
   }
   h += '</tbody></table>';
@@ -628,11 +638,11 @@ export function renderAcoes() {
   $$('tr[data-caso]', el).forEach(tr => {
     const c = tr.dataset.caso;
     $$('[data-k]', tr).forEach(inp => inp.addEventListener('change', () => {
-      const a = estado.M.acoes[c] || (estado.M.acoes[c] = {natureza: 'variavel', categoria: 'uso_comercial'});
+      const a = estado.M.acoes[c] || (estado.M.acoes[c] = c === estado.M.peso_proprio ? {natureza: 'permanente', categoria: 'metalica'} : {natureza: '', categoria: ''});
       const k = inp.dataset.k;
       if (k === 'grupo') { if (inp.value) a.grupo = inp.value; else delete a.grupo; }
       else a[k] = inp.value;
-      if (k === 'natureza') a.categoria = a.natureza === 'permanente' ? 'metalica' : 'uso_comercial';
+      if (k === 'natureza') a.categoria = '';             // muda o coeficiente: quem escolhe é o usuário
       renderAcoes(); alterado(false);
     }));
   });
@@ -792,8 +802,15 @@ export function desenhar() {
     const dRes = modo === 'aproveitamento' && usarRes && estado.RES.dim[b.id];
     if ($('#ver-ids-barras').checked || dRes) etiquetaBarra(pa, pc, $('#ver-ids-barras').checked ? b.id : null, dRes || null);
   }
+  ETIQ_RET = []; MARCAS = [];
   if (modo === 'diagrama' && estado.DIAG) desenharDiagramas(nos, cx);
   if (deform) desenharDeformada(nos, cx);
+  if (modo === 'aproveitamento' && usarRes && DG.destacar) {
+    const ex = extremosUso(estado.RES.dim, idsVisiveis());
+    const meio = id => { const b = estado.M.barras.find(o => o.id === id), a = nos[b.ni], f = nos[b.nf]; return proj([(a.x + f.x) / 2, (a.y + f.y) / 2, (a.z + f.z) / 2]); };
+    if (ex.ELS) marcar(meio(ex.ELS.barra), `ELS máx ${Math.round(ex.ELS.v * 100)}% · barra ${ex.ELS.barra}`, corUso(ex.ELS.v), 1);
+    if (ex.ELU) marcar(meio(ex.ELU.barra), `ELU máx ${Math.round(ex.ELU.v * 100)}% · barra ${ex.ELU.barra}`, corUso(ex.ELU.v), -1);
+  }
   // cargas
   if ($('#ver-cargas').checked && modo === 'modelo') {
     if (typeof desenharPaineis === 'function') desenharPaineis(nos, cx);
@@ -833,7 +850,7 @@ export function desenhar() {
     ctx.fillStyle = sel ? '#2f6fd6' : (darkTema ? '#e2e8f0' : '#1d2939'); ctx.beginPath(); ctx.arc(p[0], p[1], sel ? 5 : 2.8, 0, 7); ctx.fill();
     if ($('#ver-ids-nos').checked) texto(String(n.id), [p[0] + 5, p[1] + 13], darkTema ? '#60a5fa' : '#2f6fd6', 'left', 10.5);
   }
-  desenharEtiquetas();
+  desenharEtiquetas(); desenharMarcas();
   desenharLocalizado(nos);
   legenda(modo);
   if (window.CAD) CAD.desenharSobreposicao();
@@ -1055,7 +1072,6 @@ let ETIQ_RET = [];             // retangulos ja ocupados (evita sobreposicao)
 function etiquetaBarra(pa, pc, id, d) { ETIQ.push({pa, pc, id, d}); }
 function desenharEtiquetas() {
   const uso = d => !d ? -1 : (d.erro ? 9 : Math.max(d.razao, d.els ? d.els.razao : 0));
-  ETIQ_RET = [];
   for (const e of ETIQ.sort((u, v) => uso(v.d) - uso(u.d))) etiquetaBarra1(e.pa, e.pc, e.id, e.d);
   ETIQ = [];
 }
@@ -1175,12 +1191,14 @@ function desenharDiagramas(nos, cx) {
       const vals = env ? [e.N_min[k], e.N_max[k]] : [e.N[k]];
       const dom = vals.reduce((p, v) => Math.abs(v) > Math.abs(p) ? v : p, 0);
       const w = 1.5 + 6 * Math.min(1, Math.abs(dom) / vmax * Math.pow(10, num($('#escala').value)));
-      linha(pa, pf, dom >= 0 ? '#2f6fd6' : '#d64545', w);
+      linha(pa, pf, corSinal(dom), w);
       if (Math.abs(dom) > vmax * 0.02 && (poucas || (estado.SEL && estado.SEL.id === b.id))) {
         const t = env ? `${fmt(UN.F(vals[0]), UN.dF(1))} / ${fmt(UN.F(vals[1]), UN.dF(1))}` : fmt(UN.F(vals[0]), UN.dF(2));
-        texto(t, [mid[0], mid[1] - 5], dom >= 0 ? '#1f56ad' : '#b42318', 'center', 10.5);
+        texto(t, [mid[0], mid[1] - 5], corSinal(dom), 'center', 10.5);
       }
     }
+    marcarExtremosDiagrama(comp, m => { const b = estado.M.barras.find(o => o.id === m.barra), a = nos[b.ni], f = nos[b.nf];
+      return proj([(a.x + f.x) / 2, (a.y + f.y) / 2, (a.z + f.z) / 2]); });
     return;
   }
   for (const b of estado.M.barras) {
@@ -1191,17 +1209,57 @@ function desenharDiagramas(nos, cx) {
       : [[e[comp], 'rgba(47,111,214,.22)', '#2f6fd6']];
     for (const [vals, fill, cor] of curvas) {
       const pts = e.x.map((x, i) => proj(add3(base(x / L), dir, vals[i] * esc_)));
+      if (DG.sinal) for (const t of trechosPorSinal(e.x, vals)) {      // uma cor para cada sinal, trocando no zero
+        const c = t.sinal > 0 ? DG.pos : DG.neg, q = t.x.map((x, i) => proj(add3(base(x / L), dir, t.v[i] * esc_)));
+        const i0 = proj(base(t.x[0] / L)), i1 = proj(base(t.x[t.x.length - 1] / L));
+        ctx.fillStyle = comAlfa(c, 0.22); ctx.beginPath(); ctx.moveTo(i0[0], i0[1]); q.forEach(p => ctx.lineTo(p[0], p[1])); ctx.lineTo(i1[0], i1[1]); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = c; ctx.lineWidth = 1.3; ctx.beginPath(); q.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+      }
+      else {
       ctx.fillStyle = fill; ctx.beginPath(); const p0 = proj(base(0)); ctx.moveTo(p0[0], p0[1]);
       pts.forEach(p => ctx.lineTo(p[0], p[1])); const p1 = proj(base(1)); ctx.lineTo(p1[0], p1[1]); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = cor; ctx.lineWidth = 1.3; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+      }
+      const corV = v => DG.sinal ? corSinal(v) : cor;
       if (poucas || (estado.SEL && estado.SEL.id === b.id)) {
         let im = 0; vals.forEach((v, i) => { if (Math.abs(v) > Math.abs(vals[im])) im = i; });
         const dd = comp.startsWith('M') || comp === 'T' ? UN.dL(UN.dF(2)) : UN.dF(2);
-        if (Math.abs(vals[im]) > vmax * 0.04) texto(fmt(UN.E(comp, vals[im]), dd), pts[im], cor, 'center', 10.5);
-        for (const i of [0, vals.length - 1]) if (Math.abs(vals[i]) > vmax * 0.04 && i !== im) texto(fmt(UN.E(comp, vals[i]), dd), pts[i], cor, 'center', 10);
+        if (Math.abs(vals[im]) > vmax * 0.04) texto(fmt(UN.E(comp, vals[im]), dd), pts[im], corV(vals[im]), 'center', 10.5);
+        for (const i of [0, vals.length - 1]) if (Math.abs(vals[i]) > vmax * 0.04 && i !== im) texto(fmt(UN.E(comp, vals[i]), dd), pts[i], corV(vals[i]), 'center', 10);
       }
     }
   }
+  marcarExtremosDiagrama(comp, m => {
+    const b = estado.M.barras.find(o => o.id === m.barra), a = nos[b.ni], f = nos[b.nf], x = estado.DIAG.barras[b.id].x, t = m.x / x[x.length - 1];
+    return proj(add3([a.x + (f.x - a.x) * t, a.y + (f.y - a.y) * t, a.z + (f.z - a.z) * t], estado.RES.eixos[b.id][DIR_COMP[comp]], m.v * esc_));
+  });
+}
+const idsVisiveis = () => estado.M.barras.filter(barraVisivel).map(b => b.id);
+const txtEsf = (comp, v) => `${fmt(UN.E(comp, v), comp.startsWith('M') || comp === 'T' ? UN.dL(UN.dF(2)) : UN.dF(2))} ${UN.rE(comp)}`;
+// anel no ponto e etiqueta cheia, por cima do desenho; `lado` afasta a etiqueta para cima (-1) ou para baixo (1)
+let MARCAS = [];               // destaques do quadro atual, desenhados depois dos nós
+function marcar(p, txt, cor, lado = -1) {
+  ctx.font = '600 11.5px Segoe UI, Arial';
+  const w = ctx.measureText(txt).width + 14, h = 19, r = estado.TELA_R;
+  const x = Math.max(4, Math.min(r.width - w - 4, p[0] - w / 2)), y = Math.max(4, Math.min(r.height - h - 4, p[1] + lado * 22 - h / 2));
+  ETIQ_RET.push([x, y, x + w, y + h]);
+  MARCAS.push({p, txt, cor, x, y, w, h});
+}
+function desenharMarcas() {
+  for (const {p, txt, cor, x, y, w, h} of MARCAS) {
+    ctx.strokeStyle = cor; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, 7); ctx.stroke();
+    caixaArred(x, y, w, h, h / 2); ctx.fillStyle = cor; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.font = '600 11.5px Segoe UI, Arial'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(txt, x + w / 2, y + h / 2 + 0.5); ctx.textBaseline = 'alphabetic';
+  }
+  MARCAS = [];
+}
+function marcarExtremosDiagrama(comp, onde) {
+  if (!DG.destacar) return;
+  const ex = extremosDiagrama(estado.DIAG, comp, idsVisiveis()); if (!ex) return;
+  if (Math.max(Math.abs(ex.max.v), Math.abs(ex.min.v)) < 1e-6) return;
+  marcar(onde(ex.max), `máx ${txtEsf(comp, ex.max.v)}`, corSinal(ex.max.v), -1);
+  marcar(onde(ex.min), `mín ${txtEsf(comp, ex.min.v)}`, corSinal(ex.min.v), 1);
 }
 function desenharDeformada(nos, cx) {
   let dmax = 1e-12;
@@ -1220,7 +1278,13 @@ function desenharDeformada(nos, cx) {
     ctx.strokeStyle = '#2f6fd6'; ctx.lineWidth = 2.2; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
   }
   let nm = null, dm = 0; for (const [id, u] of Object.entries(estado.DIAG.nos)) { const d = Math.hypot(u[0], u[1], u[2]); if (d > dm) { dm = d; nm = id; } }
-  if (nm) { const n = nos[nm], u = estado.DIAG.nos[nm]; texto(`${fmt(dm * 1000, 1)} mm`, proj([n.x + u[0] * esc_, n.y + u[1] * esc_, n.z + u[2] * esc_]), '#2f6fd6', 'left', 11.5); }
+  if (DG.destacar) {
+    const ex = extremosDesloc(estado.DIAG.nos, [...nosPorEstado().vis]); if (!ex || ex.total.v < 1e-9) return;
+    const onde = id => { const n = nos[id], u = estado.DIAG.nos[id]; return proj([n.x + u[0] * esc_, n.y + u[1] * esc_, n.z + u[2] * esc_]); };
+    if (ex.Z.min.v < -1e-6 && ex.Z.min.no !== ex.total.no) marcar(onde(ex.Z.min.no), `desce ${fmt(-ex.Z.min.v * 1000, 1)} mm`, DG.neg, 1);
+    if (ex.Z.max.v > 1e-6 && ex.Z.max.no !== ex.total.no) marcar(onde(ex.Z.max.no), `sobe ${fmt(ex.Z.max.v * 1000, 1)} mm`, DG.pos, -1);
+    marcar(onde(ex.total.no), `máx ${fmt(ex.total.v * 1000, 1)} mm`, '#7a3ff2', -1);
+  } else if (nm) { const n = nos[nm], u = estado.DIAG.nos[nm]; texto(`${fmt(dm * 1000, 1)} mm`, proj([n.x + u[0] * esc_, n.y + u[1] * esc_, n.z + u[2] * esc_]), '#2f6fd6', 'left', 11.5); }
 }
 function legenda(modo) {
   const el = $('#legenda');
@@ -1233,10 +1297,17 @@ function legenda(modo) {
   } else if (modo === 'diagrama' && estado.DIAG) {
     const c = $('#comp').value, u = UN.rE(c);
     el.innerHTML = `${c} (${u}) · ${esc($('#comb').selectedOptions[0]?.textContent || '')}` +
-      (estado.DIAG.envoltoria ? ' · <span style="color:#2f6fd6">máx</span> / <span style="color:#d64545">mín</span>' : '') +
-      (c === 'N' ? ' · N &gt; 0 tração' : '');
+      (DG.sinal || c === 'N' ? ` · <span class="faixa"><i style="background:${DG.pos}"></i>positivo</span><span class="faixa"><i style="background:${DG.neg}"></i>negativo</span>`
+        : (estado.DIAG.envoltoria ? ' · <span style="color:#2f6fd6">máx</span> / <span style="color:#d64545">mín</span>' : '')) +
+      (c === 'N' ? 'N &gt; 0 tração' : (c === 'My' ? '<span class="dica">Com β = 0: My &gt; 0 traciona a face de cima (apoio); My &lt; 0, a de baixo (vão)</span>' : ''));
+    const ex = DG.destacar && extremosDiagrama(estado.DIAG, c, idsVisiveis());
+    if (ex) el.innerHTML += `<br>${[['máx', ex.max], ['mín', ex.min]].map(([t, m]) => `${t} <b style="color:${corSinal(m.v)}">${txtEsf(c, m.v)}</b> ` +
+      `<button type="button" class="mini" data-loc="${m.barra}">barra ${m.barra}</button> x = ${fmt(UN.L(m.x), UN.dL(2))} ${UN.l}`).join(' · ')}`;
+    $$('[data-loc]', el).forEach(b => b.onclick = () => selecionar({tipo: 'barra', id: +b.dataset.loc}, true));
   } else if (modo === 'deformada' && estado.DIAG) {
     el.innerHTML = `Deformada (escala exagerada) · ${esc($('#comb').selectedOptions[0]?.textContent || '')}`;
+    const ex = DG.destacar && estado.DIAG.nos && extremosDesloc(estado.DIAG.nos, [...nosPorEstado().vis]);
+    if (ex) el.innerHTML += `<br>${['X', 'Y', 'Z'].map(k => `${k}: <b>${fmt(ex[k].max.v * 1000, 1)}</b> (nó ${ex[k].max.no}) / <b>${fmt(ex[k].min.v * 1000, 1)}</b> (nó ${ex[k].min.no}) mm`).join(' · ')}`;
   } else if ((modo !== 'modelo') && !estado.RES) {
     el.innerHTML = 'Calcule o modelo para ver resultados.';
   } else el.innerHTML = '';
@@ -1376,7 +1447,10 @@ export function renderSelecao() {
       <label title="Altura de aplicação da carga transversal, para a FLT. Superior (desestabilizante, ex.: telha sobre a terça): Cb / 1,4 (Helwig/AISC); em balanço Cb = 1,0 e Lb, Lt × 2,0 (AS 4100). Critério fora da NBR. Automático: superior em terças, centro nas demais.">Carga (FLT)<select id="sb-aplic">${[['', 'automático'], ['centro', 'no centro de torção'], ['superior', 'na mesa superior (desestab.)'], ['inferior', 'na mesa inferior']].map(([k, t]) => `<option value="${k}" ${k === (fl.aplicacao || '') ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label style="flex-direction:row;align-items:center;gap:4px" title="Tirante: nas combinações, se ficar comprimido sai da análise (rigidez axial nula). Verifica só a tração; flexão e flecha do peso próprio não se aplicam. Ex.: contraventamento em X de barras redondas."><input type="checkbox" id="sb-trac" ${b.so_tracao ? 'checked' : ''}> só tração (tirante)</label>
       <label id="sb-lig" hidden title="Perfil composto (2L, 2LF, 2U, 2Ue, 2RED): distância entre chapas espaçadoras / ligações dos 2 perfis ao longo da barra. Verifica a/ri ≤ ½ da esbeltez máxima. Em 2LF e 2RED, sem a = 2 barras isoladas na compressão.">a (${UN.l}) — ligações<input data-fl="a" value="${vUN(fl.a === undefined ? '' : UN.L(fl.a))}" placeholder="não verificar"></label>
-    </div><div id="sb-perfil" class="dica" style="margin-top:6px"></div></div>`;
+    </div>${disc === 'metalica' ? `<details id="sb-avancado" style="margin-top:6px" ${fl.Lb_inf !== undefined || fl.c_apoio !== undefined ? 'open' : ''}><summary>Avançado</summary><div class="form">
+      <label title="Distância entre travamentos da mesa INFERIOR. Usada onde o momento comprime essa mesa (momento negativo, nos apoios). Vazio = o mesmo Lb da mesa de cima.">Lb mesa inferior (${UN.l})<input data-fl="Lb_inf" value="${vUN(fl.Lb_inf === undefined ? '' : UN.L(fl.Lb_inf))}" placeholder="= Lb"></label>
+      <label title="Comprimento em que a viga apoia, para o esmagamento da alma (NBR 14762 Anexo D). Vazio = largura da barra que apoia a viga; sem barra, 20 mm. 0 = ligada pela alma, não verifica.">Largura do apoio (mm)<input data-fl="c_apoio" value="${fl.c_apoio === undefined ? '' : +(fl.c_apoio * 1000).toFixed(1)}" placeholder="automática"></label>
+    </div></details>` : ''}<div id="sb-perfil" class="dica" style="margin-top:6px"></div></div>`;
   const d = estado.RES && estado.RES.ok && estado.RES.dim[b.id];
   if (d && d.erro) h += `<div class="erro">${esc(d.erro)}</div>`;
   else if (d) {
@@ -1389,6 +1463,9 @@ export function renderSelecao() {
         const s = (d.sd_verif || {})[k], tip = s && typeof textoSd === 'function' ? ` title="${esc(textoSd(s))}"` : '';
         return `<span${tip}>${esc(k)}</span><b${tip} style="color:${corUso(v)}">${Math.round(v * 100)}%</b>`; }).join('') + `</div>`;
     if (d.els) h += `<div style="margin-top:6px" class="dica">ELS ${esc(d.els.tipo)}: <b>${fmt(d.els.desloc * 1000, 2)} mm</b> / limite L/${d.els.L_lim} → <b style="color:${corUso(d.els.razao)}">${Math.round(d.els.razao * 100)}%</b> (${esc(d.els.comb)})</div>`;
+    const es = d.det && d.det.esmagamento;
+    if (es && es.FRd) h += `<div class="${es.conferir ? 'aviso' : 'dica'}" style="margin-top:4px">Alma no nó ${es.no} (Anexo D): ${fmt(UN.F(es.F), UN.dF(2))} / ${fmt(UN.F(es.FRd), UN.dF(2))} ${UN.f} = <b>${Math.round(es.razao * 100)}%</b>, apoio de ${fmt(es.c * 1000, 0)} mm ${{informado: 'informado', modelo: 'tirado do modelo', adotado: 'suposto'}[es.origem]}` +
+      (es.conferir ? `. Precisa de ${fmt(es.c_min * 1000, 0)} mm: informe a largura real em Avançado.` : (es.razao > 1 ? (es.c_min ? `. Precisa de ${fmt(es.c_min * 1000, 0)} mm.` : '. Aumentar o apoio não resolve: ligue pela alma (apoio = 0) ou preveja enrijecedor.') : '')) + '</div>';
     if (d.concreto) {
       const c = d.concreto;
       h += `<h4>Detalhamento NBR 6118 <span class="dica">(C${fmt(c.fck_mpa, 0)} · cob ${fmt(c.cobrimento_mm, 0)} mm)</span></h4><div class="kv">`;
@@ -1515,7 +1592,7 @@ export function renderSelecao() {
   $$('[data-fl]', el).forEach(inp => inp.onchange = () => {
     b.flambagem = b.flambagem || {}; const v = inp.value.trim();
     if (v === '') delete b.flambagem[inp.dataset.fl];
-    else b.flambagem[inp.dataset.fl] = inp.dataset.fl === 'Cb' ? num(v) : UN.iL(num(v));   // Cb e adimensional
+    else b.flambagem[inp.dataset.fl] = inp.dataset.fl === 'Cb' ? num(v) : (inp.dataset.fl === 'c_apoio' ? Math.max(0, num(v)) / 1000 : UN.iL(num(v)));   // Cb é adimensional; apoio em mm
     alterado(false);
   });
   verPerfilMini(b.secao);
@@ -1753,10 +1830,15 @@ async function otimizarPerfis() {
 let CALC_SEQ = 0;                       // numero do ultimo pedido de calculo: resposta mais antiga e descartada
 export async function calcular() {
   if (!estado.M) return;
+  const semClasse = estado.M.gerar_combinacoes ? casosSemClasse() : [];
+  if (semClasse.length) {
+    abrirAba('esq', 'acoes'); renderAcoes();
+    return status(`Classifique antes de calcular: ${semClasse.join(', ')} (natureza e categoria)`, 'erro');
+  }
   const seq = ++CALC_SEQ;
-  const btn = $('#btn-calcular'); btn.disabled = true; status('Calculando… (perfis novos levam ~2 s na 1ª vez)');
+  const btn = $('#btn-calcular'); btn.disabled = true; const parar = mostrarProgresso();
   try {
-    const r = await api('/api/calcular', {modelo: estado.M});
+    const r = await api('/api/calcular', {modelo: estado.M}).finally(parar);
     if (seq !== CALC_SEQ) return;
     if (!r.ok) {
       estado.RES = null; status('Erro no cálculo', 'erro'); atualizarBarraVista();
@@ -1772,7 +1854,8 @@ export async function calcular() {
     estado.RES = r; estado.DESATUALIZADO = false; $('#desatualizado').hidden = true;
     preencherCombs(); renderResultados();
     REL.env = null; atualizarRelatorio();
-    status(`${r.n_ok} barra(s) OK, ${r.n_falha} não passa(m) · peso ${fmt(r.peso_total, 1)} kg`);
+    status(`${r.n_ok} barra(s) OK, ${r.n_falha} não passa(m) · peso ${fmt(r.peso_total, 1)} kg · calculado em ${fmt(tempoCalc(r), 1)} s`);
+    atualizarFalta();
     if ($('#modo').value === 'modelo') $('#modo').value = 'aproveitamento';
     await carregarDiag();
     if (seq !== CALC_SEQ) return;
@@ -1782,6 +1865,53 @@ export async function calcular() {
     renderSelecao(); desenhar();
   } catch (e) { if (seq === CALC_SEQ) status(e.message, 'erro'); }
   finally { if (seq === CALC_SEQ) btn.disabled = false; }
+}
+const tempoCalc = r => Object.values(r.tempos || {}).reduce((a, x) => a + x, 0);
+// parte do tempo total em que cada etapa termina (medida num modelo de 294 barras): so para a barra andar por igual
+const FIM_ETAPA = {'Lendo o modelo': 0.06, 'Montando a estrutura': 0.09, 'Análise de 2ª ordem': 0.23, 'Envoltória ELU': 0.68, 'Deslocamentos ELS': 0.77, 'Dimensionando as barras': 0.99, 'Montando os resultados': 1};
+function mostrarProgresso() {
+  const el = $('#calc-prog'), barra = $('i', el), txt = $('span', el), ordem = Object.keys(FIM_ETAPA);
+  let vivo = true;
+  barra.style.width = '0'; txt.textContent = 'Calculando…'; status('Calculando…');
+  const mostrar = setTimeout(() => { if (vivo) el.hidden = false; }, 500);      // calculo rapido nao pisca a tela
+  const ler = async () => {
+    if (!vivo) return;
+    try {
+      const p = await api('/api/progresso');
+      if (vivo && p.ativo && p.etapa) {
+        const i = ordem.indexOf(p.etapa), ini = i > 0 ? FIM_ETAPA[ordem[i - 1]] : 0, fim = FIM_ETAPA[p.etapa] ?? ini;
+        barra.style.width = Math.round(100 * (ini + (fim - ini) * (p.total ? Math.min(1, p.feito / p.total) : 0))) + '%';
+        txt.textContent = `${p.etapa}${p.total > 1 ? ` · ${Math.min(p.feito, p.total)} de ${p.total}` : ''} · ${Math.round(p.segundos)} s`;
+        status('Calculando: ' + txt.textContent);
+      }
+    } catch { /* o proprio calculo mostra o erro de conexao */ }
+    if (vivo) setTimeout(ler, 400);
+  };
+  setTimeout(ler, 300);
+  return () => { vivo = false; clearTimeout(mostrar); el.hidden = true; };
+}
+// lista unica do que falta resolver + material com chapas e chumbadores (vem depois do resultado, sem prender a tela)
+export async function atualizarFalta() {
+  const RES = estado.RES;
+  if (!RES || !RES.ok || estado.DESATUALIZADO) return;
+  try {
+    const r = await api('/api/falta', {modelo: estado.M});
+    if (estado.RES !== RES) return;
+    RES.falta = r.falta; RES.material = r.material;
+  } catch (e) { return status('Lista do que falta resolver: ' + e.message, 'erro'); }
+  renderResultados(); atualizarRelatorio();
+}
+function htmlFalta(itens) {
+  const linha = (p, i) => `<div class="falta-item ${p.nivel}"><button type="button" data-falta="${i}" title="${p.acao ? 'Abrir onde se resolve' : 'Mostrar no desenho'}">
+      <b>${esc(p.titulo)}</b> ${esc(unTxt(p.texto))}</button>${p.acao && (p.barras.length || (p.nos || []).length) ? `<button type="button" class="mini" data-falta-ver="${i}">ver ${p.barras.length ? `${p.barras.length} barra(s)` : `${p.nos.length} nó(s)`}</button>` : ''}</div>`;
+  const por = f => itens.map((p, i) => f(p) ? linha(p, i) : '').join('');
+  const n = itens.filter(p => p.nivel !== 'fora').length, fora = itens.length - n;
+  return `<div class="cartao" id="falta"><h3>Falta resolver <span class="dica">${n || 'nada'}</span></h3>${por(p => p.nivel === 'ruim')}${por(p => p.nivel === 'atencao')}
+    ${fora ? `<details id="falta-fora"><summary>O programa não verifica (${fora})</summary>${por(p => p.nivel === 'fora')}</details>` : ''}</div>`;
+}
+function verNoDesenho(p) {
+  if (p.barras.length) return localizar('b' + p.barras.join(','));
+  if ((p.nos || []).length) return localizar('n' + p.nos.join(','));
 }
 function preencherCombs() {
   const s = $('#comb'), atual = s.value;
@@ -1807,22 +1937,44 @@ async function carregarDiag() {
 export function renderResultados() {
   const el = $('#resultados');
   if (!estado.RES || !estado.RES.ok) return;
-  const i2 = estado.RES.info2;
+  const i2 = estado.RES.info2, mat = estado.RES.material, abertos = $$('details[open][id]', el).map(d => d.id), rolagem = el.closest('.painel').scrollTop;
   let h = `<div class="cartao"><h3>Resumo</h3><div class="kv">
     <span>Barras</span><span><b style="color:var(--ok)">${estado.RES.n_ok} OK</b> · <b style="color:${estado.RES.n_falha ? 'var(--ruim)' : 'inherit'}">${estado.RES.n_falha} não passam</b></span>
     <span>Peso total</span><span>${fmt(estado.RES.peso_total, 1)} kg (${fmt(UN.F(estado.RES.peso_total * 0.00980665), UN.dF(2))} ${UN.f})</span>` +
     (i2 ? `<span>Deslocabilidade</span><span>${esc(i2.classe)} (B2 = ${fmt(i2.B2max, 3)})${i2.reducao < 1 ? ' · rigidez 80%' : ''}</span>` : '<span>Análise</span><span>1ª ordem</span>') +
     (estado.RES.vento ? `<span>Vento</span><span>q = ${fmtP(estado.RES.vento.q)} ${UN.p} · Vk = ${fmt(estado.RES.vento.Vk, 1)} m/s</span>` : '') +
-    `</div>${(estado.RES.avisos || []).map(a => `<div class="aviso">${esc(a)}</div>`).join('')}</div>`;
-  const linhas = Object.entries(estado.RES.dim).map(([id, d]) => ({id: +id, d, r: d.erro ? 9 : Math.max(d.razao, d.els ? d.els.razao : 0)}))
-    .sort((a, b) => b.r - a.r);
-  h += '<table class="res"><thead><tr><th>barra</th><th>perfil</th><th>ELU</th><th>ELS</th><th></th></tr></thead><tbody>' +
-    linhas.map(({id, d, r}) => d.erro ? `<tr data-b="${id}"><td>${id}</td><td>${esc(d.perfil)}</td><td colspan="3" style="color:var(--ruim)">erro</td></tr>` :
-      `<tr data-b="${id}"><td>${id}</td><td>${esc(d.perfil)}</td><td style="color:${corUso(d.razao)};font-weight:600">${Math.round(d.razao * 100)}%</td>
-      <td style="color:${d.els ? corUso(d.els.razao) : ''}">${d.els ? Math.round(d.els.razao * 100) + '%' : '—'}</td>
-      <td>${r > 1 ? '<span class="pill ruim">✕</span>' : '<span class="pill ok">✓</span>'}</td></tr>`).join('') + '</tbody></table>';
+    (mat ? `<span>Compra</span><span title="Perfis em barras comerciais; chapas pelo peso cortado, sem perda">${fmt(mat.total_compra_geral_kg, 0)} kg${mat.total_chapas_kg ? ` (perfis ${fmt(mat.total_compra_kg, 0)} + chapas ${fmt(mat.total_chapas_kg, 0)})` : ''}</span>` : '') +
+    (estado.RES.tempos ? `<span>Tempo de cálculo</span><span title="${esc(Object.entries(estado.RES.tempos).map(([k, v]) => `${k}: ${fmt(v, 1)} s`).join('\n'))}">${fmt(tempoCalc(estado.RES), 1)} s</span>` : '') + '</div>' +
+    ((estado.RES.avisos || []).length ? `<details id="res-avisos"><summary>Avisos da análise (${estado.RES.avisos.length})</summary>${estado.RES.avisos.map(a => `<div class="aviso">${esc(a)}</div>`).join('')}</details>` : '') + '</div>';
+  const falta = estado.RES.falta || estado.RES.pendencias || [];
+  h += htmlFalta(falta);
+  const dim = estado.RES.dim, grupos = agruparResultados(estado.RES.elementos, dim);
+  const pct = r => r === null ? '<td>—</td>' : `<td style="color:${corUso(r)};font-weight:600">${Math.round(r * 100)}%</td>`;
+  const selo = r => `<td>${r > 1 ? '<span class="pill ruim">✕</span>' : '<span class="pill ok">✓</span>'}</td>`;
+  const linhaBarra = (id, filha) => { const d = dim[id];
+    return `<tr data-b="${id}" ${filha !== undefined ? `data-filha="${filha}" hidden` : ''}><td>${filha !== undefined ? '&nbsp;&nbsp;&nbsp;' : ''}${id}</td><td>${filha !== undefined ? '<span class="dica">trecho</span>' : esc(d.perfil)}</td>` +
+      (d.erro ? '<td colspan="3" style="color:var(--ruim)">erro</td></tr>' : `${pct(d.razao)}${pct(d.els ? d.els.razao : null)}${selo(usoBarra(d))}</tr>`); };
+  h += '<table class="res"><thead><tr><th>viga / pilar</th><th>perfil</th><th>ELU</th><th>ELS</th><th></th></tr></thead><tbody>' +
+    grupos.map((g, i) => g.barras.length === 1 ? linhaBarra(g.barras[0]) :
+      `<tr data-b="${g.pior}" title="Clique: seleciona o pior trecho (barra ${g.pior})"><td><button type="button" class="mini" data-abre="${i}" aria-expanded="false" title="Mostrar os trechos">▸</button> ${g.id}</td>
+        <td>${esc(g.perfil)}<br><span class="dica">${g.pilar ? 'pilar' : 'viga'} de ${fmt(UN.L(g.L), UN.dL(2))} ${UN.l} · ${g.barras.length} trechos · pior: ${g.pior}</span></td>${g.elu === null ? '<td colspan="3" style="color:var(--ruim)">erro</td>' : pct(g.elu) + pct(g.els) + selo(g.uso)}</tr>` +
+      g.barras.map(b => linhaBarra(b, i)).join('')).join('') + '</tbody></table>';
   el.innerHTML = h;
   $$('tr[data-b]', el).forEach(tr => tr.onclick = () => selecionar({tipo: 'barra', id: +tr.dataset.b}, true));
+  $$('[data-abre]', el).forEach(bt => bt.onclick = ev => {
+    ev.stopPropagation();
+    const abrir = bt.getAttribute('aria-expanded') !== 'true';
+    bt.setAttribute('aria-expanded', String(abrir)); bt.textContent = abrir ? '▾' : '▸';
+    $$(`tr[data-filha="${bt.dataset.abre}"]`, el).forEach(tr => { tr.hidden = !abrir; });
+  });
+  for (const id of abertos) { const d = $('#' + id); if (d) d.open = true; }
+  el.closest('.painel').scrollTop = rolagem;
+  $$('[data-falta]', el).forEach(bt => bt.onclick = () => {
+    const p = falta[+bt.dataset.falta];
+    if (!p.acao) return verNoDesenho(p);
+    Promise.resolve(estado.ACOES_EXTRA[p.acao]({campo: p.campo})).catch(e => status(e.message, 'erro'));
+  });
+  $$('[data-falta-ver]', el).forEach(bt => bt.onclick = () => verNoDesenho(falta[+bt.dataset.faltaVer]));
   for (const fn of hooks.posAtualizarModelo) fn();
 }
 
@@ -1834,11 +1986,6 @@ function marcarOrelhas(grupo) {
   const ativo = $('.painel.ativo', a)?.dataset.painel;
   $$(`.orelhas[data-grupo="${grupo}"] .orelha`).forEach(b => {
     const on = vis && b.dataset.aba === ativo;
-    b.classList.toggle('ativa', on);
-    b.setAttribute('aria-selected', on ? 'true' : 'false');
-  });
-  $$(`.dock-tabs[data-grupo="${grupo}"] button`).forEach(b => {
-    const on = b.dataset.aba === ativo;
     b.classList.toggle('ativa', on);
     b.setAttribute('aria-selected', on ? 'true' : 'false');
   });
@@ -2204,14 +2351,13 @@ function ligar() {
   window.addEventListener('beforeunload', e => {
     if (estado.SUJO && !location.hash.includes('autoteste')) { e.preventDefault(); e.returnValue = ''; }
   });
-  // orelhas e abas dos cabecalhos dockaveis: clicar abre o painel naquela aba; clicar de novo fecha
+  // orelhas: clicar abre o painel naquela aba; clicar de novo fecha
   const alternarAbaDock = (grupo, nome) => {
     const a = $('#' + LADO[grupo]);
     const aberta = !a.classList.contains('recolhido') && $('.painel.ativo', a)?.dataset.painel === nome;
     if (aberta) mostrarPainel(LADO[grupo], false); else abrirAba(grupo, nome);
   };
   $$('.orelhas').forEach(nav => $$('.orelha', nav).forEach(b => b.onclick = () => alternarAbaDock(nav.dataset.grupo, b.dataset.aba)));
-  $$('.dock-tabs').forEach(nav => $$('[data-aba]', nav).forEach(b => b.onclick = () => abrirAba(nav.dataset.grupo, b.dataset.aba)));
   $$('[data-dock-close]').forEach(b => b.onclick = () => mostrarPainel(b.dataset.dockClose, false));
   try {   // restaura a aba e o estado (aberto/fechado) da última sessão
     for (const g of ['esq', 'dir']) { const n = localStorage.getItem('cm_aba_' + g); if (n) abrirAba(g, n, false); }
@@ -2294,6 +2440,12 @@ function ligar() {
   $('#modo').onchange = async () => { atualizarBarraVista(); if (!['modelo', 'aproveitamento', 'solido'].includes($('#modo').value)) await carregarDiag(); renderSelecao(); desenhar(); };
   $('#comb').onchange = async () => { await carregarDiag(); renderSelecao(); desenhar(); };
   for (const id of ['#comp', '#escala', '#ver-ids-nos', '#ver-ids-barras', '#ver-cargas', '#ver-cotas', '#ver-eixos', '#caso-cargas', '#ver-valores-diag', '#ver-secoes']) $(id).addEventListener('input', desenhar);
+  const dg = {'#diag-destacar': 'destacar', '#diag-sinal': 'sinal'}, dc = {'#diag-cor-pos': 'pos', '#diag-cor-neg': 'neg'};
+  const mostrarPrefs = () => { for (const [s, k] of Object.entries(dg)) $(s).checked = DG[k]; for (const [s, k] of Object.entries(dc)) $(s).value = DG[k]; };
+  for (const [s, k] of Object.entries(dg)) $(s).onchange = e => { gravarPrefsDiag({[k]: e.target.checked}); desenhar(); };
+  for (const [s, k] of Object.entries(dc)) $(s).oninput = e => { gravarPrefsDiag({[k]: e.target.value}); agendarDesenho(); };
+  $('#diag-cor-padrao').onclick = () => { gravarPrefsDiag({pos: PADRAO_DIAG.pos, neg: PADRAO_DIAG.neg}); mostrarPrefs(); desenhar(); };
+  mostrarPrefs();
   ligarPerfis();
   ligarDivisores();
   $('#camada-atual').onchange = e => { estado.M.camada_atual = e.target.value; preencherCamadaAtual(); renderCamadas(); status(`Camada atual: ${estado.M.camada_atual} — as barras novas entram nela`); };
@@ -2600,12 +2752,12 @@ export async function iniciar() {
     const v = await api('/api/vivo?desde=-1');          // pagina recarregada: volta ao ultimo modelo (UI ou Claude)
     estado.VIVO_V = v.versao;                                  // base do controle otimista (versao_base)
     if (v.modelo) { estado.VIVO_APLICANDO = true; try { carregarModelo(v.modelo, v.arq); } finally { estado.VIVO_APLICANDO = false; } }
-    else { const m = await api('/api/modelo?arq=portico_galpao.json'); carregarModelo(m.modelo, 'portico_galpao.json'); }
+    else { const m = await api('/api/modelo?arq=portico_galpao.json'); carregarModelo(m.modelo, 'portico_galpao.json', false, m.marca); }
     status('Pronto · botão direito arrasta = girar · meio = mover · roda = zoom · F5 calcula · digite B para desenhar barras');
   } catch (e) { carregarModelo({nos: [], barras: []}, null); }
   // automacao opcional via URL: #arq=...&calc&modo=diagrama&comp=My&sel=3&vista=xz
   const h = new URLSearchParams(location.hash.slice(1));
-  if (h.get('arq')) { const m = await api('/api/modelo?arq=' + encodeURIComponent(h.get('arq'))); carregarModelo(m.modelo, h.get('arq')); }
+  if (h.get('arq')) { const m = await api('/api/modelo?arq=' + encodeURIComponent(h.get('arq'))); carregarModelo(m.modelo, h.get('arq'), false, m.marca); }
   if (h.get('un')) { const [f, l] = h.get('un').split(','); UN.definir(f, l); $('#un-forca').value = UN.forca; $('#un-comp').value = UN.comp; }   // ex.: #un=kgf,cm
   if (h.get('aba_esq')) abrirAba('esq', h.get('aba_esq'));
   if (h.has('vento')) {                            // automacao: abre o assistente de vento (opcional &uf=RS)

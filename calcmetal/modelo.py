@@ -14,6 +14,7 @@ EIXOS LOCAIS DA BARRA
 GRAUS DE LIBERDADE por no: (ux, uy, uz, rx, ry, rz)
 """
 from __future__ import annotations
+import copy
 from dataclasses import dataclass, field
 from typing import Dict, List, Tuple, Optional
 
@@ -108,6 +109,7 @@ class Barra:
     so_tracao: bool = False                        # tirante: sai da analise (rigidez axial nula) se comprimido
     armadura: dict = field(default_factory=dict)   # overrides de armadura / conectores (UI / pranchas)
     mista: dict = field(default_factory=dict)      # faixa de laje da viga mista: b1_mm, b2_mm, trib_m, borda_mm, laje
+    auxiliar: bool = False                         # so transmite esforco na analise: nao e peca, nao tem peso nem verificacao
 
 
 @dataclass
@@ -160,6 +162,14 @@ class Modelo:
     def no(self, id, x, y, z, apoio=LIVRE, molas=(0.0,) * 6):
         self.nos[id] = No(id, x, y, z, tuple(apoio), tuple(molas)); return self.nos[id]
 
+    def sem_auxiliares(self):
+        """O mesmo modelo so com as barras que existem na obra (peso, lista de material, ligacoes)."""
+        if not any(b.auxiliar for b in self.barras.values()):
+            return self
+        m = copy.copy(self)
+        m.barras = {i: b for i, b in self.barras.items() if not b.auxiliar}
+        return m
+
     def barra(self, id, ni, nf, secao, material='Aco', beta=0.0, lib_i=LIVRE, lib_f=LIVRE):
         self.barras[id] = Barra(id, ni, nf, secao, material, beta, tuple(lib_i), tuple(lib_f))
         return self.barras[id]
@@ -208,6 +218,12 @@ class Modelo:
             if x.caso not in c:
                 c.append(x.caso)
         return c
+
+    @property
+    def casos_fora(self) -> List[str]:
+        """Casos com carga que nenhuma combinacao usa: o calculo os ignora."""
+        usados = {c for f in self.combinacoes.values() for c in f}
+        return [c for c in self.casos if c not in usados] if usados else []      # sem combinacoes, cada caso e calculado sozinho
 
     # --- validacao --------------------------------------------------------------
     def validar(self) -> List[str]:

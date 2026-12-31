@@ -62,6 +62,10 @@ export function status(msg, tipo) {
   s.style.color = tipo === 'erro' ? '#ff9b9b' : '';
 }
 
+// modelo com barras e nenhuma delas de concreto ou mista
+export const soAco = m => !!(m && m.barras && m.barras.length) && !(m.lajes_mistas || []).length
+  && !m.barras.some(b => /^(CONC|CT|CC|VMISTA|MISTA|PMISTA_REV|PMISTA)/i.test(b.secao || ''));
+
 export function atualizarTituloArquivo() {
   const el = $('#arquivo-atual');
   if (!el || !estado.M) return;

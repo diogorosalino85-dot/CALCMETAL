@@ -325,7 +325,7 @@ def i_enrijecido(nome, bw, bf, D, t, ri=None):
     h0 = bw_ - t_
     p['Cw'] = p['Iz'] * h0**2 / 4          # duplamente simetrico (aprox. das mesas+enrijecedores)
     p['J'] = 2 * u.J
-    return _secao(nome, p, 'IE', (bw, bf, D, t), cad)
+    return _secao(nome, p, 'IE', (bw_, bf_, D_, t_), cad)      # dims em m, como nas demais secoes
 
 
 # -------------------------------------------------------------------------------------

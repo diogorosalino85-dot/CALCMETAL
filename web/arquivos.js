@@ -11,7 +11,7 @@ const base = () => ((estado.ARQ || sugestao || 'meu_modelo').split('/').pop().re
 export async function podeDescartar() {
   return !estado.SUJO || !estado.M || !(estado.M.nos.length + estado.M.barras.length) || await confirmar('O modelo atual tem alterações não salvas.\nContinuar sem salvar?');
 }
-function aberto(m, arq, msg) { carregarModelo(m, arq); marcarSujo(!arq); if (arq) sugestao = ''; status(msg); }
+function aberto(m, arq, msg, marca) { carregarModelo(m, arq, false, marca); marcarSujo(!arq); if (arq) sugestao = ''; status(msg); }
 export const paraB64 = buf => { const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
 function baixarB64(nome, b64, tipo) {
   const bin = atob(b64), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
@@ -31,13 +31,13 @@ export async function acaoAbrir() {
   $('#abrir-filtro').oninput = e => { const q = e.target.value.toLowerCase(); $$('#modal-corpo [data-a]').forEach(b => { b.style.display = b.dataset.a.toLowerCase().includes(q) ? '' : 'none'; }); };
   $$('#modal-corpo [data-a]').forEach(b => b.onclick = () => rodar(async () => {
     if (!await podeDescartar()) return;
-    const m = await api('/api/modelo?arq=' + encodeURIComponent(b.dataset.a)); fecharModal(); aberto(m.modelo, b.dataset.a, 'Aberto: ' + b.dataset.a);
+    const m = await api('/api/modelo?arq=' + encodeURIComponent(b.dataset.a)); fecharModal(); aberto(m.modelo, b.dataset.a, 'Aberto: ' + b.dataset.a, m.marca);
   }));
   $('#abrir-pc').onclick = () => rodar(async () => {
     if (!await podeDescartar()) return;
     const w = r.janela ? await api('/api/arquivo/abrir', {}) : {sem_janela: true};
     if (w.cancelado) return;
-    if (w.modelo) { fecharModal(); return aberto(w.modelo, w.arq, 'Aberto: ' + w.arq); }
+    if (w.modelo) { fecharModal(); return aberto(w.modelo, w.arq, 'Aberto: ' + w.arq, w.marca); }
     const f = await escolherArquivo('.json'); if (f) { fecharModal(); await abrirJsonDe(f); }
   });
 }
@@ -52,17 +52,28 @@ const rodar = fn => fn().catch(e => { status(e.message.split('\n')[0], 'erro'); 
 export async function acaoSalvar() {
   if (!estado.M) return;
   if (!estado.ARQ) return acaoSalvarComo();
-  const r = await api('/api/salvar', {arq: estado.ARQ, modelo: estado.M}).catch(e => {
+  const r = await gravar(estado.ARQ).catch(e => {
     if (/nao liberada/i.test(e.message)) return null; throw e;     // programa reaberto: escolhe o arquivo de novo
   });
   if (!r) return acaoSalvarComo();
-  salvo(r.arq);
+  if (r.arq) salvo(r);
 }
-function salvo(arq) { estado.ARQ = arq; sugestao = ''; marcarSujo(false); status('Salvo: ' + arq); }
+// grava em arq; se outro programa alterou o arquivo desde que foi aberto, pergunta antes. {} = o usuario desistiu
+async function gravar(arq) {
+  const c = {arq, modelo: estado.M, marca: arq === estado.ARQ ? estado.MARCA : null};
+  const r = await api('/api/salvar', c);
+  if (!r.mudou) return r;
+  const em = new Date(r.em * 1000).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'});
+  if (!await confirmar(`O arquivo foi alterado fora desta janela em ${em}:\n${arq}\n\nSalvar por cima apaga essas alterações. Para manter as duas versões, cancele e use Salvar como.\n\nSalvar por cima?`)) {
+    status('Não salvo: o arquivo foi alterado fora desta janela.', 'erro'); return {};
+  }
+  return api('/api/salvar', {...c, forcar: true});
+}
+function salvo({arq, marca}) { estado.ARQ = arq; estado.MARCA = marca || null; sugestao = ''; marcarSujo(false); status('Salvo: ' + arq); }
 export async function acaoSalvarComo() {
   if (!estado.M) return;
   const w = await api('/api/arquivo/salvar_como', {nome: base() + '.json', modelo: estado.M});
-  if (w.arq) return salvo(w.arq);
+  if (w.arq) return salvo(w);
   if (w.cancelado) return status('Salvar como: cancelado.');
   const existe = new Set((await api('/api/arquivos')).arquivos.map(a => a.toLowerCase()));
   const sug = estado.ARQ && !/^([a-z]:|\/)/i.test(estado.ARQ) ? estado.ARQ : base() + '.json';
@@ -71,7 +82,8 @@ export async function acaoSalvarComo() {
     <button type="button" class="btn" id="salvar-baixar">Baixar uma cópia para outra pasta</button>`, async () => {
     let n = $('#salvar-nome').value.trim().replace(/\\/g, '/'); if (!n) return false; if (!/\.json$/i.test(n)) n += '.json';
     if (existe.has(n.toLowerCase()) && n !== estado.ARQ && !await confirmar(`${n} já existe. Substituir?`)) return false;
-    salvo((await api('/api/salvar', {arq: n, modelo: estado.M})).arq);
+    const r = await gravar(n); if (!r.arq) return false;
+    salvo(r);
   }, 'Salvar');
   $('#salvar-baixar').onclick = () => { baixar($('#salvar-nome').value.trim().split('/').pop().replace(/(\.json)?$/i, '.json'), JSON.stringify(estado.M, null, 1), 'application/json'); status('Cópia baixada. O modelo aberto continua o mesmo.'); };
 }

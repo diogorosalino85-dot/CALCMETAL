@@ -637,3 +637,87 @@ test('Travamentos: leitura dos nós, trava/solta e cartão da estrutura hipostá
   assert.match(h, /Grave/); assert.match(h, /&lt;b&gt; \(57,0 %\)/); assert.match(h, /value="4"/);
   assert.doesNotMatch(cartaoMecanismo({...mec, carregado: false, casos: []}), /Grave/);
 });
+
+// ---------------------------------------------------------- cores por sinal, extremos e agrupamento
+import { trechosPorSinal, extremosDiagrama, extremosDesloc, extremosUso, agruparResultados, lerPrefsDiag, PADRAO_DIAG, comAlfa } from '../web/diagramas.js';
+import { ROTULOS_CAT, garantirCasoClassificado } from '../web/cargas_ui.js';
+
+test('diagramas: parte no zero e cada trecho tem um só sinal', () => {
+  const t = trechosPorSinal([0, 1, 2, 3], [2, -2, -1, 0]);
+  assert.deepEqual(t.map(s => s.sinal), [1, -1]);
+  assert.deepEqual(t[0], {sinal: 1, x: [0, 0.5], v: [2, 0]});
+  assert.deepEqual(t[1].x, [0.5, 1, 2, 3]);
+  assert.deepEqual(trechosPorSinal([0, 1, 2], [1, 0, -1]).map(s => [s.sinal, s.x]), [[1, [0, 1, 1]], [-1, [1, 2]]]);
+  assert.equal(trechosPorSinal([0, 1], [0, 0]).length, 1);
+  assert.equal(trechosPorSinal([0, 1], [0, -3])[0].sinal, -1);
+});
+test('diagramas: máximo e mínimo só das barras pedidas, em caso e em envoltória', () => {
+  const d = {barras: {1: {x: [0, 1], My: [1, -4]}, 2: {x: [0, 2], My: [3, 0]}, 3: {x: [0, 1], My: [99, -99]}}};
+  assert.deepEqual(extremosDiagrama(d, 'My', [1, 2]), {max: {barra: 2, i: 0, x: 0, v: 3}, min: {barra: 1, i: 1, x: 1, v: -4}});
+  const e = extremosDiagrama({envoltoria: true, barras: {1: {x: [0, 1], N_max: [5, 1], N_min: [-2, -7]}}}, 'N', [1]);
+  assert.equal(e.max.v, 5); assert.equal(e.min.v, -7);
+  assert.equal(extremosDiagrama(d, 'My', []), null);
+  const u = extremosDesloc({1: [0, 0, -0.01], 2: [0.002, 0, 0.003]}, [1, 2]);
+  assert.equal(u.total.no, 1); assert.equal(u.Z.max.no, 2); assert.equal(u.Z.min.v, -0.01);
+});
+test('resultado agrupado: uma linha por viga, com o pior trecho', () => {
+  const dim = {1: {razao: 0.5, els: {razao: 0.2}, perfil: 'A'}, 2: {razao: 0.3, els: {razao: 1.1}, perfil: 'A'}, 5: {razao: 0.9, perfil: 'B'}, 6: {erro: 'x', perfil: 'C'}};
+  const g = agruparResultados([{id: 1, perfil: 'A', L: 6, barras: [1, 2]}], dim);
+  assert.deepEqual(g.map(x => x.id), [6, 1, 5]);
+  assert.equal(g[1].pior, 2); assert.equal(g[1].elu, 0.5); assert.equal(g[1].els, 1.1);
+  assert.deepEqual(extremosUso(dim, [1, 2, 5, 6]), {ELU: {barra: 5, v: 0.9}, ELS: {barra: 2, v: 1.1}});
+});
+test('preferências de cor: valor inválido volta ao padrão', () => {
+  assert.deepEqual(lerPrefsDiag('lixo'), PADRAO_DIAG);
+  assert.deepEqual(lerPrefsDiag('{"pos":"red","neg":"#112233","sinal":false}'), {...PADRAO_DIAG, neg: '#112233', sinal: false});
+  assert.equal(comAlfa('#ff8000', 0.5), 'rgba(255,128,0,0.5)');
+});
+test('caso com nome desconhecido não é classificado em silêncio', () => {
+  const antes = estado.M;
+  estado.M = {acoes: {}, peso_proprio: 'PP'};
+  garantirCasoClassificado('XYZ'); garantirCasoClassificado('SC');
+  assert.equal(estado.M.acoes.XYZ, undefined); assert.equal(estado.M.acoes.SC.categoria, 'uso_comercial');
+  estado.M = antes;
+});
+test('rótulos das categorias mostram os coeficientes que o motor usa', () => {
+  const py = fs.readFileSync(path.join(RAIZ, 'calcmetal', 'acoes.py'), 'utf8');
+  const bloco = n => py.slice(py.indexOf(n + ' = {'), py.indexOf('}', py.indexOf(n + ' = {')));
+  const g = {}, q = {}, psi = {}, n = s => parseFloat(s.replace(',', '.'));
+  for (const m of bloco('GAMA_G').matchAll(/'(\w+)': \(([\d.]+)/g)) g[m[1]] = +m[2];
+  for (const m of bloco('GAMA_Q').matchAll(/'(\w+)': ([\d.]+)/g)) q[m[1]] = +m[2];
+  for (const m of bloco('PSI').matchAll(/'(\w+)': \(([\d.]+)/g)) psi[m[1]] = +m[2];
+  assert.ok(Object.keys(g).length >= 8 && Object.keys(psi).length >= 11);
+  for (const k in g) assert.equal(n(/γg=([\d,]+)/.exec(ROTULOS_CAT[k])[1]), g[k], k);
+  for (const k in psi) {
+    assert.equal(n(/γq=([\d,]+)/.exec(ROTULOS_CAT[k])[1]), q[k] ?? 1.5, k);
+    assert.equal(n(/ψ0=([\d,]+)/.exec(ROTULOS_CAT[k])[1]), psi[k], k);
+  }
+});
+
+test('apoios e emendas: campo vazio fica automático, vírgula vale e texto dá erro', async () => {
+  const {lerApoio} = await import('../web/ferramentas.js');
+  const campos = [{id: 'fck', rotulo: 'fck', padrao: 20}, {id: 'tp', rotulo: 'espessura', padrao: null}, {id: 'fck_ok', rotulo: 'ok', padrao: false, sim_nao: true}];
+  const ler = v => lerApoio(campos, id => v[id]);
+  assert.deepEqual(ler({fck: '20', tp: '', fck_ok: false}), {});
+  assert.deepEqual(ler({fck: '25', tp: '9,5', fck_ok: true}), {fck: 25, tp: 9.5, fck_ok: true});
+  assert.throws(() => ler({fck: 'abc', tp: '', fck_ok: false}), /valor inválido/);
+});
+
+test('unidades.js: texto do motor segue a unidade da tela', async () => {
+  const { unTxt } = await import('../web/unidades.js');
+  UN.definir('kgf', 'm');
+  assert.equal(unTxt('ate 1.04 kN.m aqui'), 'ate 106 kgf·m aqui');
+  assert.equal(unTxt('V = 0.5 kN, 3 kN/m'), 'V = 50,99 kgf, 3 kN/m');
+  UN.definir('kN', 'm');
+  assert.equal(unTxt('V = 0.5 kN'), 'V = 0,50 kN');
+});
+
+test('estado.js: soAco reconhece modelo so de aco', async () => {
+  const { soAco } = await import('../web/estado.js');
+  const m = (...s) => ({ barras: s.map(secao => ({ secao })) });
+  assert.equal(soAco(m('Ue 200x75x25x2.25', 'CU 200x50x3.35', 'TR 70x70x3')), true);
+  assert.equal(soAco(m('Ue 200x75x25x2.25', 'CONC 200x500')), false);
+  assert.equal(soAco(m('VMISTA W 250 x 32.7 + 120x1500')), false);
+  assert.equal(soAco(m()), false);
+  assert.equal(soAco({ ...m('W 200 x 35.9'), lajes_mistas: [{}] }), false);
+});

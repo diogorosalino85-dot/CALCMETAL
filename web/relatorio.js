@@ -1,7 +1,7 @@
 // CalcMetal - relatorio grafico (aba Relatorio + janela de impressao)
 // Monta HTML autocontido a partir do resultado do calculo (RES) e do modelo (M).
 import { estado, api, status, baixar } from './estado.js';
-import { UN } from './unidades.js';
+import { UN, unTxt } from './unidades.js';
 import { memoriaVentoHTML } from './memoria_vento.js';
 
 export const REL = {env: null, html: ''};
@@ -163,6 +163,7 @@ export function textoSd(s) {
   if (!s || s.N === undefined) return '';
   const p = ['N', 'My', 'Mz', 'Vz', 'Vy', 'T'].map(k => [k, UN.E(k, s[k]), UN.rE(k)])
     .filter(([k, v]) => Math.abs(v) > 1e-6 || k === 'N' || k === 'My');
+  if (s.FRd) return `${s.comb} · nó ${s.no}\nFSd = ${rfS(UN.F(s.F))} ${UN.f}\nFRd = ${rfS(UN.F(s.FRd))} ${UN.f}\napoio = ${rfS(s.c * 1000)} mm`;
   return `${s.comb} · x = ${rfS(UN.L(s.x))} ${UN.l}\n` + p.map(([k, v, u]) => `${k}Sd = ${rfS(v)} ${u}`).join('\n');
 }
 export function pontoCritico(d) {
@@ -224,7 +225,7 @@ export function gerarRelatorio() {
   const i2 = RES.info2 || {};
   h += `<section><h2>1. Resumo</h2><p class="exp">Situação geral da estrutura. Uma barra passa quando o aproveitamento ELU (resistência) e o ELS (deslocamento) ficam até 100%.</p>
   <div class="tiles">
-    <div class="tile"><div class="l">Situação</div><div class="v">${RES.n_falha ? `${RES.n_falha} não passa${RES.n_falha > 1 ? 'm' : ''}` : 'Tudo OK'}</div>
+    <div class="tile"><div class="l">Situação</div><div class="v">${RES.n_falha ? `${RES.n_falha} não passa${RES.n_falha > 1 ? 'm' : ''}` : 'Barras OK'}</div>
       <div class="d">${RES.n_falha ? relStatus(2, `${RES.n_ok} OK · ${RES.n_falha} falha${RES.n_falha > 1 ? 's' : ''}`) : relStatus(0, `${RES.n_ok} barras OK`)}${nAlerta ? ` · ${nAlerta} acima de ${Math.round(LIM_ALERTA * 100)}%` : ''}</div></div>
     <div class="tile"><div class="l">Peso total de aço</div><div class="v">${rf(RES.peso_total, 1)} kg</div><div class="d">${rfS(UN.F(RES.peso_total * 9.80665 / 1000))} ${UN.f}</div></div>
     <div class="tile"><div class="l">Maior aproveitamento ELU</div><div class="v">${pior ? relPct(D[pior].razao) : '—'}</div>
@@ -237,6 +238,9 @@ export function gerarRelatorio() {
   </div>`;
   const avisos = (RES.avisos || []).concat(comErro.map(id => `Barra ${id}: ${D[id] ? D[id].erro : 'sem resultado'}`));
   if (avisos.length) h += `<ul class="avisos">${avisos.map(a => `<li>${re(a)}</li>`).join('')}</ul>`;
+  const pend = RES.falta || RES.pendencias || [];
+  if (pend.length) h += `<h3 style="margin:12px 0 4px">Não verificado ou com valor suposto</h3><p class="exp">O OK das barras não cobre estes itens.</p><ul class="avisos">` +
+    pend.map(p => `<li><b>${re(p.titulo)}.</b> ${re(unTxt(p.texto))}${p.barras.length ? ` <span class="exp">Barras ${p.barras.slice(0, 20).join(', ')}${p.barras.length > 20 ? '…' : ''}.</span>` : (p.nos || []).length ? ` <span class="exp">Nós ${p.nos.slice(0, 20).join(', ')}${p.nos.length > 20 ? '…' : ''}.</span>` : ''}</li>`).join('') + '</ul>';
   h += `<h3 style="margin:12px 0 4px">Barras mais solicitadas</h3>${tabelaCriticas(ids, D, R, util)}`;
   h += '</section>';
 
@@ -350,6 +354,13 @@ export function gerarRelatorio() {
       ${LMt.perfis.map(p => `<tr><td>${re(p.perfil)}</td><td class="n">${p.n_pecas}</td><td class="n">${rfS(UN.L(p.comprimento))}</td><td class="n">${rf(p.kg, 1)}</td><td class="n">${p.barras_comerciais}</td><td class="n">${rf(p.kg_compra, 1)}</td><td class="n">${rf(p.aproveitamento * 100, 1)}%</td>
         <td>${p.pecas.map(c => `${Math.round(c.L * 1000)}×${c.qtd}${c.emenda ? ' (emenda)' : ''}`).join(', ')}</td></tr>`).join('')}
       <tr><td><b>Total</b></td><td></td><td></td><td class="n"><b>${rf(LMt.total_kg, 1)}</b></td><td></td><td class="n"><b>${rf(LMt.total_compra_kg, 1)}</b></td><td></td><td></td></tr></tbody></table></div>`;
+    const mt = RES.material;
+    if (mt && mt.chapas.length) h += `<p class="exp">Chapas das ligações. Peso das peças cortadas, sem perda de chapa.</p>
+      <div class="tab-wrap"><table><thead><tr><th>marca</th><th class="n">chapa (mm)</th><th class="n">qtd</th><th class="n">kg/peça</th><th class="n">kg</th></tr></thead><tbody>
+      ${mt.chapas.map(c => `<tr><td><b>${re(c.marca)}</b></td><td class="n">${Math.round(c.dims_mm[0])} × ${Math.round(c.dims_mm[1])} × ${rf(c.t, 1)}</td><td class="n">${c.qtd}</td><td class="n">${rf(c.kg_un, 2)}</td><td class="n">${rf(c.kg, 1)}</td></tr>`).join('')}
+      <tr><td><b>Total</b></td><td></td><td></td><td></td><td class="n"><b>${rf(mt.total_chapas_kg, 1)}</b></td></tr></tbody></table></div>
+      <p class="exp">${mt.fixadores.map(f => `${f.qtd} × ${re(f.item)} (${f.marcas.join(', ')})`).join('. ')}${mt.fixadores.length ? '. ' : ''}<b>Compra com as chapas: ${rf(mt.total_compra_geral_kg, 1)} kg.</b></p>`;
+    if (mt && mt.n_sem_detalhe) h += `<p class="exp">${mt.n_sem_detalhe} apoio(s) ou emenda(s) sem detalhe que atenda: chapas e chumbadores deles não estão na lista.</p>`;
     if (LMt.marcas && LMt.marcas.length) h += `<p class="exp">Peças de fabricação por marca (B banzo, D diagonal, M montante, P pilar). Trechos colineares do banzo com o mesmo perfil formam uma peça só. Comprimento entre nós; corte das pontas em graus com o eixo da peça (90 = reto).</p>
       <div class="tab-wrap"><table><thead><tr><th>marca</th><th>perfil</th><th class="n">qtd</th><th class="n">compr. (mm)</th><th>corte das pontas</th><th class="n">kg/peça</th><th class="n">kg</th></tr></thead><tbody>
       ${LMt.marcas.map(k => `<tr><td><b>${re(k.marca)}</b></td><td>${re(k.perfil)}</td><td class="n">${k.qtd}</td><td class="n">${Math.round(k.L * 1000)}${k.emenda ? ' (emenda)' : ''}</td>

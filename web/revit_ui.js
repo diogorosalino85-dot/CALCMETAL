@@ -1,7 +1,8 @@
 // CalcMetal - Interface Desktop estilo Autodesk Revit
 // Controla: Ribbon com abas e recolhimento, QAT (Undo/Redo), Abas de Vistas,
 // Arvore do Projeto (Project Browser), Docking Panels e Barra de Status.
-import { estado, hooks, $, $$, esc, num, corUso, casos, mapaNos, status, proxId } from './estado.js';
+import { estado, hooks, $, $$, esc, num, corUso, casos, mapaNos, status, proxId, soAco } from './estado.js';
+import { UN, vUN } from './unidades.js';
 import { CAD, salvarEstado } from './cad.js';
 import { VINC } from './vinculos.js';
 import { abrirAba, localizar, ajustar, desenhar, selecionar, renderSelecao, renderCargas, alterado, objetoEm } from './app.js';
@@ -105,6 +106,17 @@ function _usoBadge(bid) {
   return `<span class="arv-uso" style="color:${corUso(r)}">${Math.round(r * 100)}%</span>`;
 }
 
+// modelo so de aco: concreto, laje e mista ficam recolhidos (o botao "Concreto e mista" mostra)
+let outrosMat = false;
+function _marcarMateriais() {
+  const aco = soAco(estado.M), esconder = aco && !outrosMat;
+  $$('[data-outro-mat]').forEach(b => { b.hidden = esconder; });
+  const bt = $('#rb-outros-mat');
+  bt.hidden = !aco;
+  bt.setAttribute('aria-expanded', String(!esconder));
+  $('span', bt).textContent = esconder ? 'Concreto e mista' : 'Só aço';
+}
+
 export function renderArvoreProjeto() {
   const el = $('#arvore-projeto');
   if (!el) return;
@@ -116,7 +128,7 @@ export function renderArvoreProjeto() {
 
   // 0. Filtros rapidos de disciplina (Concreto / Mistas / Metalica)
   const D = estado.DISCIPLINAS || {concreto: true, mista: true, metalica: true};
-  const discHTML = `<div class="arv-disc" aria-label="Filtro por disciplina">
+  const discHTML = soAco(M) ? '' : `<div class="arv-disc" aria-label="Filtro por disciplina">
     <label title="Mostrar/ocultar barras de concreto armado"><input type="checkbox" data-disc="concreto" ${D.concreto ? 'checked' : ''}><span class="dot" style="background:#94a3b8"></span>Concreto</label>
     <label title="Mostrar/ocultar vigas e pilares mistos"><input type="checkbox" data-disc="mista" ${D.mista ? 'checked' : ''}><span class="dot" style="background:#0f766e"></span>Mistas</label>
     <label title="Mostrar/ocultar estrutura metálica"><input type="checkbox" data-disc="metalica" ${D.metalica ? 'checked' : ''}><span class="dot" style="background:#2f6fd6"></span>Metálica</label>
@@ -190,7 +202,7 @@ export function renderArvoreProjeto() {
   const tabHTML = [
     ['resultados', 'Verificação ELU / ELS (Tabela)', ICON.res],
     ['lista-material', 'Lista de Material e Corte', ICON.tabela],
-    ['ligacoes-soldadas', 'Ligações Soldadas (Treliças)', ICON.tabela],
+    ['ligacoes', 'Ligações', ICON.tabela],
     ['relatorio', 'Relatório / Memória de Cálculo', ICON.tabela],
   ].map(([k, rot, ico]) => `<button type="button" class="arv-item" data-arv-acao="${k}">${ico}<span>${rot}</span></button>`).join('');
 
@@ -412,7 +424,9 @@ export function initRevitUI() {
   };
 
   // 9. Registra hooks e faz render inicial
-  hooks.posAtualizarModelo.push(renderArvoreProjeto);
+  hooks.posAtualizarModelo.push(renderArvoreProjeto, _marcarMateriais);
+  $('#rb-outros-mat').onclick = () => { outrosMat = !outrosMat; _marcarMateriais(); };
+  _marcarMateriais();
   hooks.posRenderSelecao.push(_atualizarContadorSelecao);
 
   // 10. Tema escuro (Dark CAD) persistido em localStorage
@@ -684,15 +698,19 @@ function _initCargaDireta() {
   if (!tog || !inpQ || !tela) return;
   const cd = estado.CARGA_DIRETA;
 
-  inpQ.oninput = () => { cd.qz = num(inpQ.value); desenhar(); };
+  // o campo segue a unidade da tela; cd.qz fica em kN/m
+  const rotQ = () => { inpQ.nextElementSibling.textContent = UN.q; inpQ.value = vUN(+UN.Q(cd.qz || -5).toPrecision(4)); };
+  UN.aoMudar(rotQ); rotQ();
+  const mostraQ = () => `${vUN(+UN.Q(cd.qz).toPrecision(4))} ${UN.q}`;
+  inpQ.oninput = () => { cd.qz = UN.iQ(num(inpQ.value)); desenhar(); };
   tog.onclick = () => {
     cd.ativo = !cd.ativo;
-    cd.qz = num(inpQ.value) || -5;
+    cd.qz = UN.iQ(num(inpQ.value)) || -5;
     cd.barraHover = null;
     tog.classList.toggle('ativo', cd.ativo);
     tog.textContent = cd.ativo ? 'Aplicando (Esc)' : 'Aplicar clicando';
     tela.style.cursor = cd.ativo ? 'crosshair' : '';
-    status(cd.ativo ? `Modo Carga Direta: clique numa barra para aplicar qz = ${cd.qz} kN/m (Esc sai).` : '');
+    status(cd.ativo ? `Modo Carga Direta: clique numa barra para aplicar qz = ${mostraQ()} (Esc sai).` : '');
     desenhar();
   };
 
@@ -719,7 +737,7 @@ function _initCargaDireta() {
     });
     renderCargas();
     alterado();
-    status(`Carga qz = ${cd.qz} kN/m aplicada na barra ${hit.id} (caso ${caso}). Ctrl+Z desfaz.`);
+    status(`Carga qz = ${mostraQ()} aplicada na barra ${hit.id} (caso ${caso}). Ctrl+Z desfaz.`);
   }, true);
   window.addEventListener('keydown', e => {
     if (e.key === 'Escape' && cd.ativo) tog.click();

@@ -13,6 +13,12 @@ Parametros por barra (JSON, chave "flambagem"):
                    NBR 8800 5.2.5 (L e U laminados, T: Ct = 1 - ec/Lc, 0,60 a 0,90)
   An0_Ag      : An0/Ag para ruptura da secao liquida fora da ligacao (NBR 14762: gama 1,35; padrao 1,0);
                 na NBR 8800 vale como An/Ag (Ct = 1,0) quando nao ha ligacao nem Ct_An
+  Lb_inf      : distancia entre travamentos da mesa INFERIOR (m), usada na FLT onde o momento a comprime
+                (momento negativo). Padrao: o mesmo Lb da mesa superior
+  c_apoio     : largura do apoio (m) para o esmagamento da alma (NBR 14762 Anexo D). Padrao: largura da barra
+                que apoia a viga; sem barra, 20 mm (minimo do Anexo D), e nesse caso
+                o programa pede o apoio minimo em vez de reprovar. 0 = ligada pela alma, nao verifica
+                (padrao em terca e travessa, parafusadas pela alma)
   a           : perfis compostos (2L, 2U): espacamento das ligacoes entre os 2 perfis (m);
                 verifica a/r_i <= 1/2 da esbeltez maxima da barra composta (sem 'a' nao verifica)
   aplicacao   : altura de aplicacao da carga transversal p/ FLT: "centro" | "superior" | "inferior".
@@ -33,6 +39,7 @@ Chaves de ELS: "funcao": viga | viga_cobertura | terca | travessa | viga_piso | 
                "limite_flecha": 250 (L/250). Padrao em LIMITES_PADRAO; 0 = nao verificar a flecha.
   Pilar automatico: 'pilar_andar' (h/500) se o modelo tiver 2 ou mais niveis de vigas horizontais
   (edificacao de 2+ pavimentos); senao 'pilar' (galpao / 1 pavimento, H/300).
+  Viga dividida em trechos: a flecha tambem e medida entre os apoios da viga inteira (elementos.py).
   Balanco (ponta livre detectada ou funcao 'balanco'): flecha da ponta, limite sobre 2L.
   Lb < L sem Cb informado: travamentos igualmente espacados, Cb calculado em cada trecho.
 """
@@ -41,6 +48,8 @@ import math
 import numpy as np
 from . import nbr14762, nbr8800, nbr6118, nbr8800_mistas, nbr8800_pilares_mistos
 from .comum import norma_da_secao, cb as calc_cb
+from .. import progresso
+from .elementos import Elementos
 
 # NBR 8800:2024 Anexo B (Tabela B.1) - L/limite; 0 = nao verifica. Balanco: limite aplicado sobre 2L.
 # Pilares: deslocamento horizontal relativo entre as pontas da barra (galpao: topo x base H/300;
@@ -55,6 +64,7 @@ FUNCOES_PILAR = ('pilar', 'pilar_andar', 'pilar_fechamento')
 LAM_COMP, LAM_TRAC = 200.0, 300.0
 COMPOSTOS_FSM = ('2L', '2LF', '2U', '2Ue', 'CU', 'IE')
 CB_DESESTAB = 1.4               # Helwig/AISC: Cb* = Cb / 1,4 com carga na mesa superior (vao)
+ESMAGAMENTO = 'esmagamento da alma (An. D)'
 KL_BALANCO_DESESTAB = 2.0       # AS 4100 Tab. 5.6.3: balanco com carga na mesa superior
 
 
@@ -75,6 +85,7 @@ def comprimentos(b, L, L_trav=None):
     trav = bool(L_trav) and not any(k in p for k in ('Lz', 'Kz', 'Lt', 'Kt', 'Lb'))
     return dict(Ly=Ly, Lz=Lz, Lt=Lt, Lb=p.get('Lb', Lz), Cb=p.get('Cb'), Ct_An=p.get('Ct_An'),
                 An0_Ag=p.get('An0_Ag', 1.0), ligacao=p.get('ligacao'), a=p.get('a'), aplicacao=p.get('aplicacao'),
+                Lb_inf=p.get('Lb_inf'),
                 L_trav=L_trav if trav else None)
 
 
@@ -215,8 +226,13 @@ def dimensionar(an, elu, els, n=21):
                '(chapas espacadoras, solda) nao e considerada - confira os modos locais se o par for muito esbelto.')
         if msg not in an.avisos:
             an.avisos.append(msg)
-    return {bid: verificar_barra(an, b, elu, els, n, grau=g, multi=mp, trav=tv, locais=loc, glob=gl)
-            for bid, b in m.barras.items()}
+    out = {}
+    for bid, b in m.barras.items():
+        progresso.passo()
+        if b.auxiliar:
+            continue
+        out[bid] = verificar_barra(an, b, elu, els, n, grau=g, multi=mp, trav=tv, locais=loc, glob=gl)
+    return out
 
 
 def _escala_desloc_pilar(an, bid, d_xy, sec0, sec) -> float:
@@ -284,6 +300,8 @@ def verificar_barra(an, b, elu, els, n=21, sec=None, grau=None, multi=None, trav
     if desestab and balanco:
         comp['Lb'] = comp['Lb'] * KL_BALANCO_DESESTAB
         comp['Lt_flt'] = comp['Lt'] * KL_BALANCO_DESESTAB
+        if comp['Lb_inf']:
+            comp['Lb_inf'] = comp['Lb_inf'] * KL_BALANCO_DESESTAB
     r = dict(barra=bid, perfil=sec.nome, norma=norma, L=L, comp=comp, erro=None)
     try:
         R = mod.resistencias(sec, mat, comp)
@@ -292,7 +310,11 @@ def verificar_barra(an, b, elu, els, n=21, sec=None, grau=None, multi=None, trav
         return r
     tirante = bool(getattr(b, 'so_tracao', False))
     carregado = tirante and tirante_carregado(m, bid)
-    flex_cache = {}
+    flex_cache, flex_inf = {}, {}
+    # mesa inferior comprimida: My > 0 com o z local para cima (o sinal acompanha a barra girada)
+    s_inf = 1.0 if an.barras_calc[bid].R[2][2] >= 0 else -1.0
+    Lb_inf = comp['Lb_inf'] if not vert else None
+    neg = 0.0                       # maior momento que comprime a mesa inferior
     lam = max(comp['Ly'] / sec.ry, comp['Lz'] / sec.rz)          # maior indice de esbeltez KL/r
     pior = (0.0, '', '', 0.0)       # razao, verificacao, combinacao, x
     por_verif = {}
@@ -309,11 +331,21 @@ def verificar_barra(an, b, elu, els, n=21, sec=None, grau=None, multi=None, trav
                 cbs = [round(calc_cb(e['My']), 3)] * n
             if desestab:                      # Helwig/AISC: carga na mesa superior
                 cbs = [round(c / CB_DESESTAB, 3) for c in cbs]
+        cbs_inf = cbs
+        if Lb_inf and comp['Cb'] is None and not balanco:
+            # travamento mais espacado que a barra: o diagrama do trecho inteiro nao esta aqui -> Cb = 1,0
+            cbs_inf = cb_trechos(e, L, Lb_inf) if Lb_inf < L * 0.999 else [1.0] * n
+        neg = max(neg, float(np.max(s_inf * np.asarray(e['My']))))
         for i in range(n):
             Cb = cbs[i]
             if Cb not in flex_cache:
                 flex_cache[Cb] = R['_flex_y'](Cb)
             MyRd = flex_cache[Cb]
+            if Lb_inf and s_inf * e['My'][i] > 0:
+                Cb = cbs_inf[i]
+                if Cb not in flex_inf:
+                    flex_inf[Cb] = R['_flex_y_inf'](Cb)
+                MyRd = flex_inf[Cb]
             Ni = max(float(e['N'][i]), 0.0) if tirante else e['N'][i]      # tirante comprimido sai da analise
             pontos = (mod.verificar_ponto(R, Ni, e['Vy'][i], e['Vz'][i], e['My'][i], e['Mz'][i], MyRd)
                       if carregado or not tirante else [('tracao', Ni / R['NtRd'])])
@@ -336,6 +368,18 @@ def verificar_barra(an, b, elu, els, n=21, sec=None, grau=None, multi=None, trav
                 por_verif[verif] = (lam / lim_l, nome, float(e['x'][i]), cbs[i], sd)
                 if conta and lam / lim_l > pior[0]:
                     pior = (lam / lim_l, verif, nome, float(e['x'][i]))
+    # forca concentrada na alma sem enrijecedor (reacao de apoio ou viga que chega)
+    if norma == 'NBR 14762' and not tirante and not vert and elu:
+        esm = Elementos.de(an).esmagamento(bid, elu, sec, mat)
+        r['esmagamento'] = esm
+        if isinstance(esm, dict) and not esm.get('conferir'):
+            i = 0 if esm['no'] == b.ni else -1
+            e = an.resultado(esm['comb']).esforcos(bid, n)
+            sd = {k: float(e[k][i]) for k in ('N', 'Vy', 'Vz', 'T', 'My', 'Mz')}
+            sd.update({k: esm[k] for k in ('F', 'FRd', 'c', 'origem', 'no')})
+            por_verif[ESMAGAMENTO] = (esm['razao'], esm['comb'], float(e['x'][i]), None, sd)
+            if esm['razao'] > pior[0]:
+                pior = (esm['razao'], ESMAGAMENTO, esm['comb'], float(e['x'][i]))
     # ELS
     # barra de trelica (My e Mz liberados nas 2 pontas) -> 'diagonal' (sem ELS): a diferenca de
     # deslocamento entre as pontas e giro de corpo rigido, nao deformacao da barra (ex.: montante
@@ -384,6 +428,19 @@ def verificar_barra(an, b, elu, els, n=21, sec=None, grau=None, multi=None, trav
                 worst = (d, nome)
         els_r = dict(desloc=worst[0], comb=worst[1], limite=Lref / lim, razao=worst[0] / (Lref / lim),
                      tipo='deslocamento horizontal' if funcao in FUNCOES_PILAR else 'flecha', L_lim=lim, aprox=troca, balanco=modo_balanco)
+        # viga dividida em trechos: a flecha que importa e a do vao entre apoios, nao a de cada trecho
+        vao = (Elementos.de(an).flecha_vao(bid, els)
+               if funcao not in FUNCOES_PILAR + ('diagonal', 'tirante') else None)
+        if vao and vao['comb']:
+            dv = vao['desloc'] * ky
+            lim_v = (2 if vao['balanco'] else 1) * vao['L'] / lim
+            els_r['vao'] = dict(desloc=dv, comb=vao['comb'], limite=lim_v, razao=dv / lim_v, L=vao['L'],
+                                balanco=vao['balanco'], no_i=vao['no_i'], no_f=vao['no_f'], barras=vao['barras'])
+            if dv / lim_v > els_r['razao']:
+                els_r['trecho'] = {k: els_r[k] for k in ('desloc', 'comb', 'limite', 'razao')}
+                els_r.update(desloc=dv, comb=vao['comb'], limite=lim_v, razao=dv / lim_v, balanco=vao['balanco'],
+                             tipo=f'flecha do {"balanço" if vao["balanco"] else "vão"} de {vao["L"]:.2f} m '
+                                  f'(nós {vao["no_i"]}-{vao["no_f"]})')
         # edificio de 2+ pavimentos: topo da prumada em relacao a base <= H/400 (NBR 8800:2024 Tabela B.1)
         if glob is None and multi and funcao == 'pilar_andar':
             glob = colunas_globais(m)
@@ -405,5 +462,5 @@ def verificar_barra(an, b, elu, els, n=21, sec=None, grau=None, multi=None, trav
                              tipo=f'deslocamento do topo da prumada (nós {nb}-{nt}, H = {H:.2f} m)')
     r.update(R={k: v for k, v in R.items() if not k.startswith('_') and k != 'crit'},
              razao=pior[0], verif=pior[1], comb=pior[2], x=pior[3], por_verif=por_verif,
-             MyRd=flex_cache, els=els_r, funcao=funcao, esbeltez=lam)
+             MyRd=flex_cache, MyRd_inf=flex_inf, M_neg=neg, els=els_r, funcao=funcao, esbeltez=lam)
     return r

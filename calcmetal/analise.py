@@ -1,13 +1,16 @@
 """Analise linear elastica de porticos espaciais (metodo da rigidez direta)."""
 from __future__ import annotations
 import warnings
+from functools import lru_cache
 from dataclasses import dataclass, field
 from typing import Dict, List
 import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
-from scipy.linalg import solve_banded
+from scipy.linalg import cholesky_banded, solve_banded
+from scipy.sparse.csgraph import reverse_cuthill_mckee
 
+from . import progresso
 from .modelo import Modelo
 from .elemento import (eixos_locais, matriz_transformacao, rigidez_local,
                        carga_equivalente_local, condensar, geometrica_local, forca_pontual_local, carga_parcial_local)
@@ -31,6 +34,27 @@ class _BarraCalc:
     E: float; Iy: float; Iz: float
     k_full: np.ndarray = None   # nao condensada (2a ordem)
     A: float = 0.0
+
+
+@lru_cache(maxsize=4096)
+def _pontos(L, n):
+    x = np.linspace(0.0, L, n)
+    x.setflags(write=False)
+    return x
+
+
+def _cholesky(K):
+    """Fatora K so para saber se e positiva definida (LinAlgError se nao for). Renumerar os graus de liberdade nao muda
+    a resposta e deixa a matriz em faixa estreita, bem mais rapida que a cheia."""
+    p = reverse_cuthill_mckee(K.tocsr(), symmetric_mode=True)
+    c = K.tocsr()[p][:, p].tocoo()
+    n, faixa = K.shape[0], int(np.max(c.row - c.col, initial=0))
+    if faixa > n // 3:
+        return np.linalg.cholesky(K.toarray())
+    b = c.row >= c.col
+    ab = np.zeros((faixa + 1, n))
+    ab[c.row[b] - c.col[b], c.col[b]] = c.data[b]
+    return cholesky_banded(ab, lower=True, check_finite=False)
 
 
 @dataclass
@@ -64,10 +88,17 @@ class Resultado:
             return self._cache[chave]
         bc = self.analise.barras_calc[barra]
         L = bc.L
-        xs = np.linspace(0.0, L, n)
+        xs = _pontos(L, n)
         if n < 801:      # integra numa malha fina e interpola nos pontos pedidos
             e = self.esforcos(barra, 801)
-            out = {k: (xs if k == 'x' else np.interp(xs, e['x'], v)) for k, v in e.items()}
+            if n > 1 and 800 % (n - 1) == 0:              # os pontos pedidos ja sao pontos da malha fina
+                p = 800 // (n - 1)
+                out = {k: (xs if k == 'x' else v[::p].copy()) for k, v in e.items()}
+            else:
+                out = {k: (xs if k == 'x' else np.interp(xs, e['x'], v)) for k, v in e.items()}
+            # a malha fina (9 x 801 valores por barra e combinacao) passava de 1 GB com 500 barras: so ficam os
+            # pontos pedidos; outra quantidade de pontos refaz a malha
+            self._cache.pop(('e', barra, 801), None)
             self._cache[chave] = out
             return out
         x = xs
@@ -722,7 +753,7 @@ class Analise:
             raise ErroAnalise('2a ordem nao convergiu - possivel instabilidade global (carga proxima da critica).')
         if Kff.shape[0] and Kff.shape[0] <= 3000:
             try:
-                np.linalg.cholesky(Kff.toarray())
+                _cholesky(Kff)
             except np.linalg.LinAlgError:
                 raise ErroAnalise('INSTABILIDADE: matriz de rigidez tangente nao positiva definida '
                                   '(cargas acima da critica de flambagem global).')
@@ -764,6 +795,7 @@ class Analise:
             dirs.append(1)
         variantes, b2s, prontos = [], {}, {}
         for nome in elu:
+            progresso.passo()
             _, _, _, P_lin = self._carga_combinada(nome)
             vtot = float(np.maximum(0, -P_lin[2::6]).sum())
             opcoes = [None]
@@ -840,6 +872,7 @@ class Analise:
         reac, desl = {}, {}
         locais, b_loc = self.combos_locais(nomes), self.barras_locais
         for nome in nomes:
+            progresso.passo()
             r = self.resultado(nome)
             loc = nome in locais
             for b in self.barras_calc:

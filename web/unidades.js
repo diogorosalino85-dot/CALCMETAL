@@ -59,5 +59,13 @@ export function fmtS(v) {
 }
 export const fmtP = v => fmtS(UN.P(v));        // pressao (interno kN/m2)
 
+// texto vindo do motor com valores em kN ou kN.m -> unidade da interface ("ate 1.04 kN.m" -> "ate 106,05 kgf·m")
+export function unTxt(t) {
+  return String(t).replace(/(\d+(?:[.,]\d+)?) kN(?:([.·])m)?(?![\w/²])/g, (_, n, mom) => {
+    const v = +n.replace(',', '.'), x = mom ? UN.M(v) : UN.F(v);
+    return `${x.toFixed(Math.abs(x) >= 100 ? 0 : 2).replace('.', ',')} ${mom ? UN.m : UN.f}`;
+  });
+}
+
 // valor convertido para um campo editavel (sem ruido de ponto flutuante: 0.30000000000000004 -> 0.3)
 export function vUN(v) { return (v === undefined || v === null || v === '') ? '' : String(+Number(v).toPrecision(10)); }

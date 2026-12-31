@@ -75,6 +75,7 @@ def de_dict(d) -> Modelo:
         br.so_tracao = bool(b.get('so_tracao', False))
         br.armadura = dict(b.get('armadura') or {})
         br.mista = dict(b.get('mista') or {})
+        br.auxiliar = bool(b.get('auxiliar', False))
     for c in d.get('cargas_nodais', []):
         m.carga_no(c['caso'], c['no'], *(c.get(k, 0.0) for k in ('Fx', 'Fy', 'Fz', 'Mx', 'My', 'Mz')))
     for c in d.get('cargas_barras', []):

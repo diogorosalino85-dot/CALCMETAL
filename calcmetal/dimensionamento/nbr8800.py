@@ -348,7 +348,8 @@ def resistencias(sec, mat, comp):
                 NtRd=tracao(sec, mat, Ct_An, comp.get('An0_Ag', 1.0)), ct=ct,
                 VyRd=cortante(sec, mat, 'y'), VzRd=cortante(sec, mat, 'z'),
                 MzRd=flexao(sec, mat, 'z', Ly, Lt, 1.0),       # FLT no eixo z: deslocamento lateral em torno de y (Ly)
-                _flex_y=lambda Cb: flexao(sec, mat, 'y', Lb, comp.get('Lt_flt', Lt), Cb))
+                _flex_y=lambda Cb: flexao(sec, mat, 'y', Lb, comp.get('Lt_flt', Lt), Cb),
+                _flex_y_inf=lambda Cb: flexao(sec, mat, 'y', comp['Lb_inf'], max(comp.get('Lt_flt', Lt), comp['Lb_inf']), Cb))
 
 
 def verificar_ponto(R, N, Vy, Vz, My, Mz, MyRd):

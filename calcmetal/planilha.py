@@ -201,10 +201,16 @@ def exportar(d: dict, r: dict | None = None) -> bytes:
             fl = r['es']['flecha'].get(bid)
             esf.append(l + [float(fl[0]) * 1000 if fl else None])
         rea = [[no] + [float(v) for g in lst for v in (g[0], g[2])] for no, lst in r['ev']['reacoes'].items()]
-        from . import lista_material as LM
+        from . import detalhamento as DT, lista_material as LM
         try:
-            lm = LM.lista(r['an'].m)
+            try:
+                solda = DT.do_calculo(r, d.get('detalhamento'))
+            except Exception:                                  # opcao de detalhe invalida: a lista sai so com os perfis
+                solda = None
+            lm = LM.lista(r['an'].m, solda=solda)
             mat = [[p['perfil'], p['n_pecas'], p['comprimento'], p['kg'], p['barras_comerciais'], p['kg_compra']] for p in lm['perfis']]
+            mat += [[f'{c["marca"]} chapa {c["dims_mm"][0]:g}x{c["dims_mm"][1]:g}x{c["t"]:g} mm', c['qtd'], None, c['kg'], None, c['kg']] for c in lm['chapas']]
+            mat += [[f['item'], f['qtd'], None, None, None, None] for f in lm['fixadores']]
         except Exception:
             mat = []
         pares = lambda cs, u: [f'{c} {q} ({u(c)})' for c in cs for q in ('mín', 'máx')]

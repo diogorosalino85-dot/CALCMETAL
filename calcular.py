@@ -41,6 +41,8 @@ def main(caminho, detalhado=False):
 def executar(m, nome='modelo', base=None, detalhado=False):
     """Analisa, dimensiona e monta o relatorio. Retorna dict com texto, analise, combinacoes,
     envoltorias e dimensionamento. Se base for dado, grava os arquivos de saida."""
+    from calcmetal import progresso
+    progresso.etapa('Montando a estrutura')
     try:
         an = Analise(m)
     except (ErroAnalise, ErroAcoes, ErroVento, ValueError) as ex:
@@ -71,7 +73,8 @@ def executar(m, nome='modelo', base=None, detalhado=False):
     p(''); p('BARRAS')
     p('  barra   ni   nf  perfil                       material        L (m)   peso (kg)')
     resumo = {}
-    for b in m.barras.values():
+    reais = m.sem_auxiliares()
+    for b in reais.barras.values():
         s = m.secoes[b.secao]; Lb = comprimento(m, b); kg = Lb * massa_linear(s)
         p(f'  {b.id:5d} {b.ni:4d} {b.nf:4d}  {b.secao[:28]:28s} {b.material[:14]:14s} {Lb:7.3f}  {kg:10.2f}')
         r = resumo.setdefault((b.secao, b.material), [0, 0.0, 0.0, massa_linear(s)])
@@ -82,10 +85,10 @@ def executar(m, nome='modelo', base=None, detalhado=False):
     for (sec, mat), (q, Lt, kg, ml) in sorted(resumo.items(), key=lambda x: -x[1][2]):
         p(f'  {sec[:28]:28s} {mat[:14]:14s} {q:4d}   {Lt:10.2f}  {ml:7.2f}   {kg:10.2f}')
         tot += kg
-    p(f'  {"TOTAL":28s} {"":14s} {len(m.barras):4d}   {sum(r[1] for r in resumo.values()):10.2f}  {"":7s}   {tot:10.2f}'
+    p(f'  {"TOTAL":28s} {"":14s} {len(reais.barras):4d}   {sum(r[1] for r in resumo.values()):10.2f}  {"":7s}   {tot:10.2f}'
       f'   ({tot*9.80665/1000:.2f} kN)')
     from calcmetal import lista_material as LM
-    lm = LM.lista(m)
+    lm = LM.lista(reais)
     p(''); L.extend(LM.texto(lm))
     if getattr(m, 'info_moveis', None):
         p(''); p('CARGAS MOVEIS (trem-tipo)')
@@ -125,6 +128,7 @@ def executar(m, nome='modelo', base=None, detalhado=False):
     # ------------------------------------------------------------------ 2a ordem
     op = m.opcoes_analise
     if op.get('segunda_ordem', True):
+        progresso.etapa('Análise de 2ª ordem', len(elu))
         try:
             elu = an.preparar_segunda_ordem(elu, [c for c in els if c not in elu],
                                             op.get('imperfeicoes', True), op.get('reducao_rigidez', 'auto'))
@@ -149,6 +153,7 @@ def executar(m, nome='modelo', base=None, detalhado=False):
         p(''); p('ANALISE DE 1a ORDEM (2a ordem desativada em "analise": {"segunda_ordem": false})')
 
     # ------------------------------------------------------------------ envoltoria ELU
+    progresso.etapa('Envoltória ELU', len(elu))
     ev = an.envoltoria(elu)
     p(''); p('=' * 110); p(f'ENVOLTORIA ELU ({len(elu)} combinacoes)  -  N>0 tracao  -  (combinacao determinante)'); p('=' * 110)
     p(' barra perfil                     Nmin       Nmax      |Vy|      |Vz|       |T|      |My|      |Mz|')
@@ -167,6 +172,7 @@ def executar(m, nome='modelo', base=None, detalhado=False):
         p(f'{no:5d} ' + ''.join(f'{v[0]:10.2f}/{v[2]:<10.2f}' for v in lst))
 
     # ------------------------------------------------------------------ ELS
+    progresso.etapa('Deslocamentos ELS', len(els))
     es = an.envoltoria(els)
     p(''); p('=' * 110)
     if els_proprias:
@@ -186,6 +192,7 @@ def executar(m, nome='modelo', base=None, detalhado=False):
 
     # ------------------------------------------------------------------ dimensionamento
     from calcmetal.dimensionamento.verificar import dimensionar
+    progresso.etapa('Dimensionando as barras', len(m.barras))
     dim = dimensionar(an, elu, els if els != elu else [c for c in m.combinacoes if m.tipo_combinacao.get(c, '').startswith('ELS')])
     p(''); p('=' * 110); p('DIMENSIONAMENTO  (ELU: NBR 14762:2010 | NBR 8800:2024 | NBR 6118:2023 concreto | NBR 8800 Anexo L mistas)')
     p('=' * 110)
@@ -206,7 +213,23 @@ def executar(m, nome='modelo', base=None, detalhado=False):
           f'{r["verif"][:32]:32s} {r["comb"]:11s} {els_txt}')
         linhas_dim.append([bid, r['perfil'], r['norma'], round(r['razao'] * 100, 1), r['verif'], r['comb'],
                            round(r['x'], 3), round(r['els']['razao'] * 100, 1) if r['els'] else '', 'OK' if ok else 'NAO PASSA'])
+    progresso.etapa('Montando os resultados')
+    from calcmetal.dimensionamento.elementos import Elementos
+    from calcmetal.dimensionamento import pendencias as PEND
+    pend = PEND.listar(m, dim)
+    elementos = [e for e in Elementos.de(an).lista if all(i in dim for i in e['barras'])]
     p(f'  >> {n_ok} barra(s) OK, {n_falha} barra(s) NAO PASSAM.   Peso total: {tot:.1f} kg')
+    if len(elementos) < len(dim):
+        uso = lambda i: float('inf') if dim[i]['erro'] else max(dim[i]['razao'], dim[i]['els']['razao'] if dim[i]['els'] else 0.0)
+        p(''); p('RESULTADO POR VIGA / PILAR (pior trecho de cada um)')
+        p('  elemento perfil                     L (m)  trechos  pior barra    uso')
+        for e in sorted(elementos, key=lambda e: -max(map(uso, e['barras']))):
+            bp = max(e['barras'], key=uso)
+            p(f'  {e["id"]:8d} {e["perfil"][:24]:24s} {e["L"]:7.3f}  {len(e["barras"]):7d}  {bp:10d}  '
+              + ('  ERRO' if dim[bp]['erro'] else f'{uso(bp) * 100:5.0f}%'))
+    if pend:
+        p(''); p('NAO VERIFICADO OU COM VALOR SUPOSTO (o OK das barras nao cobre estes itens)')
+        L.extend(PEND.texto(pend))
     p(''); p('DETALHAMENTO DAS RESISTENCIAS DE CALCULO (kN, kN.m)')
     for bid, r in dim.items():
         if r['erro']:
@@ -262,6 +285,9 @@ def executar(m, nome='modelo', base=None, detalhado=False):
             linha += f'  Nl={cp["Nl"]:.1f}  Ndist={cp["Ndist"]:.1f}'
         p(linha)
         p(f'    NtRd={R["NtRd"]:.2f}   VzRd={R["VzRd"]:.2f}   VyRd={R["VyRd"]:.2f}   MzRd={R["MzRd"]["MRd"]:.3f} ({R["MzRd"]["modo"]})')
+        if c.get('Lb_inf'):
+            p(f'    Lb da mesa inferior = {c["Lb_inf"]:.3f} m' + (f'   MyRd (momento negativo) = '
+              f'{min(v["MRd"] for v in r["MyRd_inf"].values()):.3f}' if r.get('MyRd_inf') else ''))
         cbs = sorted(r['MyRd'].items())
         txt_my = '   '.join(f'Cb={k:.2f} -> {v["MRd"]:.3f} ({v["modo"]})' for k, v in ([cbs[0], cbs[-1]] if len(cbs) > 1 else cbs))
         p('    MyRd: ' + txt_my + ('   (faixa de Cb das combinacoes)' if len(cbs) > 1 else ''))
@@ -271,6 +297,10 @@ def executar(m, nome='modelo', base=None, detalhado=False):
             sd = vd[4]
             p(f'    Solicitantes no ponto critico ({r["verif"]}, {vd[1]}, x={vd[2]:.2f} m): '
               f'NSd={sd["N"]:.2f}  VySd={sd["Vy"]:.2f}  VzSd={sd["Vz"]:.2f}  MySd={sd["My"]:.3f}  MzSd={sd["Mz"]:.3f}  TSd={sd["T"]:.3f}')
+        es_ = r.get('esmagamento')
+        if isinstance(es_, dict):
+            p(f'    Alma no no {es_["no"]} (Anexo D): FSd={es_["F"]:.2f}  FRd={es_["FRd"]:.2f}  apoio c={es_["c"]*1000:.0f} mm ({es_["origem"]})  '
+              f'{es_["razao"]*100:.0f}% ({es_["comb"]})' + (f'  -> CONFERIR: precisa de {es_["c_min"]*1000:.0f} mm' if es_.get('conferir') else ''))
         if r['els']:
             e = r['els']
             p(f'    ELS {e["tipo"]}: {e["desloc"]*1000:.2f} mm  limite L/{e["L_lim"]:.0f} = {e["limite"]*1000:.2f} mm  ({e["comb"]})')
@@ -306,7 +336,8 @@ def executar(m, nome='modelo', base=None, detalhado=False):
             w.writerow(['barra', 'perfil', 'L_m', 'Nmin', 'comb', 'Nmax', 'comb', 'Vy', 'comb', 'Vz', 'comb', 'T', 'comb',
                         'My', 'comb', 'Mz', 'comb', 'flecha_mm', 'comb_ELS'])
             w.writerows(linhas_csv)
-    return dict(texto=txt, an=an, elu=elu, els=els, ev=ev, es=es, dim=dim, peso_total=tot, n_ok=n_ok, n_falha=n_falha)
+    return dict(texto=txt, an=an, elu=elu, els=els, ev=ev, es=es, dim=dim, peso_total=tot, n_ok=n_ok, n_falha=n_falha,
+                pendencias=pend, elementos=elementos, lm=lm)
 
 
 if __name__ == '__main__':

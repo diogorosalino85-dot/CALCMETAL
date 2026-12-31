@@ -12,24 +12,24 @@ export const ROTULOS_CAT = {
   // Permanentes (NBR 8681 Tab. 1)
   metalica: 'Estrutura metálica (γg=1,25)',
   pre_moldada: 'Pré-moldado (γg=1,30)',
-  industrializados: 'Industrializados (γg=1,35)',
-  moldada_local: 'Concreto moldado no local (γg=1,40)',
+  industrializados: 'Industrializados (γg=1,30)',
+  moldada_local: 'Concreto moldado no local (γg=1,35)',
   industrializados_adicoes: 'Industr. c/ adições (γg=1,40)',
-  geral: 'Permanente geral / alvenaria (γg=1,40)',
-  agrupadas: 'Permanentes agrupadas (γg=1,40)',
+  geral: 'Permanente geral / alvenaria (γg=1,50)',
+  agrupadas: 'Permanentes agrupadas (γg=1,35)',
   indireta: 'Ação permanente indireta (γg=1,20)',
   // Variaveis (NBR 8681 Tab. 2 / Tab. 5)
-  uso_residencial: 'Sobrecarga residencial (γq=1,40 · ψ0=0,5)',
-  uso_comercial: 'Sobrecarga comercial / escritório (γq=1,40 · ψ0=0,7)',
-  deposito: 'Depósito / biblioteca (γq=1,40 · ψ0=0,8)',
-  cobertura: 'Sobrecarga de cobertura (γq=1,40 · ψ0=0,5)',
+  uso_residencial: 'Sobrecarga residencial (γq=1,50 · ψ0=0,5)',
+  uso_comercial: 'Sobrecarga comercial / escritório (γq=1,50 · ψ0=0,7)',
+  deposito: 'Depósito / biblioteca (γq=1,50 · ψ0=0,8)',
+  cobertura: 'Sobrecarga de cobertura (γq=1,50 · ψ0=0,8)',
   vento: 'Vento NBR 6123 (γq=1,40 · ψ0=0,6)',
   temperatura: 'Temperatura (γq=1,20 · ψ0=0,6)',
-  temperatura_equipamentos: 'Temp. equipamentos (γq=1,40 · ψ0=0,6)',
-  truncada: 'Truncada / especial (γq=1,40 · ψ0=0,6)',
-  passarela: 'Passarela (γq=1,40 · ψ0=0,6)',
-  viga_rolamento: 'Viga de rolamento (γq=1,40 · ψ0=1,0)',
-  ponte_rolante_pilares: 'Ponte rolante em pilares (γq=1,40 · ψ0=0,7)',
+  temperatura_equipamentos: 'Temp. equipamentos (γq=1,50 · ψ0=0,6)',
+  truncada: 'Truncada / especial (γq=1,20 · ψ0=0,8)',
+  passarela: 'Passarela (γq=1,50 · ψ0=0,6)',
+  viga_rolamento: 'Viga de rolamento (γq=1,50 · ψ0=1,0)',
+  ponte_rolante_pilares: 'Ponte rolante em pilares (γq=1,50 · ψ0=0,7)',
 };
 
 export const CASOS_PRESET = [
@@ -92,9 +92,8 @@ export function garantirCasoClassificado(nome, presetKey = null) {
     M.acoes[nome] = {natureza: 'variavel', categoria: 'vento'};
   } else if (/^COB/i.test(nome)) {
     M.acoes[nome] = {natureza: 'variavel', categoria: 'cobertura'};
-  } else {
-    M.acoes[nome] = {natureza: 'variavel', categoria: 'uso_comercial'};
   }
+  // nome que não diz o que é: fica sem classificação, e a tela pede para o usuário escolher
 }
 
 function _svgCargaDiagrama(aba, val, valF, dirId, posA) {
@@ -222,7 +221,7 @@ export function abrirAssistenteCargas(abaInicial = 'distribuida') {
         <div class="ea-grid">
           <label>Força F (${UN.f}, sempre positiva)<input id="cg-val" type="number" step="1" min="0" value="15.0"></label>
           <label>Direção e sentido<select id="cg-dir">${DIRECOES.filter(d => d.sis === 'global').map(d => `<option value="${d.id}">${d.rot}</option>`).join('')}</select></label>
-          <label>Momento My (kN·m, opcional)<input id="cg-my" type="number" step="1" value="0"></label>
+          <label>Momento My (${UN.m}, opcional)<input id="cg-my" type="number" step="1" value="0"></label>
           <label>Nós alvo (ex.: 2,4)<input id="cg-nos" value="${selN.join(', ')}" placeholder="${selN.length ? '' : 'selecione ou digite IDs'}"></label>
         </div>
         <div id="cg-preview">${_svgCargaDiagrama('nodal', 15.0, '', 'grav', 0.5)}</div>
@@ -300,7 +299,7 @@ export function abrirAssistenteCargas(abaInicial = 'distribuida') {
         const nids = ($('#cg-nos').value || '').split(/[,;\s]+/).filter(Boolean).map(Number).filter(n => estado.M.nos.some(x => x.id === n));
         if (!nids.length) { msg.innerHTML = '<div class="erro">Informe ao menos um nó válido.</div>'; return; }
         const F = dir.vec.map(v => UN.iF(v * mag));
-        const my = num($('#cg-my').value);
+        const my = UN.iM(num($('#cg-my').value));
         for (const nid of nids) {
           const obj = {caso: casoNome, no: nid, Fx: F[0], Fy: F[1], Fz: F[2]};
           if (Math.abs(my) > 1e-9) obj.My = my;

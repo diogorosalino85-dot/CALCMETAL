@@ -10,6 +10,12 @@ Para cada no do modelo:
        sem banzo       - nenhum par colinear (cumeeira, apoio da tesoura...): as barras sao soldadas na de
                          maior area; detalhe a confirmar (em geral pede chapa de ligacao / gusset).
        apoio           - no com apoio: alem das soldas, verificar apoio / placa de base.
+     Nos sem diagonais (pisos, grelhas, porticos) seguem a continuidade do modelo:
+       - barra vertical ou apoio no no: a referencia e a viga mais pesada, mesmo que ela termine ali;
+       - viga com rotula no no: termina no no (duas pecas; emenda listada em 'emendas');
+       - outra viga continua que cruza a referencia: peca unica ('passantes'), com uma ligacao por cruzamento
+         que transmite so o que passa para o apoio (soma dos esforcos dos dois lados do no).
+     Trelicas com banzo rotulado nos nos continuam com o banzo em peca unica.
   2. Dimensiona a solda de filete de cada barra que chega (2 cordoes, um em cada aba/borda), pela
      calculadora de ligacoes (ligacoes.solda_filete): esforco F = sqrt(N^2 + Vy^2 + Vz^2) com os maximos
      absolutos da envoltoria ELU da barra (conservador: os maximos podem vir de combinacoes diferentes).
@@ -152,10 +158,19 @@ def _esforco(env, bid):
             'M': max(a('My'), a('Mz')), 'Nmin': e['N'][0], 'Nmax': e['N'][2]}
 
 
+def _corta(b, no):
+    """Rotula de flexao (My ou Mz) na ponta da barra que toca o no."""
+    lib = b.lib_i if b.ni == no else b.lib_f
+    return bool(lib[4] or lib[5])
+
+
 def topologia(m):
     """Banzo de cada no. Devolve (P, nos): P[nid] = coordenadas; nos[nid] = {'bs': barras que chegam,
     'd': {bid: direcao saindo do no}, 'par': par colinear do banzo continuo ou None, 'banzo': barra de
-    referencia (do par, ou a de maior area se nao ha par), 'soldadas': demais barras, 'cdir': direcao do banzo}."""
+    referencia (do par, ou a de maior area se nao ha par), 'soldadas': demais barras, 'cdir': direcao do banzo,
+    'passantes': pares de barras continuas que cruzam a referencia em peca unica (fora de 'soldadas'),
+    'cortado': True se o par da referencia tem rotula no no (duas pecas), 'viga': True se o no e de vigas (sem
+    diagonais, com barras horizontais em duas direcoes)}."""
     P = {nid: np.array([n.x, n.y, n.z]) for nid, n in m.nos.items()}
     chegam = {}
     for b in m.barras.values():
@@ -173,6 +188,14 @@ def topologia(m):
             d[b.id] = v if b.ni == nid else -v
         dirs[nid] = d
     c80, c10 = math.cos(math.radians(80)), math.cos(math.radians(10))
+    c5 = math.cos(math.radians(5))
+
+    def vertical(nid, b):
+        return abs(float(dirs[nid][b.id][2])) >= c5
+
+    def continuo(nid, p):
+        return (p[0].secao == p[1].secao and p[0].material == p[1].material
+                and not _corta(p[0], nid) and not _corta(p[1], nid))
 
     def obliquas(nid, eixo, fora):
         """Barras do no com 10 a 80 graus em relacao ao eixo (diagonais), sem contar as de 'fora'."""
@@ -183,22 +206,48 @@ def topologia(m):
         # banzo continuo: entre os pares colineares, o que recebe mais barras obliquas (diagonais, 10 a 80 graus
         # com o par) no no; depois, nos nos da outra ponta das duas barras; por fim, maior area minima.
         # Assim uma terca que atravessa o no da trelica nao corta o banzo.
-        par, melhor = None, (-1, -1, -1.0)
+        # Sem diagonais e sem pilar ou apoio no no, a viga continua sustenta a que tem rotula.
+        banzo = None
+        apoiado = any(m.nos[nid].apoio) or any(vertical(nid, b) for b in bs)
+        par, melhor, pares = None, (-1, -1, -1, -1.0), []
         for i in range(len(bs)):
             for j in range(i + 1, len(bs)):
                 if float(d[bs[i].id] @ d[bs[j].id]) <= -math.cos(math.radians(TOL_COLINEAR)):
                     eixo, ids = d[bs[i].id], {bs[i].id, bs[j].id}
                     obl = obliquas(nid, eixo, ids)
                     ext = sum(obliquas(b.nf if b.ni == nid else b.ni, eixo, ids) for b in (bs[i], bs[j]))
-                    chave = (obl, ext, min(area[bs[i].id], area[bs[j].id]))
+                    pares.append((bs[i], bs[j]))
+                    chave = (obl, ext, int(apoiado or continuo(nid, pares[-1])), min(area[bs[i].id], area[bs[j].id]))
                     if chave > melhor:
                         par, melhor = (bs[i], bs[j]), chave
+        trelica = melhor[0] > 0 or melhor[1] > 0
+        horiz = [b for b in bs if abs(float(d[b.id][2])) <= math.sin(math.radians(10))]
+        viga = (not trelica and all(b in horiz or vertical(nid, b) for b in bs)
+                and any(abs(float(d[a.id] @ d[b.id])) < c80 for a in horiz for b in horiz))
+        if viga and apoiado and par and par[0] in horiz:
+            # viga mais pesada que termina sobre o pilar ou apoio: ela e a referencia, nao a leve que passa
+            maior = max(horiz, key=lambda b: area[b.id])
+            if maior not in par and area[maior.id] > 1.001 * melhor[3]:
+                par = next((p for p in pares if maior in p), None)
+                if par is None:
+                    banzo = maior
         if par:
-            banzo, soldadas = par[0], [b for b in bs if b not in par]
-        else:
-            banzo = max(bs, key=lambda b: area[b.id])
-            soldadas = [b for b in bs if b is not banzo] if len(bs) > 1 else []
-        nos[nid] = {'bs': bs, 'd': d, 'par': par, 'banzo': banzo, 'soldadas': soldadas, 'cdir': d[banzo.id]}
+            banzo = par[0]
+        elif banzo is None:
+            banzo = max(horiz if viga else bs, key=lambda b: area[b.id])
+        passantes = []
+        for p in pares:
+            n = np.cross(d[p[0].id], d[banzo.id])
+            k = float(np.linalg.norm(n))
+            if (p != par and banzo not in p and k > math.sin(math.radians(10))
+                    and abs(float(n[2])) / k > math.cos(math.radians(45))       # cruzamento em planta
+                    and not vertical(nid, p[0]) and not vertical(nid, banzo) and continuo(nid, p)
+                    and not any(b in q for q in passantes for b in p)):
+                passantes.append(p)
+        fora = {b.id for p in passantes + ([par] if par else [(banzo,)]) for b in p}
+        nos[nid] = {'bs': bs, 'd': d, 'par': par, 'banzo': banzo, 'soldadas': [b for b in bs if b.id not in fora],
+                    'cdir': d[banzo.id], 'passantes': passantes, 'viga': viga,
+                    'cortado': bool(par and not trelica and (_corta(par[0], nid) or _corta(par[1], nid)))}
     return P, nos
 
 
@@ -216,9 +265,9 @@ def angulos_corte(m):
 
 def papel_barras(m):
     """'P' pilar (vertical tocando apoio, ou continuacao colinear vertical de um pilar), 'B' banzo (faz parte
-    de um banzo continuo), 'M' montante (vertical), 'D' diagonal / demais."""
+    de um banzo continuo ou de uma viga continua sobre outra), 'M' montante (vertical), 'D' diagonal / demais."""
     P, nos = topologia(m)
-    banzos = {b.id for t in nos.values() if t['par'] for b in t['par']}
+    banzos = {b.id for t in nos.values() for p in ([t['par']] if t['par'] else []) + t['passantes'] for b in p}
 
     def vertical(b):
         v = P[b.nf] - P[b.ni]
@@ -339,7 +388,7 @@ def chapa_gusset(gn, t):
 
 
 def ligacoes_soldadas(m, env, barras=None, eletrodo='E70XX', w=None, padronizar=True, an=None, combos=None,
-                      dim=None, gussets=None, t_gusset=3.0, fy_gusset=None, fu_gusset=None, material_gusset=None):
+                      dim=None, gussets=None, t_gusset=3.0, fy_gusset=None, fu_gusset=None, material_gusset=None, apoios_cfg=None):
     """m: Modelo; env: envoltoria ELU (r['ev']['barras']); barras: ids cujas soldas calcular (None = todas; o banzo vem do modelo inteiro);
     w: perna fixa em mm (None = automatica: w = t_min arredondado a 0,5 mm, minimo da Tab. 10 na 8800).
     an, combos: analise e combinacoes ELU -> esforcos na ponta por combinacao (momento no plano na solda,
@@ -348,7 +397,8 @@ def ligacoes_soldadas(m, env, barras=None, eletrodo='E70XX', w=None, padronizar=
     gussets: ids dos nos com chapa de ligacao (OPCIONAL, escolha do usuario; nada e colocado automaticamente).
       Nesses nos todas as barras sao soldadas na chapa (t_gusset mm; aco fy/fu_gusset MPa, padrao = aco da barra);
       a chapa e estimada pelo contorno das soldas (chapa_gusset) e verificada pela secao de Whitmore.
-    material_gusset: nome de um material do modelo para a chapa (fy/fu); prevalece sobre fy/fu_gusset."""
+    material_gusset: nome de um material do modelo para a chapa (fy/fu); prevalece sobre fy/fu_gusset.
+    apoios_cfg: opcoes da base de pilar, da emenda sobre pilar e da viga em pilar de concreto (modulo apoios)."""
     if material_gusset:
         mg = m.materiais.get(material_gusset)
         if mg is None:
@@ -380,23 +430,49 @@ def ligacoes_soldadas(m, env, barras=None, eletrodo='E70XX', w=None, padronizar=
             cache_esf[ch] = out
         return cache_esf[ch]
 
+    def soma_no(bids, no):
+        """[(comb, F global, M global)]: soma dos esforcos que as pontas das barras passam ao no (kN, kN.m)."""
+        out = {}
+        for bid in bids:
+            R, s = info_b[bid]['R'], (1.0 if m.barras[bid].ni == no else -1.0)
+            for c, N, Vy, Vz, My, Mz in esf_ponta(bid, no):
+                f, mm = out.setdefault(c, [np.zeros(3), np.zeros(3)])
+                f += s * (N * R[0] + Vy * R[1] + Vz * R[2])
+                mm += s * (My * R[1] + Mz * R[2])
+        return [(c, f, mm) for c, (f, mm) in out.items()]
+
+    apoios, emendas = [], []                            # apoios de viga sem detalhe e emendas (rotulas) sobre os nos
     nos_out, ligs, avisos_g, excs = [], [], [], []
     M_banzo = {}                                        # bid -> (M kN.m, no, comb, n_plano) do maior momento de excentricidade
     for nid, tp in topo.items():
         bs = tp['bs']
-        if len(bs) < 2:
-            continue
         d, par, banzo, soldadas, cdir = tp['d'], tp['par'], tp['banzo'], tp['soldadas'], tp['cdir']
         no = m.nos[nid]
         apoio = any(no.apoio)
         av = []
+        # passante: uma ligacao por cruzamento, representada pela primeira barra do par
+        outra = {p[0].id: p[1].id for p in tp['passantes']} if nid not in gus else {}
+        soldadas = soldadas + [b for p in tp['passantes'] for b in (p[:1] if outra else p)]
+        if apoio and (sel is None or any(b.id in sel for b in bs)):
+            _registrar_apoio(apoios, m, nid, bs, d, banzo, soma_no)
+        if len(bs) < 2:
+            continue
+        pilar = next((b for b in soldadas if abs(float(d[b.id][2])) >= math.cos(math.radians(5.0))), None)
+        if tp['cortado'] and (sel is None or any(b.id in sel for b in par)):
+            V = [max((float(np.linalg.norm(f)) for _, f, _ in soma_no([b.id], nid)), default=0.0) for b in par]
+            emendas.append({'no': nid, 'barras': [b.id for b in par], 'perfil': par[0].secao, 'perfil2': par[1].secao,
+                            'V': max(V), 'sobre': 'apoio' if apoio else ('pilar' if pilar else 'livre')})
+            av.append(f'viga {par[0].secao} com rotula no calculo: duas pecas neste no, detalhar a ligacao das pontas '
+                      f'(ate {max(V):.1f} kN por ponta)')
+            if pilar and not apoio and ((apoios_cfg or {}).get('emenda') or {}).get('ativo') is True:
+                soldadas = [b for b in soldadas if b is not pilar]     # o pilar solda na chapa de topo (modulo apoios)
         if par:
             tipo = 'emenda' if par[0].secao != par[1].secao else 'banzo continuo'
             if tipo == 'emenda':
                 av.append(f'emenda de banzo ({par[0].secao} / {par[1].secao}): verificar a emenda a parte')
         else:
-            tipo = 'sem banzo'
-            if nid not in gus:
+            tipo = 'ponta de viga' if tp['viga'] else 'sem banzo'
+            if nid not in gus and not tp['viga']:
                 av.append('sem banzo continuo (cumeeira / apoio da tesoura): confirmar o detalhe; '
                           'chapa de ligacao (gusset) opcional: marque o no para dimensionar')
         npl_no = _normal_no(d, bs) if nid in gus else None
@@ -411,7 +487,7 @@ def ligacoes_soldadas(m, env, barras=None, eletrodo='E70XX', w=None, padronizar=
             if fora:
                 av.append(f'barras {", ".join(map(str, fora))} fora do plano do gusset: ligacao a parte (nao calculada)')
         if sel is not None:
-            soldadas = [b for b in soldadas if b.id in sel]
+            soldadas = [b for b in soldadas if b.id in sel or outra.get(b.id) in sel]
             if not soldadas:
                 continue
         if usa_g:
@@ -452,7 +528,8 @@ def ligacoes_soldadas(m, env, barras=None, eletrodo='E70XX', w=None, padronizar=
                 npl = np.cross(cdir, a)                           # normal ao plano barra-banzo
                 npl = npl / np.linalg.norm(npl) if np.linalg.norm(npl) > 1e-9 else None
             lg = {'no': nid, 'barra': b.id, 'perfil': b.secao, 'banzo': rotulo_ref, 'banzo_id': None if usa_g else banzo.id,
-                  'gusset': usa_g,
+                  'gusset': usa_g, 'passante': b.id in outra, 'barra2': outra.get(b.id),
+                  'pilar': b is pilar, 'cortado': tp['cortado'],
                   'theta': theta, 'h0': h0, 'hb': hb, 'u': u, 'a': a, 'npl': npl, 'cos': float(a @ cdir),
                   'tb': ib['ext'][2] if ib['ext'] else None, 'avisos': []}
             es = _esforco(env, b.id)
@@ -470,7 +547,18 @@ def ligacoes_soldadas(m, env, barras=None, eletrodo='E70XX', w=None, padronizar=
                 # por combinacao: cada cordao (braco hb no plano) recebe N/2 + M_plano/hb e V/2
                 R = ib['R']
                 F, M_fora = 0.0, 0.0
-                for c, N_, Vy, Vz, My, Mz in esf_ponta(b.id, nid):
+                if b.id in outra:                         # so o que a peca continua passa ao apoio
+                    es_no = [(c, float(f @ R[0]), float(f @ R[1]), float(f @ R[2]), float(mm @ R[1]), float(mm @ R[2]))
+                             for c, f, mm in soma_no([b.id, outra[b.id]], nid)]
+                else:
+                    es_no = esf_ponta(b.id, nid)
+                # viga cortada sobre o pilar: cada ponta tem metade do cordao; vale a ponta mais carregada
+                dif = {}
+                if tp['cortado'] and b is pilar:
+                    f1, f2 = ({c: float(f @ a) for c, f, _ in soma_no([q.id], nid)} for q in par)
+                    dif = {c: abs(f1[c] - f2[c]) for c in f1 if c in f2}
+                for c, N_, Vy, Vz, My, Mz in es_no:
+                    N_ = abs(N_) + dif.get(c, 0.0)
                     Mv = My * R[1] + Mz * R[2]
                     mp = abs(float(Mv @ npl))
                     mf = float(np.linalg.norm(Mv - (Mv @ npl) * npl))
@@ -479,14 +567,15 @@ def ligacoes_soldadas(m, env, barras=None, eletrodo='E70XX', w=None, padronizar=
                         F, comb, M_pl = N_CORDOES * fl, c, mp
                     M_fora = max(M_fora, mf)
             if an is not None and combos:
-                Ns = [x[1] for x in esf_ponta(b.id, nid)]
+                Ns = [x[1] for x in (es_no if b.id in outra else esf_ponta(b.id, nid))]
                 Nt_, Nc_ = max([0.0] + Ns), max([0.0] + [-x for x in Ns])
             else:
                 Nt_, Nc_ = max(0.0, es['Nmax']), max(0.0, -es['Nmin'])
             l_nec = _l_necessario(F, t, fy, fu, norma, eletrodo, ww)
             lg.update(F=F, comb=comb, M_plano=M_pl, Nt=Nt_, Nc=Nc_, N=es['N'], V=es['V'], Nmin=es['Nmin'], Nmax=es['Nmax'], t=t,
                       fy=fy, fu=fu, norma=norma, w=ww, l_nec=l_nec,
-                      l_disp=(h0 / max(math.sin(math.radians(theta)), 1e-6)) if h0 else None,
+                      l_disp=hb if (b is pilar and tp['viga'] and hb) else        # topo do pilar: cordao na largura dele
+                      (h0 / max(math.sin(math.radians(theta)), 1e-6)) if h0 else None,
                       status='ok' if l_nec else 'nao atende')
             if l_nec is None:
                 lg['avisos'].append('solda de filete nao atende nem com 3 m por cordao: rever perfil / chapa')
@@ -502,7 +591,7 @@ def ligacoes_soldadas(m, env, barras=None, eletrodo='E70XX', w=None, padronizar=
                 lg['status'] = 'verificar'
             lig_no.append(lg); ligs.append(lg)
         # folga entre barras vizinhas do mesmo lado do banzo; excentricidade necessaria e momento no banzo
-        validas = [g for g in lig_no if g.get('h0') and g.get('hb') and g.get('tb') and np.linalg.norm(g['u']) > 0.5]
+        validas = [g for g in lig_no if not g['passante'] and g.get('h0') and g.get('hb') and g.get('tb') and np.linalg.norm(g['u']) > 0.5]
         for i in range(len(validas)):
             for j in range(i + 1, len(validas)):
                 g1, g2 = validas[i], validas[j]
@@ -566,9 +655,9 @@ def ligacoes_soldadas(m, env, barras=None, eletrodo='E70XX', w=None, padronizar=
     grupos = {}
     for g in ligs:
         if g.get('l_nec'):
-            grupos.setdefault((g['perfil'], g['banzo'], g['w']), []).append(g)
+            grupos.setdefault((g['perfil'], g['banzo'], g['w'], g['passante']), []).append(g)
     tipos = []
-    for k, (chave, gs) in enumerate(sorted(grupos.items(), key=lambda kv: (kv[0][1], kv[0][0], kv[0][2])), 1):
+    for k, (chave, gs) in enumerate(sorted(grupos.items(), key=lambda kv: (kv[0][1], kv[0][0], kv[0][2], kv[0][3])), 1):
         l_pad = max(g['l_nec'] for g in gs)
         nome = f'S{k}'
         for g in gs:
@@ -578,7 +667,7 @@ def ligacoes_soldadas(m, env, barras=None, eletrodo='E70XX', w=None, padronizar=
         F_max = max(g['F'] for g in gs)
         ver = _solda_cordao(F_max, g0['t'], g0['fy'], g0['fu'], g0['norma'], eletrodo, g0['w'], l_pad)
         tipos.append({'tipo': nome, 'perfil': chave[0], 'banzo': chave[1], 'w': chave[2], 'l': l_pad,
-                      'cordoes': N_CORDOES, 'n': len(gs), 'F_max': F_max, 'razao': _razao(ver),
+                      'passante': chave[3], 'cordoes': N_CORDOES, 'n': len(gs), 'F_max': F_max, 'razao': _razao(ver),
                       'norma': g0['norma'], 't': g0['t'], 'verificacoes': ver['verificacoes'],
                       'avisos': ver['avisos'], 'nos': sorted({g['no'] for g in gs})})
     chapas = [chapa_gusset(gn, t_g) for gn in gnos]
@@ -599,24 +688,85 @@ def ligacoes_soldadas(m, env, barras=None, eletrodo='E70XX', w=None, padronizar=
     for g in ligs:
         if g.get('L_total'):
             por_perna[g['w']] = por_perna.get(g['w'], 0.0) + g['L_total'] / 1000
+    apoios_det = _dimensionar_apoios(m, topo, soma_no, info_b, apoios, emendas, apoios_cfg, eletrodo, dim) if combos else []
+    feitos = {n for x in apoios_det if x['ok'] for n in x['nos']}
+    for n in nos_out:                                   # o detalhe dimensionado encerra o aviso do no
+        if n['no'] in feitos:
+            n['avisos'] = [a for a in n['avisos'] if not a.startswith('no de apoio:') and 'com rotula no calculo' not in a]
     detalhes_sem = len({(g['perfil'], g['banzo'], g['w'], g['l_nec']) for g in ligs if g.get('l_nec')})
-    return {'nos': nos_out, 'ligacoes': ligs, 'tipos': tipos, 'excentricidades': excs, 'banzos': banzos_exc,
+    return {'nos': nos_out, 'ligacoes': ligs, 'tipos': tipos, 'apoios': apoios, 'emendas': emendas, 'apoios_det': apoios_det, 'excentricidades': excs, 'banzos': banzos_exc,
             'chapas': chapas, 't_gusset': t_g, 'eletrodo': eletrodo, 'padronizado': bool(padronizar),
             'resumo': {'n_nos': len(nos_out), 'n_ligacoes': len(ligs), 'n_tipos': len(tipos),
                        'n_detalhes_sem_padronizar': detalhes_sem, 'solda_m': L_solda, 'metal_depositado_kg': kg,
                        'solda_m_por_perna': por_perna,
+                       'n_passantes': sum(1 for g in ligs if g.get('passante')),
                        'n_problemas': sum(1 for g in ligs if g['status'] != 'ok' or g['avisos']),
                        'n_chapas': len(chapas), 'chapas_kg': sum(c['kg'] for c in chapas)},
-            'avisos': _resumo_avisos(nos_out, ligs, banzos_exc, chapas)}
+            'avisos': _resumo_avisos(nos_out, ligs, banzos_exc, chapas) + sem_detalhe(apoios, emendas)}
+
+
+def _registrar_apoio(apoios, m, nid, bs, d, banzo, soma_no):
+    """Guarda a forca de calculo no apoio (soma das barras) e por ponta da viga; base = pilar metalico sobre o apoio."""
+    modulo = lambda bids: max((float(np.linalg.norm(f)) for _, f, _ in soma_no(bids, nid)), default=0.0)
+    base = any(d[b.id][2] >= math.cos(math.radians(5.0)) for b in bs)
+    vigas = [b for b in bs if b.secao == banzo.secao] or [banzo]
+    apoios.append({'no': nid, 'perfil': banzo.secao, 'base': base, 'pontas': len(vigas),
+                   'F_ponta': max(modulo([b.id]) for b in vigas), 'F': modulo([b.id for b in bs])})
+
+
+def _dimensionar_apoios(m, topo, soma_no, info_b, apoios, emendas, cfg, eletrodo, dim):
+    """Dimensiona os detalhes escolhidos pelo usuario; o que atende recebe 'detalhe' (marca) e sai de grupos_sem_detalhe."""
+    from . import apoios as AP
+    det = AP.dimensionar({'m': m, 'topo': topo, 'soma_no': soma_no, 'info': info_b, 'eletrodo': eletrodo, 'dim': dim},
+                         grupos_sem_detalhe(apoios, emendas), cfg)
+    for x in det:
+        if x['ok']:
+            for q in (emendas if x['tipo'] == 'emenda' else apoios):
+                if q['no'] in x['nos']:
+                    q['detalhe'] = x['marca']
+    return det
+
+
+def grupos_sem_detalhe(apoios, emendas):
+    """Ligacoes ainda sem detalhe que atenda, agrupadas: [{'local', 'perfil', 'n', 'F_ponta', 'F' ou None, 'nos'}]."""
+    g = {}
+    apoios, emendas = ([q for q in v if not q.get('detalhe')] for v in (apoios, emendas))
+    for a in apoios:
+        g.setdefault(('Base de pilar' if a['base'] else 'Viga no apoio', a['perfil']), []).append((a['no'], a['F_ponta'], a['F']))
+    for e in emendas:
+        if e['sobre'] != 'apoio':                        # a emenda sobre o apoio ja esta no apoio
+            g.setdefault(('Emenda sobre pilar' if e['sobre'] == 'pilar' else 'Emenda de viga', e['perfil']), []).append((e['no'], e['V'], None))
+    return [{'local': k[0], 'perfil': k[1], 'n': len(v), 'F_ponta': max(x[1] for x in v),
+             'F': max((x[2] for x in v if x[2] is not None), default=None), 'nos': sorted(x[0] for x in v)}
+            for k, v in sorted(g.items())]
+
+
+def sem_detalhe(apoios, emendas):
+    return [f'{x["local"]} ({x["perfil"]}): {x["n"]} sem detalhe dimensionado, ate {x["F_ponta"]:.1f} kN por ponta'
+            + (f' e {x["F"]:.1f} kN por apoio' if x['F'] else '') for x in grupos_sem_detalhe(apoios, emendas)]
+
+
+def opcoes_ligacoes(det):
+    """Opcoes salvas no modelo ('detalhamento') como argumentos de ligacoes_soldadas."""
+    d = det or {}
+    return {'eletrodo': d.get('eletrodo') or 'E70XX', 'w': float(d['w']) if d.get('w') else None,
+            'padronizar': d.get('padronizar', True) is not False, 'gussets': d.get('gussets') or None,
+            't_gusset': float(d.get('t_gusset') or 3.0), 'material_gusset': d.get('material_gusset') or None,
+            'apoios_cfg': d.get('apoios') or None}
+
+
+def do_calculo(r, det):
+    """Ligacoes do ultimo calculo (r = calcular.executar) com as opcoes salvas no modelo."""
+    return ligacoes_soldadas(r['an'].m.sem_auxiliares(), r['ev']['barras'], an=r['an'], combos=r['elu'], dim=r['dim'], **opcoes_ligacoes(det))
 
 
 def _resumo_avisos(nos_out, ligs, banzos_exc, chapas):
     """Resumo global para a interface (Revisor ligacoes Q-01); o detalhe fica em nos[] e ligacoes[]."""
     out = []
-    nf = sum(1 for g in ligs if g.get('status') != 'ok')
+    nf = sum(1 for g in ligs if g.get('status') not in ('ok', 'verificar'))
     if nf:
         out.append(f'{nf} ligacao(oes) nao atendem: veja a lista de ligacoes')
-    na = sum(1 for g in ligs if g.get('status') == 'ok' and g.get('avisos'))
+    na = sum(1 for g in ligs if g.get('status') in ('ok', 'verificar') and g.get('avisos'))
     if na:
         out.append(f'{na} ligacao(oes) com aviso')
     nn = sum(1 for n in nos_out if n.get('avisos'))

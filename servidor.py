@@ -113,6 +113,34 @@ def _gravar_modelo(c, modelo):
     gravar_json(c, modelo, ensure_ascii=False, indent=1)
 
 
+def _marca(c, dados=None):
+    """Impressao digital do arquivo como esta no disco; None se ele nao existe."""
+    import hashlib
+    if dados is None:
+        if not os.path.isfile(c):
+            return None
+        with open(c, 'rb') as f:
+            dados = f.read()
+    return hashlib.sha1(dados).hexdigest()
+
+
+def _ler_modelo(c):
+    with open(c, 'rb') as f:
+        dados = f.read()
+    return {'modelo': json.loads(dados.decode('utf-8-sig')), 'marca': _marca(c, dados)}
+
+
+def _mudou_no_disco(c, marca, modelo):
+    """O arquivo foi alterado por outro programa desde que a interface o abriu ou salvou?"""
+    agora = _marca(c)
+    if agora is None or agora == marca:
+        return False
+    try:
+        return _ler_modelo(c)['modelo'] != modelo          # mesmo conteudo com outra formatacao: nada a perder
+    except ValueError:
+        return True
+
+
 _LISTA = None
 
 # ---------------------------------------------------------------- recarga do motor (sem reiniciar)
@@ -383,6 +411,8 @@ def api_otimizar(modelo, por_barra=False, barras=None, limite=1.0):
 def hash_modelo(modelo):
     """Impressao digital do modelo (JSON canonico) para saber se o ultimo calculo e deste modelo."""
     import hashlib
+    if isinstance(modelo, dict):                # opcoes de ligacao/prancha nao mudam o calculo
+        modelo = {k: v for k, v in modelo.items() if k != 'detalhamento'}
     txt = json.dumps(modelo, sort_keys=True, ensure_ascii=False, default=str)
     return hashlib.sha1(txt.encode('utf-8')).hexdigest()
 
@@ -400,6 +430,19 @@ AVISO_RECALCULE = 'recalcule o modelo: o ultimo calculo nao corresponde ao model
 
 
 def api_calcular(modelo):
+    from calcmetal import progresso
+    progresso.iniciar()
+    try:
+        out = _calcular(modelo, progresso)
+    finally:
+        tempos = progresso.terminar()
+    if out.get('ok'):
+        out['tempos'] = tempos
+    return out
+
+
+def _calcular(modelo, progresso):
+    progresso.etapa('Lendo o modelo')
     m = de_dict(modelo)
     r = calcular.executar(m, modelo.get('descricao', 'modelo')[:60])
     if r.get('erro'):
@@ -415,7 +458,7 @@ def api_calcular(modelo):
         norma_d = d['norma']
         els_d = ({'razao': d['els']['razao'], 'tipo': d['els']['tipo'], 'L_lim': d['els']['L_lim'],
                   'desloc': d['els']['desloc'], 'comb': d['els']['comb'],
-                  'limite': d['els'].get('limite'),
+                  'limite': d['els'].get('limite'), 'vao': d['els'].get('vao'),
                   **({'wk_mm': d['els']['wk_mm'], 'wk_lim_mm': d['els']['wk_lim_mm']} if 'wk_mm' in d['els'] else {})}
                  if d.get('els') else None)
         if norma_d == 'NBR 6118' and d.get('concreto'):
@@ -464,6 +507,8 @@ def api_calcular(modelo):
         R, c = d['R'], d['comp']
         dim[bid]['det'].update({'Ly': c['Ly'], 'Lz': c['Lz'], 'Lt': c['Lt'], 'Lb': c['Lb'],
                                 'modo_Mz': R['MzRd']['modo'],
+                                'Lb_inf': c.get('Lb_inf'), 'esmagamento': d.get('esmagamento'),
+                                'MyRd_inf': min((v['MRd'] for v in (d.get('MyRd_inf') or {}).values()), default=None),
                                 'MyRd_cb': sorted([[k, v['MRd'], v['modo']] for k, v in d['MyRd'].items()])})
         dim[bid]['por_verif_comb'] = {k: v[1] for k, v in d['por_verif'].items()}
         dim[bid]['sd_verif'] = {k: {'comb': v[1], 'x': v[2], 'Cb': v[3], **(v[4] if len(v) > 4 else {})}
@@ -474,13 +519,13 @@ def api_calcular(modelo):
     combs = [{'nome': c, 'tipo': 'ELU'} for c in r['elu']] + \
             [{'nome': c, 'tipo': m.tipo_combinacao.get(c, 'ELS')} for c in r['els'] if c not in r['elu']]
     casos = [{'nome': c, 'tipo': 'caso'} for c in m.casos]
-    from calcmetal import lista_material as LM
-    lm = LM.lista(m)
+    lm = r['lm']
     extras = {'lista_material': {k: lm[k] for k in ('perfis', 'marcas', 'conjuntos', 'avulsas', 'total_kg', 'total_compra_kg',
                                                     'comprimento_barra')},
               'moveis': getattr(m, 'info_moveis', None) or [],
               'tirantes_inativos': {k: v for k, v in an.inativas.items() if v}}
     return _num({'ok': True, **extras, 'texto': r['texto'], 'avisos': an.avisos, 'info2': an.info2, 'peso_total': r['peso_total'],
+                 'pendencias': r['pendencias'], 'elementos': r['elementos'],
                  'n_ok': r['n_ok'], 'n_falha': r['n_falha'], 'dim': dim, 'eixos': eixos,
                  'combinacoes': combs + casos,
                  'reacoes_env': r['ev']['reacoes'], 'reacoes_els_env': r['es']['reacoes'],
@@ -497,7 +542,7 @@ def dados_relatorio(m, r):
         secoes[s.nome] = {'tipo': s.tipo, 'fonte': s.fonte, 'A': s.A, 'Iy': s.Iy, 'Iz': s.Iz, 'J': s.J, 'Cw': s.Cw,
                           'Wy': s.Wy, 'Wz': s.Wz, 'ry': s.ry, 'rz': s.rz, 'kg_m': ml}
     barras = []
-    for b in m.barras.values():
+    for b in m.sem_auxiliares().barras.values():
         L = calcular.comprimento(m, b)
         barras.append({'id': b.id, 'ni': b.ni, 'nf': b.nf, 'perfil': b.secao, 'material': b.material, 'L': L,
                        'kg': L * secoes[b.secao]['kg_m']})
@@ -945,7 +990,7 @@ def api_esforcos_ligacao(corpo):
 
 def api_ligacoes_auto(op):
     """Ligacoes soldadas automaticas das trelicas, com a envoltoria ELU do ultimo calculo."""
-    from calcmetal import detalhamento as DT
+    from calcmetal import apoios as AP, detalhamento as DT
     with TRAVA:
         r, m = ESTADO['res'], ESTADO['m']
     if r is None:
@@ -954,7 +999,8 @@ def api_ligacoes_auto(op):
                              eletrodo=op.get('eletrodo') or 'E70XX', w=op.get('w') or None,
                              padronizar=op.get('padronizar', True), an=r['an'], combos=r['elu'], dim=r['dim'],
                              gussets=op.get('gussets') or None, t_gusset=float(op.get('t_gusset') or 3.0),
-                             material_gusset=op.get('material_gusset') or None)
+                             material_gusset=op.get('material_gusset') or None, apoios_cfg=op.get('apoios_cfg') or None)
+    d['apoios_campos'] = AP.CAMPOS
     d['texto'] = '\n'.join(DT.texto(d))
     cab = ['no', 'barra', 'perfil', 'banzo', 'theta_graus', 'tipo', 'F_kN', 'w_mm', 'cordoes', 'l_mm', 'L_total_mm',
            'uso_pct', 'status', 'avisos']
@@ -964,6 +1010,25 @@ def api_ligacoes_auto(op):
                    for g in d['ligacoes']]
     d['csv'] = '\n'.join(';'.join(str(c).replace('.', ',') if isinstance(c, float) else str(c) for c in l) for l in lin)
     return d
+
+
+def api_falta(modelo):
+    """O que falta resolver no projeto e o material com chapas e chumbadores, do ultimo calculo deste modelo."""
+    from calcmetal import detalhamento as DT, falta, lista_material as LM
+    res, m = _calculo_do_modelo(modelo)
+    if res is None:
+        raise ValueError(AVISO_RECALCULE)
+    solda, erro = None, None
+    try:
+        solda = DT.do_calculo(res, modelo.get('detalhamento'))
+    except Exception as ex:                    # opcao de ligacao invalida: a lista das barras continua valendo
+        erro = str(ex)
+    lm = LM.lista(m, solda=solda) if solda else res['lm']
+    itens = falta.listar(res, solda, lm)
+    if erro:
+        itens.insert(0, {'nivel': 'ruim', 'titulo': 'Ligações não analisadas', 'texto': erro, 'barras': [], 'nos': [], 'acao': 'apoios-emendas', 'campo': None})
+    return {'falta': itens, 'material': {k: lm[k] for k in ('chapas', 'fixadores', 'n_sem_detalhe', 'total_kg', 'total_compra_kg', 'total_chapas_kg',
+                                                          'total_solda_kg', 'total_geral_kg', 'total_compra_geral_kg')}}
 
 
 def api_lista_material(modelo, op):
@@ -982,7 +1047,7 @@ def api_lista_material(modelo, op):
                                          w=sd.get('w') or None, padronizar=sd.get('padronizar', True), an=res['an'],
                                          combos=res['elu'], dim=res['dim'], gussets=sd.get('gussets') or None,
                                          t_gusset=float(sd.get('t_gusset') or 3.0),
-                                         material_gusset=sd.get('material_gusset') or None)
+                                         material_gusset=sd.get('material_gusset') or None, apoios_cfg=sd.get('apoios_cfg') or None)
     nz = lambda k, padrao: float(padrao if op.get(k) is None or op.get(k) == '' else op[k])   # 0 e valor valido
     r = LM.lista(m, float(op.get('comprimento_barra') or 6.0), nz('corte_mm', 3.0),
                  float(op.get('perda_pct') or 0.0), sobra_min_mm=nz('sobra_min_mm', 300.0), solda=solda,
@@ -1321,6 +1386,9 @@ class Manipulador(BaseHTTPRequestHandler):
                 if v['versao'] <= desde:
                     return self._json({'ok': True, 'versao': v['versao']})
                 return self._json({'ok': True, **v})
+            if u.path == '/api/progresso':
+                from calcmetal import progresso
+                return self._json({'ok': True, **progresso.estado()})
             if u.path == '/api/arquivos':
                 arqs, datas = [], {}
                 for raiz, _, fs in os.walk(PASTA_MODELOS):
@@ -1331,8 +1399,7 @@ class Manipulador(BaseHTTPRequestHandler):
                             datas[arqs[-1]] = os.path.getmtime(c)
                 return self._json({'ok': True, 'arquivos': sorted(arqs), 'datas': datas, 'janela': JANELA is not None})
             if u.path == '/api/modelo':
-                with open(_caminho_modelo(q['arq']), encoding='utf-8-sig') as f:
-                    return self._json({'ok': True, 'modelo': json.load(f)})
+                return self._json({'ok': True, **_ler_modelo(_caminho_modelo(q['arq']))})
             if u.path == '/api/perfil':
                 return self._json({'ok': True, **_num(api_perfil(q['nome']))})
             if u.path == '/api/perfis':
@@ -1425,6 +1492,8 @@ class Manipulador(BaseHTTPRequestHandler):
                 return self._json({'ok': True, **_num(api_esforcos_ligacao(corpo))})
             if u.path == '/api/ligacoes_auto':
                 return self._json({'ok': True, **_num(api_ligacoes_auto(corpo.get('opcoes') or {}))})
+            if u.path == '/api/falta':
+                return self._json({'ok': True, **_num(api_falta(corpo['modelo']))})
             if u.path == '/api/lista_material':
                 return self._json({'ok': True, **_num(api_lista_material(corpo['modelo'], corpo.get('opcoes') or {}))})
             if u.path == '/api/dxf':
@@ -1460,20 +1529,22 @@ class Manipulador(BaseHTTPRequestHandler):
                 nome = corpo['arq']
                 if not nome.lower().endswith('.json'):
                     nome += '.json'
-                _gravar_modelo(_caminho_modelo(nome), corpo['modelo'])
-                return self._json({'ok': True, 'arq': nome})
+                c = _caminho_modelo(nome)
+                if corpo.get('marca') and not corpo.get('forcar') and _mudou_no_disco(c, corpo['marca'], corpo['modelo']):
+                    return self._json({'ok': True, 'mudou': True, 'arq': nome, 'em': os.path.getmtime(c)})
+                _gravar_modelo(c, corpo['modelo'])
+                return self._json({'ok': True, 'arq': nome, 'marca': _marca(c)})
             if u.path == '/api/arquivo/salvar_como':
                 c = _dialogo_windows(True, os.path.basename(str(corpo.get('nome') or 'modelo.json')))
                 if not c:
                     return self._json({'ok': True, 'sem_janela': c is None, 'cancelado': c == ''})
                 _gravar_modelo(c, corpo['modelo'])
-                return self._json({'ok': True, 'arq': _nome_modelo(c)})
+                return self._json({'ok': True, 'arq': _nome_modelo(c), 'marca': _marca(c)})
             if u.path == '/api/arquivo/abrir':
                 c = _dialogo_windows(False)
                 if not c:
                     return self._json({'ok': True, 'sem_janela': c is None, 'cancelado': c == ''})
-                with open(c, encoding='utf-8-sig') as f:
-                    return self._json({'ok': True, 'modelo': json.load(f), 'arq': _nome_modelo(c)})
+                return self._json({'ok': True, **_ler_modelo(c), 'arq': _nome_modelo(c)})
             if u.path == '/api/exportar/planilha':
                 return self._json({'ok': True, **api_exportar_planilha(corpo['modelo'])})
             if u.path == '/api/importar/planilha':

@@ -16,6 +16,7 @@ from .simbologia import (
     solda_filete, titulo,
 )
 from .detalhar_concreto import bloco_pendencias
+from . import detalhes_apoio as DA
 # compatibilidade: vigas mistas ficam em modulo proprio
 from .detalhar_mistas import gerar_prancha_mistas, gerar_pranchas_mistas  # noqa: F401
 
@@ -273,7 +274,21 @@ def _detalhe_solda(tp: dict, lig: dict | None, eletrodo: str, esc: int, m) -> Bl
     a = math.radians(th)
     fundo = '#eaf4f2'
     el = []
-    if th < 30.0:                                      # barras quase alinhadas: emenda de topo
+    if lig.get('passante'):                            # planta: a peca continua cruza a viga de apoio
+        xl, yl = max(1.2 * h0, hb / 2 + 9.0), h0 / 2 + 8.0
+        el += [Polilinha(retangulo(-xl, -h0 / 2, 2 * xl, h0), True, 'ACO_PERFIL', 0.05, preenchimento=fundo),
+               Linha(-xl, h0 / 2, xl, h0 / 2, 'ACO_PERFIL', 0.50), Linha(-xl, -h0 / 2, xl, -h0 / 2, 'ACO_PERFIL', 0.50)]
+        el += quebra_v(-h0 / 2, h0 / 2, -xl) + quebra_v(-h0 / 2, h0 / 2, xl)
+        el += [Polilinha(retangulo(-hb / 2, -yl, hb, 2 * yl), True, 'ACO_PERFIL', 0.05, preenchimento='#ffffff'),
+               Linha(-hb / 2, -yl, -hb / 2, yl, 'ACO_PERFIL', 0.50), Linha(hb / 2, -yl, hb / 2, yl, 'ACO_PERFIL', 0.50)]
+        el += quebra_h(-hb / 2, hb / 2, yl) + quebra_h(-hb / 2, hb / 2, -yl)
+        el += [Linha(-xl - 2, 0, xl + 2, 0, 'EIXOS', 0.13, 'eixo'), Linha(0, -yl - 2, 0, yl + 2, 'EIXOS', 0.13, 'eixo')]
+        lw = min(tp['l'] * e, h0)
+        n = max(3, int(lw / 0.7))
+        for s in (-1, 1):
+            el += [Linha(s * hb / 2, -lw / 2 + lw * k / n - 0.25, s * (hb / 2 + 0.8), -lw / 2 + lw * k / n + 0.25, 'ACO_LIGACAO', 0.25) for k in range(n + 1)]
+        el += solda_filete(-hb / 2 - 0.4, lw / 2 - 0.4, -xl - 2.0, yl, tp['w'], tp['l'], tp.get('cordoes', 2) >= 2, eletrodo)
+    elif th < 30.0:                                      # barras quase alinhadas: emenda de topo
         xl = max(0.8 * h0, 14.0)
         c, s = math.cos(a), math.sin(a)
         el += [Polilinha(retangulo(-xl, -h0 / 2, xl, h0), True, 'ACO_PERFIL', 0.05, preenchimento=fundo),
@@ -307,13 +322,28 @@ def _detalhe_solda(tp: dict, lig: dict | None, eletrodo: str, esc: int, m) -> Bl
         p = max(0.6, tp['w'] * e)
         n = max(3, int(lw / 0.7))
         el += [Linha(-lw / 2 + lw * k / n - 0.25, 0, -lw / 2 + lw * k / n + 0.25, p + 0.25, 'ACO_LIGACAO', 0.25) for k in range(n + 1)]
+        sg = 1.0
+        if lig.get('pilar') and abs(th - 90.0) <= 0.5:  # topo do pilar: viga em cima, pilar embaixo
+            if lig.get('cortado'):                     # rotula no calculo: pontas das duas pecas
+                el.append(Linha(0, -h0, 0, 0, 'ACO_PERFIL', 0.50))
+            for it in el:
+                if isinstance(it, Linha):
+                    it.y1, it.y2 = -it.y1, -it.y2
+                elif isinstance(it, Polilinha):
+                    it.pts = [(q[0], -q[1], *q[2:]) for q in it.pts]
+            sg = -1.0
         if abs(th - 90.0) > 0.5:
             el.append(Polilinha([(pe / 2 + 4.5 * math.cos(a * k / 10), 4.5 * math.sin(a * k / 10)) for k in range(11)], False, 'COTAS', 0.13))
             el.append(Texto(pe / 2 + 5.8, 1.2, f'{th:.0f}°', 1.6, 'TEXTOS'))
-        el += solda_filete(-lw / 2 + 0.4, 0.4, -xl - 2.0, max(6.0, 0.55 * hv), tp['w'], tp['l'], tp.get('cordoes', 2) >= 2, eletrodo)
+        el += solda_filete(-lw / 2 + 0.4, sg * 0.4, -xl - 2.0, sg * max(6.0, 0.55 * hv), tp['w'], tp['l'], tp.get('cordoes', 2) >= 2, eletrodo)
     c = Bloco(el).caixa
     y = c[1] - 1.5
-    for t in (f'{tp["perfil"]} em', f'{tp["banzo"]}'):
+    txt = [f'{tp["perfil"]} em', f'{tp["banzo"]}']
+    if lig.get('passante'):
+        txt = [f'{tp["perfil"]} contínua sobre', f'{tp["banzo"]}  (planta)']
+    elif lig.get('pilar') and lig.get('cortado'):
+        txt.append('Viga em duas peças: cordão dividido entre elas')
+    for t in txt:
         el.append(Texto(c[0], y, t, 1.6, 'TEXTOS', valign='topo'))
         y -= 2.7
     ruim = (tp.get('razao') or 0) > 1.0005
@@ -327,8 +357,8 @@ def _detalhe_solda(tp: dict, lig: dict | None, eletrodo: str, esc: int, m) -> Bl
 
 
 def ligacao_do_tipo(solda: dict, tipo: str) -> dict | None:
-    """Ligacao que representa o tipo: a de menor contato disponivel para o cordao."""
-    return min((g for g in solda['ligacoes'] if g.get('tipo') == tipo), key=lambda g: g.get('l_disp') or 1e9, default=None)
+    """Ligacao que representa o tipo: a de menor contato disponivel para o cordao; empate, a de viga emendada."""
+    return min((g for g in solda['ligacoes'] if g.get('tipo') == tipo), key=lambda g: (g.get('l_disp') or 1e9, not g.get('cortado')), default=None)
 
 
 def cordao_sem_espaco(tp: dict, lig: dict | None) -> float:
@@ -392,7 +422,7 @@ def _detalhe_base(sec) -> Bloco:
     el += chamada(xc + B / 2 - 3.4, y0 - 6.0, xt, y0 - 6.0, 'Chumbador', 'TEXTOS', 1.5)
     c = Bloco(el).caixa
     el += titulo(c[0], c[3] + 9.5, 'BASE DO PILAR — DETALHE TÍPICO', '', 'sem escala', alt=2.2)
-    el.append(Texto(c[0], c[1] - 1.2, 'Placa, chumbadores e solda: dimensionar em Ferramentas › Ligações.', 1.5, 'ALERTAS', valign='topo'))
+    el.append(Texto(c[0], c[1] - 1.2, 'Placa, chumbadores e solda: dimensionar em Analisar › Ligações.', 1.5, 'ALERTAS', valign='topo'))
     return Bloco(el)
 
 
@@ -414,6 +444,15 @@ def _pendencias_met(m, r, lm, solda) -> list[str]:
         falta = cordao_sem_espaco(t, ligacao_do_tipo(solda, t['tipo']))
         if falta:
             out.append(f'Ligação {t["tipo"]}: cordão de {t["l"]:.0f} mm maior que os {falta:.0f} mm disponíveis. Usar chapa de ligação ou aumentar a perna.')
+    out += DA.pendencias(solda)
+    faltam = DT.grupos_sem_detalhe((solda or {}).get('apoios') or [], (solda or {}).get('emendas') or [])
+    marcados = {n for x in DA.detalhados(solda) for n in x['nos']}      # desenhado, mas nao atende: ja tem a sua linha
+    faltam = [x for x in faltam if not set(x['nos']) <= marcados]
+    if faltam:
+        out.append(f'{sum(x["n"] for x in faltam)} apoio(s) e emenda(s) SEM DETALHE dimensionado: ver a tabela de ligações a dimensionar.')
+    longas = [k['marca'] for k in lm['marcas'] if k.get('emenda')]
+    if longas:
+        out.append(f'Obs.: {", ".join(longas)}: maior(es) que a barra comercial de {brg(lm["comprimento_barra"])} m. Definir a emenda ou comprar no comprimento.')
     n = ((solda or {}).get('resumo') or {}).get('n_problemas') or 0
     if n:
         out.append(f'Obs.: {n} aviso(s) no detalhamento das ligações soldadas: ver a aba Ligações do relatório.')
@@ -451,6 +490,21 @@ def _quadros(m, lm, solda, chapas, w) -> list:
                          [[t['tipo'], t['perfil'], t['banzo'], brg(t['w']), f'{t["cordoes"]}×{t["l"]:.0f}', t['n'], br(t.get('razao') or 0)] for t in tp], w,
                          ['TOTAL', '', '', '', f'{br(solda["resumo"]["solda_m"], 2)} m', str(sum(t['n'] for t in tp)), ''], 'ceedcdd',
                          alerta=[i for i, t in enumerate(tp) if (t.get('razao') or 0) > 1.0005]))
+    qs += DA.quadro(solda, w)
+    ap, fix = LM.chapas_apoios(solda), LM.fixadores(solda)
+    if ap:
+        kg = sum(c['kg'] for c in list(chapas) + ap)
+        qs.append(tabela('RESUMO DE COMPRA', ['ITEM', 'QTD', 'kg'],
+                         [['Perfis em barras comerciais', sum(p['barras_comerciais'] for p in lm['perfis']), br(lm['total_compra_kg'], 1)],
+                          ['Chapas (peso cortado, sem perda)', sum(c['qtd'] for c in list(chapas) + ap), br(kg, 1)]]
+                         + [[f['item'], f['qtd'], '-'] for f in fix], w, ['TOTAL', '', br(lm['total_compra_kg'] + kg, 1)], 'edd'))
+    faltam = DT.grupos_sem_detalhe(solda.get('apoios') or [], solda.get('emendas') or []) if solda else []
+    marcados = {n for x in DA.detalhados(solda) for n in x['nos']}
+    faltam = [x for x in faltam if not set(x['nos']) <= marcados]
+    if faltam:
+        qs.append(tabela('LIGAÇÕES A DIMENSIONAR (sem detalhe)', ['LOCAL', 'PERFIL', 'QTD', 'kN/PONTA', 'kN/APOIO'],
+                         [[x['local'], x['perfil'], x['n'], br(x['F_ponta'], 1), br(x['F'], 1) if x['F'] else '-'] for x in faltam], w,
+                         alinhar='eecdd', alerta=list(range(len(faltam)))))
     cj = lm.get('conjuntos') or []
     if cj:
         qs.append(tabela('CONJUNTOS DE FABRICAÇÃO', ['CONJ.', 'QTD', 'ENVOLVENTE mm', 'PEÇAS', 'kg/un'],
@@ -466,6 +520,12 @@ def notas_metalica(m, bs, solda) -> list[str]:
          f'Aço dos perfis: {aco or "conforme lista de material"}.']
     if solda and solda.get('tipos'):
         n.append(f'Solda: eletrodo {solda.get("eletrodo", "E70XX")}, filetes nos dois lados. Soldadores e procedimentos qualificados (AWS D1.1 / D1.3).')
+        cont = [t['tipo'] for t in solda['tipos'] if t.get('passante')]
+        if cont:
+            n.append(f'{", ".join(cont)}: peça contínua, passa inteira sobre a viga de apoio (não cortar no cruzamento).')
+        if solda.get('emendas'):
+            n.append('Vigas com rótula no cálculo são peças separadas em cada apoio.')
+    n += DA.notas_apoio(solda)
     n += ['L da lista: comprimento de eixo a eixo dos nós. Descontar encaixes e folgas de montagem antes do corte.',
           'Remover rebarbas, carepa e respingos. Proteção contra corrosão conforme a agressividade do ambiente, a definir em projeto.',
           'Garantir a estabilidade da estrutura com travamentos provisórios em todas as fases da montagem.',
@@ -483,7 +543,8 @@ def gerar_pranchas_metalicas(modelo_dict: dict, m, r: dict, formato: str = 'A3',
     lm = _lista(m)
     solda = None
     try:
-        solda = DT.ligacoes_soldadas(m, r['ev']['barras'], an=an, combos=r.get('elu'), dim=r.get('dim'))
+        solda = DT.ligacoes_soldadas(m, r['ev']['barras'], an=an, combos=r.get('elu'), dim=r.get('dim'),
+                                     **DT.opcoes_ligacoes((modelo_dict or {}).get('detalhamento')))
     except Exception:
         solda = None
     chapas = LM.chapas_lista(solda) if solda else []
@@ -523,7 +584,8 @@ def gerar_pranchas_metalicas(modelo_dict: dict, m, r: dict, formato: str = 'A3',
             if c:
                 bls.append(_detalhe_chapa(ch, c['contorno'], next((e for e in (2, 5, 10, 20) if max(ch['dims_mm']) / e <= 40), 25)))
         bases = [b for b in bs if papel.get(b.id) == 'P' and any(any(m.nos[n].apoio) for n in (b.ni, b.nf))]
-        if bases:
+        bls += DA.blocos(solda, m)
+        if bases and not any(x['tipo'] == 'base' for x in DA.detalhados(solda)):
             bls.append(_detalhe_base(m.secoes[bases[0].secao]))
         return bls
     pend = _pendencias_met(m, r, lm, solda)
@@ -539,6 +601,7 @@ def gerar_pranchas_metalicas(modelo_dict: dict, m, r: dict, formato: str = 'A3',
                                           fck_texto='NBR 14762 / NBR 8800'))
         if k == 0:
             pr.resumo = {'n_marcas': len(lm['marcas']), 'peso_estrutura_kg': round(lm['total_kg'], 1), 'peso_compra_kg': round(lm['total_compra_kg'], 1),
+                         'peso_chapas_kg': round(sum(c['kg'] for c in list(chapas) + LM.chapas_apoios(solda)), 1),
                          'solda_m': round(solda['resumo']['solda_m'], 2) if solda else 0.0, 'pendencias': pend}
         return pr
     base = montar(formato, construir(z.h_max / 2.6), criar, fila=fila())

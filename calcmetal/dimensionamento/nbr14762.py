@@ -17,6 +17,7 @@ from .. import secoes as S
 
 G_COMP, G_FLEX, G_TRAC, G_RUPT, G_CORT = 1.20, 1.10, 1.10, 1.35, 1.10
 G_LIG = 1.65          # ruptura da secao liquida na regiao da ligacao (9.6.2-c)
+G_ESMAG = 1.35        # esmagamento da alma (Anexo D)
 
 
 def _mrd_local(Rref, Ncr):
@@ -275,6 +276,47 @@ def cortante(sec, mat, eixo):
     return n * V / G_CORT
 
 
+# Anexo D (esmagamento da alma): {tipo de tabela: {(enrijecido, duas mesas, interna): [(alfa, ar, ac, ah), ...]}}.
+# Quando a tabela traz mesa conectada e nao conectada ao apoio, ficam as duas linhas e vale a MENOR resistencia
+# (o modelo nao informa a fixacao da mesa). Lista ausente = caso nao coberto pela norma.
+_U_SEM = {(False, False, False): [(4.6, 0.40, 0.60, 0.03)], (False, False, True): [(14.9, 0.32, 0.10, 0.01)],
+          (False, True, False): [(2.0, 0.11, 0.37, 0.01)], (False, True, True): [(14.0, 0.47, 0.25, 0.04)]}
+ANEXO_D = {
+    'I': {(True, False, False): [(10.1, 0.14, 0.28, 0.001)], (True, False, True): [(23.5, 0.17, 0.11, 0.001)],
+          (True, True, False): [(15.7, 0.09, 0.08, 0.04)], (True, True, True): [(36.5, 0.14, 0.08, 0.04)],
+          (False, False, False): [(10.1, 0.14, 0.28, 0.001)], (False, False, True): [(23.5, 0.17, 0.11, 0.001)]},
+    'U': {(True, False, False): [(4.6, 0.14, 0.35, 0.02), (4.3, 0.14, 0.35, 0.02)],
+          (True, False, True): [(15.8, 0.23, 0.14, 0.01)],
+          (True, True, False): [(8.6, 0.08, 0.12, 0.048), (15.8, 0.32, 0.05, 0.04)],
+          (True, True, True): [(23.0, 0.10, 0.08, 0.031), (25.9, 0.52, 0.15, 0.001)], **_U_SEM},
+    'Z': {(True, False, False): [(4.6, 0.14, 0.35, 0.02), (5.7, 0.09, 0.02, 0.001)],
+          (True, False, True): [(15.8, 0.23, 0.14, 0.01)],
+          (True, True, False): [(10.3, 0.05, 0.16, 0.052), (15.8, 0.32, 0.05, 0.04)],
+          (True, True, True): [(25.9, 0.07, 0.07, 0.04), (25.9, 0.52, 0.15, 0.001)], **_U_SEM},
+    'Cr': {(True, False, False): [(4.0, 0.25, 0.68, 0.04)], (True, False, True): [(19.5, 0.13, 0.13, 0.04)]},
+}
+TABELA_D = {'IE': ('I', True), '2Ue': ('I', True), '2U': ('I', False), 'U': ('U', False), 'Ue': ('U', True),
+            'Z': ('Z', False), 'Ze': ('Z', True), 'Cr': ('Cr', True)}
+C_MIN_D = 0.020          # comprimento minimo de atuacao da forca (m)
+
+
+def esmagamento_alma(sec, mat, c, interna, duas_mesas=False):
+    """FRd (kN) do Anexo D para forca concentrada na alma sem enrijecedor, ou None se a norma nao cobre o caso
+    (perfil fora das Tabelas D.1 a D.4, ou h/t > 200, que exige enrijecedor). c em m (minimo 20 mm); acima dos
+    limites de validade (c/t, c/h) o valor e cortado no limite, a favor da seguranca."""
+    tab = TABELA_D.get(sec.tipo)
+    linhas = ANEXO_D[tab[0]].get((tab[1], bool(duas_mesas), bool(interna))) if tab else None
+    if not linhas:
+        return None
+    h, t, n_almas, _ = _almas(sec, 'z')
+    if h / t > 200:
+        return None
+    c = min(max(c, C_MIN_D) * 1000, (200 if tab[0] == 'Cr' else 210) * t, (1.0 if tab[0] == 'I' else 2.0) * h)
+    f = min(a * (1 - ar * math.sqrt(S.FATOR_RI)) * (1 + ac * math.sqrt(c / t)) * (1 - ah * math.sqrt(h / t))
+            for a, ar, ac, ah in linhas)
+    return n_almas * f * (t / 1000)**2 * mat.fy / G_ESMAG
+
+
 def resistencias(sec, mat, comp):
     """Resistencias independentes da combinacao (Cb tratado a parte para My)."""
     crit = fsm.criticos(sec, mat.E)
@@ -295,7 +337,8 @@ def resistencias(sec, mat, comp):
                 VyRd=cortante(sec, mat, 'y'), VzRd=cortante(sec, mat, 'z'),
                 MzRd=flexao(sec, mat, 'z', Ly, Lt, 1.0, crit),
                 MyRd_semFLT=flexao(sec, mat, 'y', Lb, Lt, 1.0, crit, com_flt=False),
-                _flex_y=lambda Cb: flexao(sec, mat, 'y', Lb, comp.get('Lt_flt', Lt), Cb, crit))
+                _flex_y=lambda Cb: flexao(sec, mat, 'y', Lb, comp.get('Lt_flt', Lt), Cb, crit),
+                _flex_y_inf=lambda Cb: flexao(sec, mat, 'y', comp['Lb_inf'], max(comp.get('Lt_flt', Lt), comp['Lb_inf']), Cb, crit))
 
 
 def verificar_ponto(R, N, Vy, Vz, My, Mz, MyRd):

@@ -100,8 +100,8 @@
             <button class="rb-btn-sm" data-acao="novo-trelica" title="Inserir treliça plana no projeto atual (ou criar novo projeto)"><svg viewBox="0 0 16 16"><path d="M2 11l4-5 4 5 4-5v5H2zM6 6v5M10 6v5"/></svg><span>Treliça</span></button>
           </div>
           <div class="rb-col">
-            <button class="rb-btn-sm" data-acao="novo-concreto" title="Gerar pórtico de concreto armado (NBR 6118)"><svg viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10"/><path d="M2.5 8h11M8 3v10"/></svg><span>Concreto</span></button>
-            <button class="rb-btn-sm" data-acao="novo-mista" title="Gerar estrutura mista (concreto + viga mista + metálica)"><svg viewBox="0 0 16 16"><path d="M2 13V7l6-3.5L14 7v6M2 8.5h12"/></svg><span>Mista</span></button>
+            <button data-outro-mat class="rb-btn-sm" data-acao="novo-concreto" title="Gerar pórtico de concreto armado (NBR 6118)"><svg viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10"/><path d="M2.5 8h11M8 3v10"/></svg><span>Concreto</span></button>
+            <button data-outro-mat class="rb-btn-sm" data-acao="novo-mista" title="Gerar estrutura mista (concreto + viga mista + metálica)"><svg viewBox="0 0 16 16"><path d="M2 13V7l6-3.5L14 7v6M2 8.5h12"/></svg><span>Mista</span></button>
           </div>
         </div>
         <div class="rb-tit">Novo Modelo</div>
@@ -111,19 +111,22 @@
         <div class="rb-itens">
           <div class="rb-col">
             <button class="rb-btn-sm" data-lancar-disc="metalica" title="Lançar barra metálica (aço) neste mesmo projeto"><svg viewBox="0 0 16 16"><path d="M3 3h10M3 13h10M8 3v10"/></svg><span>Barra Aço</span></button>
-            <button class="rb-btn-sm" data-lancar-disc="mista-viga" title="Lançar uma viga mista isolada: escolha perfil, laje e largura (NBR 8800 Anexo L)"><svg viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="3"/><path d="M4 5.5h8M8 5.5v7.5M4.5 13h7"/></svg><span>Viga Mista</span></button>
-            <button class="rb-btn-sm" data-acao="laje-mista" title="Laje mista (LM): selecione as vigas de aço do piso e informe a laje uma vez. O programa calcula a largura colaborante e as cargas de cada viga e dimensiona os conectores"><svg viewBox="0 0 16 16"><path d="M1.5 5.5 6 2.5h8.5L10 5.5zM1.5 5.5v2H10v-2M10 7.5l4.5-3v-2M3 7.5V13M8.5 7.5V13M13 5.5V11"/></svg><span>Laje Mista</span></button>
+            <button type="button" class="rb-btn-sm" id="rb-outros-mat" aria-expanded="false" title="Mostrar os botões de concreto, laje e estrutura mista"><svg viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10"/><path d="M8 5.5v5M5.5 8h5"/></svg><span>Concreto e mista</span></button>
           </div>
           <div class="rb-col">
-            <button class="rb-btn-sm" data-lancar-disc="concreto-viga" title="Lançar viga de concreto armado retangular (NBR 6118)"><svg viewBox="0 0 16 16"><rect x="2" y="5" width="12" height="6"/></svg><span>Viga Conc.</span></button>
-            <button class="rb-btn-sm" data-lancar-disc="concreto-pilar" title="Lançar pilar de concreto armado retangular (NBR 6118)"><svg viewBox="0 0 16 16"><rect x="5" y="2" width="6" height="12"/></svg><span>Pilar Conc.</span></button>
+            <button data-outro-mat class="rb-btn-sm" data-lancar-disc="mista-viga" title="Lançar uma viga mista isolada: escolha perfil, laje e largura (NBR 8800 Anexo L)"><svg viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="3"/><path d="M4 5.5h8M8 5.5v7.5M4.5 13h7"/></svg><span>Viga Mista</span></button>
+            <button data-outro-mat class="rb-btn-sm" data-acao="laje-mista" title="Laje mista (LM): selecione as vigas de aço do piso e informe a laje uma vez. O programa calcula a largura colaborante e as cargas de cada viga e dimensiona os conectores"><svg viewBox="0 0 16 16"><path d="M1.5 5.5 6 2.5h8.5L10 5.5zM1.5 5.5v2H10v-2M10 7.5l4.5-3v-2M3 7.5V13M8.5 7.5V13M13 5.5V11"/></svg><span>Laje Mista</span></button>
           </div>
           <div class="rb-col">
-            <button class="rb-btn-sm" data-lancar-disc="concreto-circ" title="Lançar pilar circular de concreto armado"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/></svg><span>Pilar Ø</span></button>
-            <button class="rb-btn-sm" data-lancar-disc="mista-pilar" title="Lançar pilar misto preenchido (Anexo M)"><svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10"/><rect x="5.5" y="5.5" width="5" height="5"/></svg><span>Pilar Misto</span></button>
+            <button data-outro-mat class="rb-btn-sm" data-lancar-disc="concreto-viga" title="Lançar viga de concreto armado retangular (NBR 6118)"><svg viewBox="0 0 16 16"><rect x="2" y="5" width="12" height="6"/></svg><span>Viga Conc.</span></button>
+            <button data-outro-mat class="rb-btn-sm" data-lancar-disc="concreto-pilar" title="Lançar pilar de concreto armado retangular (NBR 6118)"><svg viewBox="0 0 16 16"><rect x="5" y="2" width="6" height="12"/></svg><span>Pilar Conc.</span></button>
+          </div>
+          <div class="rb-col">
+            <button data-outro-mat class="rb-btn-sm" data-lancar-disc="concreto-circ" title="Lançar pilar circular de concreto armado"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/></svg><span>Pilar Ø</span></button>
+            <button data-outro-mat class="rb-btn-sm" data-lancar-disc="mista-pilar" title="Lançar pilar misto preenchido (Anexo M)"><svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10"/><rect x="5.5" y="5.5" width="5" height="5"/></svg><span>Pilar Misto</span></button>
           </div>
         </div>
-        <div class="rb-tit">Multi-Material (Mesmo Projeto)</div>
+        <div class="rb-tit">Materiais</div>
       </div>
 
       <div class="rb-grupo">
@@ -205,8 +208,7 @@
       <div class="rb-grupo">
         <div class="rb-itens">
           <button class="rb-btn" data-open-dir="resultados" title="Tabela de aproveitamento ELU e ELS"><svg viewBox="0 0 20 20"><path d="M3 16L7.5 10l3.5 3L17 5"/></svg><span>Resultados</span></button>
-          <button class="rb-btn" data-acao="ligacoes" title="Calculadora de ligações (parafusos, solda e placa de base)"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="6" height="12"/><rect x="11" y="4" width="6" height="12"/><path d="M6 8h8M6 12h8"/></svg><span>Ligações</span></button>
-          <button class="rb-btn" data-acao="ligacoes-soldadas" title="Detalhamento automático de soldas das treliças"><svg viewBox="0 0 20 20"><path d="M3 14h14M6 14l4-8 4 8"/></svg><span>Soldas Treliça</span></button>
+          <button class="rb-btn" data-acao="ligacoes" title="Apoios e emendas, soldas e calculadora de ligações"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="6" height="12"/><rect x="11" y="4" width="6" height="12"/><path d="M6 8h8M6 12h8"/></svg><span>Ligações</span></button>
           <button class="rb-btn" data-acao="recarregar" title="Recarregar módulos Python do motor"><svg viewBox="0 0 20 20"><path d="M16 10a6 6 0 1 1-1.8-4.3"/><path d="M16 4v3.5h-3.5"/></svg><span>Recarregar</span></button>
         </div>
         <div class="rb-tit">Verificações</div>
@@ -214,7 +216,7 @@
       <div class="rb-grupo">
         <div class="rb-itens">
           <button class="rb-btn" id="rb-fundacoes" title="Dimensionar Sapatas Isoladas e Blocos sobre Estacas (NBR 6118/6122)"><svg viewBox="0 0 20 20"><path d="M8 3v6h4V3M4 13l4-4h4l4 4v3H4z"/></svg><span>Fundações</span></button>
-          <button class="rb-btn" id="rb-lajes" title="Análise de Lajes Bidirecionais por MEF de placa (DKMQ/MITC4)"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12"/><path d="M3 8h14M3 12h14M7.7 4v12M12.3 4v12"/></svg><span>Lajes DKMQ</span></button>
+          <button data-outro-mat class="rb-btn" id="rb-lajes" title="Análise de Lajes Bidirecionais por MEF de placa (DKMQ/MITC4)"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12"/><path d="M3 8h14M3 12h14M7.7 4v12M12.3 4v12"/></svg><span>Lajes DKMQ</span></button>
           <button class="rb-btn" id="rb-revisoes" title="Comparativo de revisões (R0, R1, R2) e otimização de custo"><svg viewBox="0 0 20 20"><path d="M4 15V9M10 15V5M16 15v-4M2 15h16"/></svg><span>Revisões</span></button>
         </div>
         <div class="rb-tit">Avançado</div>
@@ -292,14 +294,6 @@
         <button type="button" class="dock-act" data-dock-popout="esquerda" title="Abrir em janela separada (2º monitor)" aria-label="Destacar painel esquerdo">↗</button>
         <button type="button" class="dock-x" data-dock-close="esquerda" title="Recolher painel esquerdo" aria-label="Fechar painel esquerdo">✕</button>
       </span>
-    </div>
-    <div class="dock-tabs" data-grupo="esq" role="tablist">
-      <button role="tab" data-aba="arvore">Árvore</button>
-      <button role="tab" data-aba="modelo">Tabelas</button>
-      <button role="tab" data-aba="acoes">Ações</button>
-      <button role="tab" data-aba="camadas">Cam.</button>
-      <button role="tab" data-aba="perfis">Perfis</button>
-      <button role="tab" data-aba="calc">Calc</button>
     </div>
     <section class="painel ativo" data-painel="arvore">
       <div id="arvore-projeto"></div>
@@ -404,6 +398,7 @@
       </div>
       <div id="legenda"></div>
       <div id="desatualizado" hidden>Modelo alterado — clique em <b>Calcular (F5)</b> para atualizar.</div>
+      <div id="calc-prog" role="status" hidden><span></span><b><i></i></b></div>
       <div id="cad-dica"></div>
     </div>
 
@@ -450,6 +445,10 @@
           <label title="Desenho 2D do perfil e ângulo β"><input type="checkbox" id="ver-secoes" checked> seção dos perfis e β</label>
           <label title="Valores nos diagramas"><input type="checkbox" id="ver-valores-diag" checked> valores nos diagramas</label>
           <label><input type="checkbox" id="ver-eixos" checked> eixos de referência</label>
+          <div class="tit">Resultados</div>
+          <label title="Marca no desenho e na legenda o maior e o menor valor: esforços, deslocamentos e aproveitamento"><input type="checkbox" id="diag-destacar"> destacar máximos e mínimos</label>
+          <label title="Uma cor para valores positivos e outra para negativos, nos diagramas e na força normal"><input type="checkbox" id="diag-sinal"> cores por sinal (+ / −)</label>
+          <label><input type="color" id="diag-cor-pos" aria-label="Cor dos valores positivos"> positivo <input type="color" id="diag-cor-neg" aria-label="Cor dos valores negativos"> negativo <button type="button" class="mini" id="diag-cor-padrao" title="Voltar às cores padrão">padrão</button></label>
           <div class="tit">Cargas</div>
           <label><input type="checkbox" id="ver-cotas" checked> mostrar cotas</label>
           <div class="tit">Painéis</div>
@@ -489,12 +488,6 @@
         <button type="button" class="dock-act" data-dock-popout="direita" title="Abrir em janela separada (2º monitor)" aria-label="Destacar painel direito">↗</button>
         <button type="button" class="dock-x" data-dock-close="direita" title="Recolher painel direito" aria-label="Fechar painel direito">✕</button>
       </span>
-    </div>
-    <div class="dock-tabs" data-grupo="dir" role="tablist">
-      <button role="tab" data-aba="selecao">Propried.</button>
-      <button role="tab" data-aba="resultados">Result.</button>
-      <button role="tab" data-aba="pranchas">Pranchas</button>
-      <button role="tab" data-aba="relatorio">Relatório</button>
     </div>
     <section class="painel ativo" data-painel="selecao"><div id="selecao" class="dica">Clique numa barra ou nó no desenho.</div></section>
     <section class="painel" data-painel="resultados"><div id="resultados" class="dica">Calcule o modelo para ver os resultados.</div></section>

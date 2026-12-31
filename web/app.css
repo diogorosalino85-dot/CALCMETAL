@@ -142,11 +142,6 @@ aside.recolhido,aside.recolhido + .divisor,.divisor:has(+ aside.recolhido){displ
 .dock-x{width:18px;height:18px;border:1px solid transparent;background:none;border-radius:2px;font-size:10px;color:#555d68;display:inline-flex;align-items:center;justify-content:center;padding:0}
 .dock-x:hover{background:#d4d8de;border-color:#b7bec7;color:#111}
 
-.dock-tabs{display:flex;background:#eaedf0;border-bottom:1px solid var(--borda);flex-shrink:0;overflow-x:auto}
-.dock-tabs button{flex:1;min-width:0;border:0;border-right:1px solid #d5d9df;border-bottom:2px solid transparent;background:none;padding:4px 3px;font-size:10.5px;color:#505863;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dock-tabs button:last-child{border-right:0}
-.dock-tabs button:hover{background:#f5f6f8;color:#111}
-.dock-tabs button.ativa{background:#fff;color:#0b0d10;font-weight:600;border-bottom-color:var(--acento)}
 
 .painel{display:none;overflow:auto;flex:1 1 0;min-height:0;padding:6px;background:var(--superficie)}
 .painel.ativo{display:block}
@@ -217,6 +212,9 @@ body.redimensionando *{pointer-events:none}
 #tela.arrastando{cursor:grabbing}
 #legenda{position:absolute;left:8px;bottom:8px;background:rgba(255,255,255,.94);border:1px solid var(--borda);border-radius:2px;padding:4px 8px;font-size:11px;pointer-events:none}
 #legenda:empty{display:none}
+#legenda button,#legenda input{pointer-events:auto}
+#exibir-menu input[type=color]{width:26px;height:18px;padding:0;border:1px solid var(--borda);background:none}
+table.res .mini{height:17px;padding:0 4px}
 #legenda .faixa{display:inline-flex;align-items:center;gap:4px;margin-right:8px}
 #legenda i{display:inline-block;width:14px;height:4px;border-radius:1px}
 #desatualizado{position:absolute;right:8px;bottom:8px;background:#fff6dc;border:1px solid #e0c36e;border-radius:2px;padding:4px 8px;font-size:11px;color:#5c4500}
@@ -741,3 +739,33 @@ body.soltando::after{content:"Solte o arquivo para importar (.json, .xlsx, .dxf,
 .lm-cartao details{margin-top:6px}
 .lm-cartao summary{cursor:pointer;font-weight:600;padding:3px 0}
 @media (max-width:760px){.lm-topo{grid-template-columns:1fr}}
+
+/* ligacoes: abas da janela e detalhe curto de apoios */
+.abas-lig{display:flex;gap:1px;border-bottom:1px solid var(--borda);margin-bottom:8px}
+.abas-lig button{border:0;border-bottom:2px solid transparent;background:none;padding:6px 12px;font:inherit;color:var(--suave);cursor:pointer}
+.abas-lig button:hover{color:var(--texto)}
+.abas-lig button[aria-selected=true]{color:var(--acento2);border-bottom-color:var(--acento);font-weight:600}
+.ae{margin-bottom:14px}
+.ae-tit{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.ae-tab{margin-bottom:4px;width:100%;table-layout:fixed}
+.ae-tab th{text-align:left}
+.ae-tab th:nth-child(1),.ae-tab th:nth-child(3){width:8%}
+.ae-tab td{vertical-align:top}
+.ae-tab th:nth-child(2),.ae-tab th:nth-child(4){width:42%}
+label.alvo{outline:2px solid var(--acento);outline-offset:3px;border-radius:3px}
+
+/* lista unica do que falta resolver */
+.falta-item{display:flex;align-items:flex-start;gap:6px;padding:5px 0;border-top:1px solid var(--borda-suave)}
+.falta-item>button:first-child{flex:1;min-width:0;border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.falta-item>button:first-child b{display:block;color:var(--alerta)}
+.falta-item.ruim>button:first-child b{color:var(--ruim)}
+.falta-item.fora>button:first-child b{color:var(--texto)}
+.falta-item>button:first-child:hover b{text-decoration:underline}
+.falta-item .mini{flex:none}
+
+/* andamento do calculo, sobre o desenho */
+#calc-prog{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:8;width:300px;padding:8px 12px;background:var(--superficie);color:var(--texto);border:1px solid var(--borda);border-radius:4px;font-size:12px}
+#calc-prog[hidden]{display:none}
+#calc-prog b{display:block;height:4px;margin-top:6px;background:var(--borda-suave);border-radius:2px;overflow:hidden}
+#calc-prog i{display:block;height:100%;width:0;background:var(--acento);transition:width .3s}
+[data-outro-mat][hidden],#rb-outros-mat[hidden]{display:none}

@@ -143,11 +143,12 @@ function desenharCombinacoes() {
   if (casosAll.length) {
     h += `<div class="cb-casos-bar"><span class="cb-step-lbl">Casos (NBR 8681):</span>` +
       casosAll.map(c => {
-        const a = (M.acoes && M.acoes[c]) || (c === M.peso_proprio ? {natureza: 'permanente', categoria: 'metalica'} : {natureza: 'variavel', categoria: 'uso_comercial'});
-        const cats = a.natureza === 'permanente' ? CAT_PERM : CAT_VAR;
-        const cor = corDoCaso(c);
+        const a = (M.acoes && M.acoes[c]) || (c === M.peso_proprio ? {natureza: 'permanente', categoria: 'metalica'} : {natureza: '', categoria: ''});
+        const falta = !a.natureza || !(a.categoria || a.psi);
+        const cor = falta ? '#d64545' : corDoCaso(c);
         return `<span class="cb-caso-pill" style="border-color:${cor}"><i style="background:${cor}"></i><b>${esc(c)}</b>
           <select data-cb-cat="${esc(c)}" title="Classificação NBR 8681 deste caso">
+            ${falta ? '<option value="" selected>não classificado: escolha</option>' : ''}
             <optgroup label="Permanentes (γg)">${CAT_PERM.map(k => `<option value="perm:${k}" ${a.natureza === 'permanente' && a.categoria === k ? 'selected' : ''}>${esc(ROTULOS_CAT[k] || k)}</option>`).join('')}</optgroup>
             <optgroup label="Variáveis (γq / ψ0)">${CAT_VAR.map(k => `<option value="var:${k}" ${a.natureza === 'variavel' && a.categoria === k ? 'selected' : ''}>${esc(ROTULOS_CAT[k] || k)}</option>`).join('')}</optgroup>
           </select></span>`;
@@ -251,6 +252,7 @@ function ligarCombinacoes(el) {
   $$('[data-cb-filt]', el).forEach(b => b.onclick = () => { w.filtro = b.dataset.cbFilt; desenharCombinacoes(); });
   $$('[data-cb-cat]', el).forEach(sel => sel.onchange = async () => {
     const c = sel.dataset.cbCat;
+    if (!sel.value) return;
     const [natKey, cat] = sel.value.split(':');
     estado.M.acoes = estado.M.acoes || {};
     estado.M.acoes[c] = {natureza: natKey === 'perm' ? 'permanente' : 'variavel', categoria: cat};
