@@ -254,3 +254,15 @@ def test_esforcos_reaproveita_pontos_41_para_21(modo, monkeypatch):
     for k in e41_antes:
         assert np.array_equal(e41[k], e41_antes[k]), f'alterou e41[{k}]'
         assert np.array_equal(r_reuso.esforcos(1, 41)[k], e41_antes[k]), f'alterou cache e41[{k}]'
+
+
+def test_malha_cacheada_somente_leitura():
+    from calcmetal.analise import _malha, _pontos
+    x1, dx1, xi1, omxi1 = _malha(5.0, 801)
+    x2, dx2, xi2, omxi2 = _malha(5.0, 801)
+    assert x1 is x2 and x1 is _pontos(5.0, 801)
+    assert dx1 is dx2 and xi1 is xi2 and omxi1 is omxi2
+    assert not dx1.flags.writeable and not xi1.flags.writeable and not omxi1.flags.writeable
+    assert np.array_equal(dx1, np.diff(x1))
+    assert np.array_equal(xi1, x1 / 5.0)
+    assert np.array_equal(omxi1, 1.0 - x1 / 5.0)

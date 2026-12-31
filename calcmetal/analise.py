@@ -43,6 +43,19 @@ def _pontos(L, n):
     return x
 
 
+@lru_cache(maxsize=4096)
+def _malha(L, n):
+    """Malha x, passos dx e coordenadas normalizadas (x/L, 1 - x/L) para (L, n)."""
+    x = _pontos(L, n)
+    dx = np.diff(x)
+    xi = x / L if L else np.zeros_like(x)
+    omxi = 1.0 - xi
+    dx.setflags(write=False)
+    xi.setflags(write=False)
+    omxi.setflags(write=False)
+    return x, dx, xi, omxi
+
+
 def _cholesky(K):
     """Fatora K so para saber se e positiva definida (LinAlgError se nao for). Renumerar os graus de liberdade nao muda
     a resposta e deixa a matriz em faixa estreita, bem mais rapida que a cheia."""
@@ -118,49 +131,83 @@ class Resultado:
                 if n not in ns:
                     ns.append(n)
             return out
-        x = xs
+        x, dx, xi, omxi = _malha(L, n)
         n = len(x)
         f = self.forcas_ext[barra]
         # integrais acumuladas (trapezios) feitas em bloco nos 3 eixos / 2 planos de uma vez
         # (mesma aritmetica de _cumint/_flecha, so vetorizada: o calculo era o gargalo da envoltoria)
-        dx = np.diff(x)
 
         def ci(Y):
             out = np.zeros_like(Y)
             out[..., 1:] = np.cumsum(0.5 * (Y[..., 1:] + Y[..., :-1]) * dx, axis=-1)
             return out
-        Q = np.zeros((3, n))
-        degraus = []
-        for fat, qa, qb, a, b in self.cargas_loc.get(barra, []):
-            if qb is None:                        # forca concentrada em x = a
-                degraus.append((fat, qa, a))
-            elif a is None:
-                Q += fat * (np.outer(qa, 1 - x / L) + np.outer(qb, x / L))
-            else:                                 # trecho a..b
-                s = np.clip((x - a) / max(b - a, 1e-12), 0.0, 1.0)
-                dentro = (x >= a - 1e-12) & (x <= b + 1e-12)
-                Q += fat * (np.outer(qa, (1 - s) * dentro) + np.outer(qb, s * dentro))
-        Iqx, Iqy, Iqz = ci(Q)
-        for fat, Pl, a in degraus:                # integral acumulada de uma forca concentrada = degrau
-            hv = (x >= a - 1e-12).astype(float)
-            Iqx = Iqx + fat * Pl[0] * hv; Iqy = Iqy + fat * Pl[1] * hv; Iqz = Iqz + fat * Pl[2] * hv
-        # integral (x - s) q(s) ds  =  integral acumulada da integral acumulada
-        Mqy, Mqz = ci(np.vstack((Iqy, Iqz)))
-        N = -(f[0] + Iqx)
-        Vy = -(f[1] + Iqy)
-        Vz = -(f[2] + Iqz)
-        T = -f[3] * np.ones(n)
-        My = -(f[4] + x * f[2] + Mqz)
-        Mz = -(f[5] - x * f[1] - Mqy)
+
+        cargas = self.cargas_loc.get(barra)
+        if cargas:
+            Q = np.zeros((3, n))
+            degraus = []
+            tem_q = False
+            for fat, qa, qb, a, b in cargas:
+                if qb is None:                        # forca concentrada em x = a
+                    degraus.append((fat, qa, a))
+                elif a is None:
+                    tem_q = True
+                    Q += fat * (np.outer(qa, omxi) + np.outer(qb, xi))
+                else:                                 # trecho a..b
+                    tem_q = True
+                    s = np.clip((x - a) / max(b - a, 1e-12), 0.0, 1.0)
+                    dentro = (x >= a - 1e-12) & (x <= b + 1e-12)
+                    Q += fat * (np.outer(qa, (1 - s) * dentro) + np.outer(qb, s * dentro))
+            if tem_q:
+                Iqx, Iqy, Iqz = ci(Q)
+            else:
+                Iqx = np.zeros(n); Iqy = np.zeros(n); Iqz = np.zeros(n)
+            for fat, Pl, a in degraus:                # integral acumulada de uma forca concentrada = degrau
+                hv = (x >= a - 1e-12).astype(float)
+                Iqx = Iqx + fat * Pl[0] * hv; Iqy = Iqy + fat * Pl[1] * hv; Iqz = Iqz + fat * Pl[2] * hv
+            # integral (x - s) q(s) ds  =  integral acumulada da integral acumulada
+            Mqy, Mqz = ci(np.vstack((Iqy, Iqz)))
+            N = -(f[0] + Iqx)
+            Vy = -(f[1] + Iqy)
+            Vz = -(f[2] + Iqz)
+            T = np.full(n, -f[3])
+            My = -(f[4] + x * f[2] + Mqz)
+            Mz = -(f[5] - x * f[1] - Mqy)
+        else:
+            N = np.full(n, -f[0])
+            Vy = np.full(n, -f[1])
+            Vz = np.full(n, -f[2])
+            T = np.full(n, -f[3])
+            My = -(f[4] + x * f[2])
+            Mz = -(f[5] - x * f[1])
         # flechas: integra curvatura com condicoes de contorno nos deslocamentos das pontas
         ul = bc.T @ self.u[bc.gi]
         EIz, EIy = bc.E * self.fator_E * bc.Iz, bc.E * self.fator_E * bc.Iy
         v0, vL = np.array([ul[1], ul[2]]), np.array([ul[7], ul[8]])
+        tmp = np.empty((2, n - 1))
+        W1 = np.empty((2, n))
+        W2 = np.empty((2, n))
+        W2[:, 0] = 0.0
 
         def flechas(Mz, My):          # (uy, uz) = _flecha(Mz/EIz, ...), _flecha(-My/EIy, ...)
-            W = ci(ci(np.vstack((Mz / EIz, -My / EIy))))
-            a = (vL - v0 - W[:, -1]) / L
-            return v0[:, None] + a[:, None] * x + W
+            np.divide(Mz, EIz, out=W1[0])
+            np.negative(My, out=W1[1])
+            W1[1] /= EIy
+            np.add(W1[:, 1:], W1[:, :-1], out=tmp)
+            np.multiply(tmp, 0.5, out=tmp)
+            np.multiply(tmp, dx, out=tmp)
+            np.cumsum(tmp, axis=1, out=W2[:, 1:])
+            np.add(W2[:, 1:], W2[:, :-1], out=tmp)
+            np.multiply(tmp, 0.5, out=tmp)
+            np.multiply(tmp, dx, out=tmp)
+            W1[:, 0] = 0.0
+            np.cumsum(tmp, axis=1, out=W1[:, 1:])
+            a = (vL - v0 - W1[:, -1]) / L
+            res = np.empty((2, n))
+            np.multiply(a[:, None], x, out=res)
+            res += v0[:, None]
+            res += W1
+            return res
         uy, uz = flechas(Mz, My)
         if self.N2 is not None and abs(self.N2.get(barra, 0.0)) > 0:
             # P-delta interno: M(x) = M1(x) - N*w_rel(x) (plano xz) ; Mz + N*v_rel (plano xy)
@@ -179,23 +226,29 @@ class Resultado:
             if Nb > 0:
                 h2 = (L / (n - 1))**2
                 def resolve(EI, rhs, a, b):
-                    ab = np.zeros((3, n - 2))
-                    ab[0, 1:] = ab[2, :-1] = EI / h2
-                    ab[1, :] = -2 * EI / h2 - Nb
+                    ab = np.empty((3, n - 2))
+                    ab[0, 0] = 0.0
+                    ab[2, -1] = 0.0
+                    c_ei = EI / h2
+                    ab[0, 1:] = ab[2, :-1] = c_ei
+                    ab[1, :] = -2 * c_ei - Nb
                     r = rhs[1:-1].copy()
-                    r[0] -= EI / h2 * a
-                    r[-1] -= EI / h2 * b
-                    return np.concatenate(([a], solve_banded((1, 1), ab, r), [b]))
+                    r[0] -= c_ei * a
+                    r[-1] -= c_ei * b
+                    return np.concatenate(([a], solve_banded((1, 1), ab, r, overwrite_ab=True, overwrite_b=True, check_finite=False), [b]))
                 uy = resolve(EIz, Mz1 - Nb * v0[0], v0[0], vL[0])
                 uz = resolve(EIy, -My1 - Nb * v0[1], v0[1], vL[1])
             for _ in range(1 if Nb > 0 else 100):
                 My = My1 - Nb * (uz - corda(uz))
                 Mz = Mz1 + Nb * (uy - corda(uy))
                 uy_n, uz_n = flechas(Mz, My)
+                if Nb > 0:
+                    uy, uz = uy_n, uz_n
+                    break                     # tracao: solucao direta acima (exata)
                 dif = max(np.abs(uy_n - uy).max(), np.abs(uz_n - uz).max())
                 uy, uz = uy_n, uz_n
-                if Nb > 0 or dif < 1e-12 + 1e-9 * max(np.abs(uy).max(), np.abs(uz).max()):
-                    break                     # tracao: solucao direta acima (exata)
+                if dif < 1e-12 + 1e-9 * max(np.abs(uy).max(), np.abs(uz).max()):
+                    break
             else:
                 # compressao acima da carga critica da propria barra: a barra flamba. Nao interrompe o
                 # calculo inteiro: usa os momentos de 1a ordem e avisa; o dimensionamento reprova a
