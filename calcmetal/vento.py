@@ -6,7 +6,7 @@ Vento - NBR 6123:2023 (edificacoes de planta retangular, telhado de uma ou duas 
                                    constante ate z = 10 m, item 5.3.3)
   S3 = Tabela 4 (grupos 1..5, edicao 2023)
   Cpe paredes  : Tabela 6          Cpe telhado duas aguas : Tabela 7     uma agua : Tabela 8
-  Cpi          : item 6.2.5 (informado pelo usuario; padrao [0, -0.3])
+  Cpi          : item 6.3.2 (informado pelo usuario; padrao [0, -0.3])
 
 Nomenclatura da planta (como na norma): a = maior dimensao, b = menor dimensao, h = altura
 (beiral). Faces A e B = paredes longas (comprimento a); C e D = oitoes (largura b).
@@ -848,7 +848,7 @@ def _mem_tab8(info, L):
 
 
 def _mem_cpi(e, L, n):
-    L.append(f'{n}. COEFICIENTE DE PRESSAO INTERNA Cpi (item 6.2.5): ' + '; '.join(_n(c, 2, True) for c in e['cpi'])
+    L.append(f'{n}. COEFICIENTE DE PRESSAO INTERNA Cpi (item 6.3.2): ' + '; '.join(_n(c, 2, True) for c in e['cpi'])
              + ' (informado; cada valor gera um caso)')
     L.append('   Coeficiente resultante em cada superficie: Ce = Cpe - Cpi.'
              ' p = Ce x q. Sinal: (+) pressao, para dentro; (-) succao, para fora.')
