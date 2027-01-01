@@ -48,7 +48,7 @@ Treliças são soldadas, sem chapa por padrão, e o detalhamento não vai para C
 
 ### Solda de filete
 - RN-17: tef = 0,7·w. Eletrodo E60XX 415 ou E70XX 485 MPa (padrão E70XX); um `fw` informado substitui. Padrões: `fu` 400, `fy` 250 MPa. 🟢 `ligacoes.py:116-122`
-- RN-18: NBR 8800: solda Fw,Rd = 0,6·(tef·L)·fw/1,35; metal-base: escoamento 0,6·fy·t·L/1,10 e ruptura 0,6·fu·t·L/1,35. Filete paralelo com L > 100w por cordão: L·β, β = 1,2 − 0,002·L/w, entre 0,6 e 1; com L > 300w, comprimento efetivo de 180w (NBR 8800:2024 6.2.2.2-d). Avisos: perna abaixo da Tabela 10 (3/5/6/8 mm para t ≤ 6,35 / ≤ 12,5 / ≤ 19 / > 19 mm), filete longo e L por cordão < máx(4w; 40 mm). `cordoes` (padrão 1) divide L. 🟢 `ligacoes.py:136-146`
+- RN-18: NBR 8800: solda Fw,Rd = 0,6·(tef·L)·fw/1,35; metal-base: escoamento 0,6·fy·t·L/1,10 e ruptura 0,6·fu·t·L/1,35. Filete paralelo com L > 100w por cordão: L·β, β = 1,2 − 0,002·L/w, entre 0,6 e 1; com L > 300w, comprimento efetivo de 180w (NBR 8800:2024 6.2.2.2-d). Avisos: perna abaixo da Tabela 11 (3/5/6/8 mm para t ≤ 6,3 / ≤ 12,5 / ≤ 19 / > 19 mm), filete longo e L por cordão < máx(4w; 40 mm). `cordoes` (padrão 1) divide L. 🟢 `ligacoes.py:136-146`
 - RN-19: NBR 14762: metal-base com força normal = t·L·fu/1,55; com força paralela = (1 − 0,01·L/t)·t·L·fu/1,65 se L/t < 25, senão 0,75·t·L·fu/2,00. Metal da solda, só com t > 2,5 mm: 0,75·tef·L·fw/1,65. Direção padrão: `paralela`. 🟢 `ligacoes.py:123-135`
 - RN-20: saída extra: `tef_mm`. 🟢 `ligacoes.py:147`
 
@@ -56,7 +56,7 @@ Treliças são soldadas, sem chapa por padrão, e o detalhamento não vai para C
 - RN-21: só compressão centrada (C1). O resultado sempre traz o aviso para conferir os casos C2, C3 e T1 a T3 da NBR 8800:2024 6.7 (RN-LIG-09). 🟢 `ligacoes.py:169-170`
 - RN-22: A2/A1 limitado a [1; 4]. σc,Rd = mín(0,85·fck/(1,4·1,4)·√(A2/A1); 1,7·fck/1,96). σSd = N/(B·Lp). Padrões: `fy` 250, `fck` 25 MPa, `mu` 0,4. 🟢 `ligacoes.py:156-161` (🟡 fórmula marcada "confira" no próprio código, ver Q-04)
 - RN-23: m = (Lp − 0,95d)/2; n = (B − 0,8bf)/2; n' = √(d·bf)/4; l_max = máx(m; n; n'). tp,min = l_max·√(2·σSd·1,10/fy). tp,min é informativo e não entra em `razao_max`. 🟢 `ligacoes.py:162-171`
-- RN-24: com V ≠ 0: atrito Vrd = μ·N/1,4, sem chumbadores ao corte. 🟢 `ligacoes.py:172-174` (🟡 ver Q-04)
+- RN-24: com V ≠ 0: atrito Vrd = μ·N/1,4 ≤ τc,Rd·B·Lp, τc,Rd = 0,2·fck/1,4 ≤ 4 MPa, sem chumbadores ao corte. 🟢 `ligacoes.py:172-174` (🟡 ver Q-04)
 
 ### Detalhamento: topologia e papel das barras
 - RN-25: para cada nó, as barras que chegam e a direção de cada uma saindo do nó. 🟢 `detalhamento.py:157-170`
@@ -77,7 +77,7 @@ Treliças são soldadas, sem chapa por padrão, e o detalhamento não vai para C
 ### Detalhamento: esforço e cordão
 - RN-37: sem esforços na envoltória ou sem geometria (da barra ou do banzo/gusset) → status `sem dados`, com aviso. 🟢 `detalhamento.py:443-448`
 - RN-38: t = menor espessura (barra; banzo ou gusset). fy e fu = os menores. Norma 14762 se uma das duas seções é formada a frio (RN-LIG-04); o gusset conta como NBR 8800. 🟢 `detalhamento.py:449-451,413-414`
-- RN-39: perna: `w` informado, ou automática = t arredondado para cima a 0,5 mm (mínimo da Tabela 10 na 8800). 🟢 `detalhamento.py:136-140,452`
+- RN-39: perna: `w` informado, ou automática = t arredondado para cima a 0,5 mm (mínimo da Tabela 11 na 8800:2024). 🟢 `detalhamento.py:136-140,452`
 - RN-40: esforço sem análise: envoltória ELU da barra, F = √(N² + Vy² + Vz²) com os máximos absolutos (conservador). M fora do plano = máx(|My|; |Mz|). 🟢 `detalhamento.py:143-150,453`
 - RN-41: esforço com análise (`an`, `combos`, hb e plano definidos): por combinação, na ponta que toca o nó, cada cordão recebe hypot(|N|/2 + M_plano/hb; √(Vy² + Vz²)/2). F = 2 × o maior valor; `comb` = combinação que governa. M_fora = maior momento fora do plano. Combinações locais (VLOC) só valem nas barras locais. 🟢 `detalhamento.py:350-366,454-465`
 - RN-42: `N_CORDOES` = 2. Cada cordão é verificado com F/2, direção paralela, pela `ligacoes.solda_filete`. 🟢 `detalhamento.py:116-119`

@@ -144,7 +144,7 @@ def _l_necessario(F, t, fy, fu, norma, eletrodo, w, l_max=3000.0):
 def _perna_auto(t, norma):
     w = _ceil(t, 0.5)
     if norma == '8800':
-        w = max(w, 3 if t <= 6.35 else (5 if t <= 12.5 else (6 if t <= 19 else 8)))
+        w = max(w, ligacoes.perna_minima(t))
     return w
 
 
@@ -390,7 +390,7 @@ def chapa_gusset(gn, t):
 def ligacoes_soldadas(m, env, barras=None, eletrodo='E70XX', w=None, padronizar=True, an=None, combos=None,
                       dim=None, gussets=None, t_gusset=3.0, fy_gusset=None, fu_gusset=None, material_gusset=None, apoios_cfg=None):
     """m: Modelo; env: envoltoria ELU (r['ev']['barras']); barras: ids cujas soldas calcular (None = todas; o banzo vem do modelo inteiro);
-    w: perna fixa em mm (None = automatica: w = t_min arredondado a 0,5 mm, minimo da Tab. 10 na 8800).
+    w: perna fixa em mm (None = automatica: w = t_min arredondado a 0,5 mm, minimo da Tab. 11 na 8800:2024).
     an, combos: analise e combinacoes ELU -> esforcos na ponta por combinacao (momento no plano na solda,
     desequilibrio de forca no banzo para o momento de excentricidade); sem eles usa a envoltoria.
     dim: resultados do dimensionamento (r['dim']) -> acrescimo no aproveitamento do banzo.
