@@ -22,6 +22,9 @@ from ..materiais import (
     ACOS_ARMADURA, BITOLAS_MM, COBRIMENTO_MIN_MM, propriedades_concreto_mpa,
 )
 
+DIM_MIN_PILAR_MM = 190.0      # NBR 6118 13.2.3: abaixo disto, gama_n
+DIM_ABS_PILAR_MM = 140.0      # abaixo disto o pilar nao e permitido
+AREA_MIN_PILAR_CM2 = 360.0
 GAMA_C = 1.4
 GAMA_S = 1.15
 RHO_ACO_KG_M3 = 7850.0
@@ -67,6 +70,12 @@ def _rho_min(fck_mpa: float) -> float:
 
 def _area_barra_cm2(phi_mm: float) -> float:
     return math.pi * (phi_mm / 10.0) ** 2 / 4.0
+
+
+def gama_n_pilar(b_mm: float) -> float:
+    """Coeficiente adicional dos esforcos de calculo de pilar com menor dimensao abaixo de 19 cm
+    (NBR 6118 13.2.3, Tabela 13.1). Abaixo de 14 cm a norma nao permite o pilar: a reta segue e a razao reprova."""
+    return 1.0 if b_mm >= DIM_MIN_PILAR_MM - 1e-6 else 1.95 - 0.05 * b_mm / 10.0
 
 
 def _peso_barra_kg(phi_mm: float, L_m: float) -> float:
@@ -793,8 +802,12 @@ def dimensionar_pilar(L_m: float, b_mm: float, h_mm: float, fck_mpa: float,
     lam_z = lez_mm / max(rz_mm, 1.0)
     lam_max = max(lam_y, lam_z)
 
+    # Pilar estreito: gama_n majora os esforcos finais de calculo (13.2.3)
+    dim_min_mm = min(b_mm, h_mm)
+    gama_n = gama_n_pilar(dim_min_mm)
+
     # Pior combinacao de compressao para As_min
-    Nd_max_comp = max([max(0.0, -float(c.get('N_kN', 0.0))) for c in esforcos_comb] or [0.0])
+    Nd_max_comp = gama_n * max([max(0.0, -float(c.get('N_kN', 0.0))) for c in esforcos_comb] or [0.0])
     fyk = 500.0
     fyd_kN_cm2 = fyk / GAMA_S / 10.0
     fcd_kN_cm2 = fck_mpa / GAMA_C / 10.0
@@ -828,8 +841,10 @@ def dimensionar_pilar(L_m: float, b_mm: float, h_mm: float, fck_mpa: float,
         if lam_z > lam1_z and Nd > 1e-3:
             inv_r_z = min(0.005 / ((b_mm / 1000.0) * (nu + 0.5)), 0.005 / (b_mm / 1000.0))
             Mz2 = Nd * ((lez_mm / 1000.0) ** 2 / 10.0) * inv_r_z
-        My_tot = My1_eff + My2
-        Mz_tot = Mz1_eff + Mz2
+        # gama_n entra depois da 2a ordem: majora o esforco final, nao a deformacao
+        My2, Mz2, Nd = gama_n * My2, gama_n * Mz2, gama_n * Nd
+        My_tot = gama_n * My1_eff + My2
+        Mz_tot = gama_n * Mz1_eff + Mz2
         M_res = math.hypot(My_tot, Mz_tot)
         theta = math.atan2(My_tot, Mz_tot)  # angulo no plano (y, z)
         solicitacoes.append({
@@ -950,6 +965,18 @@ def dimensionar_pilar(L_m: float, b_mm: float, h_mm: float, fck_mpa: float,
     vol_m3 = (Ac_cm2 * 1e-4) * L_m
     peso_aco_kg = sum(p['peso_kg'] for p in posicoes)
     avisos = []
+    razoes_geo = {}
+    if gama_n > 1.0:
+        cm = f'{dim_min_mm / 10.0:g}'.replace('.', ',')
+        if dim_min_mm >= DIM_ABS_PILAR_MM - 1e-6:
+            avisos.append(f'Seção fora da dimensão mínima da norma: menor lado de {cm} cm, abaixo de 19 cm (NBR 6118 13.2.3). Por isso os esforços '
+                          f'de cálculo foram aumentados em {(gama_n - 1) * 100:.0f}% (γn = {gama_n:.2f}'.replace('γn = 1.', 'γn = 1,') + ').')
+        else:
+            razoes_geo['dimensao minima 14 cm (13.2.3)'] = DIM_ABS_PILAR_MM / dim_min_mm
+            avisos.append(f'Seção não permitida pela norma: menor lado de {cm} cm, abaixo de 14 cm (NBR 6118 13.2.3). Aumente a seção.')
+    if Ac_cm2 < AREA_MIN_PILAR_CM2 - 1e-6:
+        razoes_geo['area minima 360 cm2 (13.2.3)'] = AREA_MIN_PILAR_CM2 / Ac_cm2
+        avisos.append(f'Seção não permitida pela norma: área de {Ac_cm2:.0f} cm², abaixo de 360 cm² (NBR 6118 13.2.3). Aumente a seção.')
     if lam_max > 90.0:
         avisos.append(f'Esbeltez lambda = {lam_max:.1f} > 90: metodo do pilar-padrao simplificado nao e suficiente.')
     if escolhido['eta'] > 1.0:
@@ -974,7 +1001,9 @@ def dimensionar_pilar(L_m: float, b_mm: float, h_mm: float, fck_mpa: float,
             'flexo-compressao obliqua': escolhido['eta'],
             'esbeltez lambda <= 90': lam_max / 90.0,
             'taxa max. armadura (<= 4% Ac)': escolhido['As_ef_cm2'] / max(As_max, 0.01),
+            **razoes_geo,
         },
+        'gama_n': gama_n,
         'avisos': avisos,
     }
 

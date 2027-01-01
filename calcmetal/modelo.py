@@ -191,13 +191,20 @@ class Modelo:
         self.combinacoes[nome] = dict(fatores)
         self.tipo_combinacao[nome] = tipo
 
+    def acao_peso_proprio(self) -> dict:
+        """Classificacao do peso proprio quando o modelo nao informa: com concreto (armado ou misto), moldada no local."""
+        from .dimensionamento.comum import CONCRETO_TIPOS, MISTA_TIPOS, PILAR_MISTO_TIPOS
+        com_conc = any(self.secoes[b.secao].tipo in CONCRETO_TIPOS | MISTA_TIPOS | PILAR_MISTO_TIPOS
+                       for b in self.barras.values() if b.secao in self.secoes)
+        return {'natureza': 'permanente', 'categoria': 'moldada_local' if com_conc else 'metalica'}
+
     def gerar_combinacoes(self, somente=None):
         """Gera combinacoes NBR 8681/8800 a partir de self.acoes. somente='ELS' gera apenas as de
         servico e mantem as ELU existentes; caso contrario substitui todas."""
         from .acoes import gerar, ErroAcoes
         acoes = dict(self.acoes)
         if self.caso_peso_proprio and self.caso_peso_proprio not in acoes:
-            acoes[self.caso_peso_proprio] = {'natureza': 'permanente', 'categoria': 'metalica'}
+            acoes[self.caso_peso_proprio] = self.acao_peso_proprio()
         faltando = [c for c in self.casos if c not in acoes]
         if faltando:
             raise ErroAcoes('Classifique os casos em "acoes" (natureza/categoria): ' + ', '.join(faltando))

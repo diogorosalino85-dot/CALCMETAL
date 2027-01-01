@@ -61,7 +61,8 @@ def de_dict(d) -> Modelo:
             mat = padrao_conc
         else:
             mat = b.get('material', padrao_mat if not eh_conc else padrao_conc)
-            if eh_conc and mat in m.materiais and getattr(m.materiais[mat], 'tipo', 'aco') == 'aco':
+            # o aco pode ainda nao ter sido carregado (1a barra): sem isto a barra de concreto ficava com E e peso do aco
+            if eh_conc and getattr(m.materiais.get(mat) or materiais.material(mat), 'tipo', 'aco') == 'aco':
                 mat = padrao_conc
             elif not eh_conc and (mat in materiais.CONCRETOS or (mat in m.materiais and getattr(m.materiais[mat], 'tipo', 'aco') == 'concreto')):
                 mat = padrao_aco

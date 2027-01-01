@@ -317,7 +317,7 @@ def importar(dados: bytes, base: dict | None = None) -> dict:
     if an is None or ab is None or not an.regs:
         raise ValueError('A planilha precisa das abas "Nós" e "Barras". Exporte um modelo para ver o formato.')
     d = copy.deepcopy(base) if base else {'descricao': 'Importado de planilha', 'peso_proprio': 'PP', 'gerar_combinacoes': True, 'analise': {}, 'cargas_barras': [], 'cargas_nodais': [], 'cargas_pontuais': [],
-                                          'material_padrao': 'ASTM A572 GR50', 'concreto_padrao': 'C25', 'acoes': {'PP': {'natureza': 'permanente', 'categoria': 'metalica'}}}
+                                          'material_padrao': 'ASTM A572 GR50', 'concreto_padrao': 'C25', 'acoes': {}}
     velhos = {int(n['id']): n for n in d.get('nos') or []}
     nos, vistos = [], set()
     for lin, reg in an.regs:

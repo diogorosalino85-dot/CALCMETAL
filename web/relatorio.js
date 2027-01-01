@@ -334,6 +334,7 @@ export function gerarRelatorio() {
     const pv = Object.entries(d.por_verif || {}).sort((a, c) => c[1] - a[1]);
     h += `<div class="cartao-b"><h3><span>Barra ${id} · ${re(d.perfil)}</span>${relStatus(util(id), util(id) > 1 ? 'não passa' : relPct(util(id)))}</h3>
       <div class="exp" style="margin:0">${re(d.norma)} · nós ${b.ni}→${b.nf} · L = ${rfS(UN.L(b.L))} ${UN.l} · ${rf(b.kg, 1)} kg</div>
+      ${d.concreto?.avisos?.length ? `<ul class="avisos">${d.concreto.avisos.map(a => `<li>${re(a)}</li>`).join('')}</ul>` : ''}
       <div class="kv2"><div><span>Ly</span>${rfS(UN.L(t.Ly))} ${UN.l}</div><div><span>Lz</span>${rfS(UN.L(t.Lz))} ${UN.l}</div><div><span>Lt / Lb</span>${rfS(UN.L(t.Lt))} / ${rfS(UN.L(t.Lb))}</div></div>
       ${tabelaSdRd(R.envoltoria[id], t)}
       ${t.tirante && !t.tirante.carregado ? `<div class="exp" style="margin:4px 0">${textoTirante(t)}</div>` : `<div class="exp" style="margin:4px 0">compressão: modo ${re(t.modo_c)}, χ = ${rf(t.chi, 3)} · flexão My: modo ${re(t.modo_My)}${t.Nl ? ` · Nl = ${rfS(UN.F(t.Nl))} ${UN.f}` : ''}${t.Ndist ? ` · Ndist = ${rfS(UN.F(t.Ndist))} ${UN.f}` : ''}</div>`}

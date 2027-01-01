@@ -4,6 +4,7 @@ import { estado, $, $$, esc, fmt, num, api, modal, fecharModal, confirmar, statu
 import { vUN } from './unidades.js';
 import { salvarEstado } from './cad.js';
 import { alterado, renderAcoes } from './app.js';
+import { acaoPesoProprio } from './camadas.js';
 import { ROTULOS_CAT, corDoCaso } from './cargas_ui.js';
 
 // ------------------------------------------------------------------ helpers puros (T001)
@@ -143,7 +144,7 @@ function desenharCombinacoes() {
   if (casosAll.length) {
     h += `<div class="cb-casos-bar"><span class="cb-step-lbl">Casos (NBR 8681):</span>` +
       casosAll.map(c => {
-        const a = (M.acoes && M.acoes[c]) || (c === M.peso_proprio ? {natureza: 'permanente', categoria: 'metalica'} : {natureza: '', categoria: ''});
+        const a = (M.acoes && M.acoes[c]) || (c === M.peso_proprio ? acaoPesoProprio(M) : {natureza: '', categoria: ''});
         const falta = !a.natureza || !(a.categoria || a.psi);
         const cor = falta ? '#d64545' : corDoCaso(c);
         return `<span class="cb-caso-pill" style="border-color:${cor}"><i style="background:${cor}"></i><b>${esc(c)}</b>

@@ -44,6 +44,9 @@ export function disciplinaBarra(b) {
   if (/^(CONC|CT|CC)\b/i.test(sec)) return 'concreto';
   return 'metalica';
 }
+// classificação do peso próprio enquanto o usuário não escolhe (igual a acao_peso_proprio em modelo.py)
+export const acaoPesoProprio = (m = estado.M) => ({natureza: 'permanente',
+  categoria: (m?.barras || []).some(b => disciplinaBarra(b) !== 'metalica') ? 'moldada_local' : 'metalica'});
 export function barraVisivel(b) {
   if (estado.DISCIPLINAS && estado.DISCIPLINAS[disciplinaBarra(b)] === false) return false;
   return infoCamada(camadaDe(b)).visivel !== false;

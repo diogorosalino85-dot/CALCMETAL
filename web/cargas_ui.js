@@ -7,6 +7,7 @@ import { CAD, salvarEstado } from './cad.js';
 import { alterado, renderCargas, renderAcoes, atualizarContadores, atualizarCasosCargas, abrirAba, desenhar } from './app.js';
 import { paineis, criarPainel } from './paineis.js';
 import { abrirCombinacoes } from './combinacoes.js';
+import { acaoPesoProprio } from './camadas.js';
 
 export const ROTULOS_CAT = {
   // Permanentes (NBR 8681 Tab. 1)
@@ -80,7 +81,7 @@ export function garantirCasoClassificado(nome, presetKey = null) {
   M.acoes = M.acoes || {};
   if (M.acoes[nome]) return;
   if (nome === M.peso_proprio) {
-    M.acoes[nome] = {natureza: 'permanente', categoria: 'metalica'};
+    M.acoes[nome] = acaoPesoProprio(M);
     return;
   }
   const p = CASOS_PRESET.find(x => x.nome === (presetKey || nome));

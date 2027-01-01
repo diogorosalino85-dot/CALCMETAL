@@ -114,7 +114,7 @@ def executar(m, nome='modelo', base=None, detalhado=False):
         p(''); L.extend(rel_vento(m.info_vento))
     p(''); p('CASOS DE CARGA')
     for c in m.casos:
-        a = m.acoes.get(c) or ({'natureza': 'permanente', 'categoria': 'metalica'} if c == m.caso_peso_proprio else {})
+        a = m.acoes.get(c) or (m.acao_peso_proprio() if c == m.caso_peso_proprio else {})
         p(f'  {c:18s} {a.get("natureza", "-"):11s} {a.get("categoria", "-"):14s} {a.get("grupo", "")}')
     p(''); p('COMBINACOES')
     for nome, f in m.combinacoes.items():
@@ -245,6 +245,8 @@ def executar(m, nome='modelo', base=None, detalhado=False):
                 lp, est = c_res['long'], c_res['estribos']
                 p(f'    Long={lp["As_ef_cm2"]:.2f} cm2 ({lp["n"]}x{lp["phi_mm"]:g})  Estribo={est["phi_mm"]:g} c/{est["esp_mm"]:.0f} ({est["n_total"]} un)  '
                   f'lambda={c_res["lambda_max"]:.1f}  Vol={c_res["volume_concreto_m3"]:.3f} m3  Aco={c_res["peso_aco_kg"]:.1f} kg')
+            for a in c_res.get('avisos') or []:
+                p('    AVISO: ' + a)
             p('    ' + ' | '.join(f'{k}: {v[0]*100:.0f}% ({v[1]})' for k, v in sorted(r['por_verif'].items(), key=lambda kv: -kv[1][0])))
             if r['els']:
                 e = r['els']
