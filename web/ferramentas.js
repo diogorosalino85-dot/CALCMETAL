@@ -123,8 +123,8 @@ const LIG = {tipo: 'parafusos', p: {}, barras: [], origem: 'sugestao', modoF: 'c
       c('Lg', 'comprimento do grupo Lg (mm)', '', 'entre os centros dos parafusos extremos, na direção da força; acima de 950 mm a Fv,Rd cai para 83,3 % (NBR 8800)') +
       c('Fv', `cortante total Fv (${UN.f})`, 0) + c('Ft', `tração total Ft (${UN.f})`, 0);
     if (tipo === 'solda') return sel('norma', 'Norma', ['8800', '14762'], '8800') + sel('eletrodo', 'Eletrodo', ['E70XX', 'E60XX'], 'E70XX') +
-      c('w', 'perna w (mm)', 5) + c('L', 'comprimento total L (mm)', 100) + c('t', 't chapa (mm)', 6.3) +
-      c('fy', 'fy (MPa)', 250) + c('fu', 'fu (MPa)', 400) + sel('direcao', 'força × filete (14762)', ['paralela', 'normal'], 'paralela') + c('F', `força F (${UN.f})`, 0);
+      c('w', 'perna w (mm)', 5) + c('L', 'comprimento total L (mm)', 100) + c('cordoes', 'nº de cordões iguais', 1, 'quantos cordões somam o comprimento total; o mínimo de 40 mm e a redução de filete longo (NBR 8800) valem para cada um') + c('t', 't chapa (mm)', 6.3) +
+      c('fy', 'fy (MPa)', 250) + c('fu', 'fu (MPa)', 400) + sel('direcao', 'força × filete', ['paralela', 'normal'], 'paralela') + c('F', `força F (${UN.f})`, 0);
     return c('N', `compressão N (${UN.f})`, 0) + c('V', `cortante V (${UN.f})`, 0) + c('d', 'pilar: altura d (mm)', 200) + c('bf', 'pilar: largura bf (mm)', 150) +
       c('Lp', 'placa: lado Lp // d (mm)', 300) + c('B', 'placa: lado B // bf (mm)', 250) + c('fy', 'fy placa (MPa)', 250) + c('fck', 'fck (MPa)', 25) +
       c('A2_A1', 'A2/A1 (1 a 4)', 1, 'área do concreto / área da placa') + c('mu', 'atrito μ', 0.4);

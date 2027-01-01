@@ -48,7 +48,7 @@ Treliças são soldadas, sem chapa por padrão, e o detalhamento não vai para C
 
 ### Solda de filete
 - RN-17: tef = 0,7·w. Eletrodo E60XX 415 ou E70XX 485 MPa (padrão E70XX); um `fw` informado substitui. Padrões: `fu` 400, `fy` 250 MPa. 🟢 `ligacoes.py:116-122`
-- RN-18: NBR 8800: solda Fw,Rd = 0,6·(tef·L)·fw/1,35; metal-base 0,6·fy·t·L/1,10. Avisos: perna abaixo da Tabela 10 (3/5/6/8 mm para t ≤ 6,35 / ≤ 12,5 / ≤ 19 / > 19 mm) e L < 4w. 🟢 `ligacoes.py:136-146`
+- RN-18: NBR 8800: solda Fw,Rd = 0,6·(tef·L)·fw/1,35; metal-base: escoamento 0,6·fy·t·L/1,10 e ruptura 0,6·fu·t·L/1,35. Filete paralelo com L > 100w por cordão: L·β, β = 1,2 − 0,002·L/w, entre 0,6 e 1; com L > 300w, comprimento efetivo de 180w (NBR 8800:2024 6.2.2.2-d). Avisos: perna abaixo da Tabela 10 (3/5/6/8 mm para t ≤ 6,35 / ≤ 12,5 / ≤ 19 / > 19 mm), filete longo e L por cordão < máx(4w; 40 mm). `cordoes` (padrão 1) divide L. 🟢 `ligacoes.py:136-146`
 - RN-19: NBR 14762: metal-base com força normal = t·L·fu/1,55; com força paralela = (1 − 0,01·L/t)·t·L·fu/1,65 se L/t < 25, senão 0,75·t·L·fu/2,00. Metal da solda, só com t > 2,5 mm: 0,75·tef·L·fw/1,65. Direção padrão: `paralela`. 🟢 `ligacoes.py:123-135`
 - RN-20: saída extra: `tef_mm`. 🟢 `ligacoes.py:147`
 

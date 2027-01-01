@@ -16,7 +16,9 @@ Unidades de entrada: forcas em kN, dimensoes em mm, tensoes em MPa. Saida: lista
                Ft,Rd = 0,75 Ab fub / 1,35             Fv,Rd = 0,4 (rosca) | 0,5 Ab fub / 1,35
                qualificacao estrutural: interacao quadratica; sem qualificacao: linear
   Solda de filete  NBR 8800:2024 Tabela 9: Fw,Rd = 0,6 Aw fw / 1,35, Aw = 0,7 w L (metal-base: 6.5,
-               escoamento 0,6 fy Ag / 1,10 da chapa no plano de corte junto ao filete)
+               escoamento 0,6 fy Ag / 1,10 e ruptura 0,6 fu Anv / 1,35 da chapa no plano de corte junto ao filete)
+               filete longitudinal com L > 100 w por cordao: L x beta, 0,6 <= beta = 1,2 - 0,002 L/w <= 1;
+               L > 300 w: comprimento efetivo = 180 w (NBR 8800:2024 6.2.2.2-d)
              NBR 14762:2010 10.2.3: metal-base paralelo [1 - 0,01 L/t] t L fu / 1,65 (L/t < 25) ou
                0,75 t L fu / 2,00; normal t L fu / 1,55; solda (t > 2,5 mm) 0,75 tef L fw / 1,65
   Placa de base (compressao centrada, NBR 8800:2024 6.6.5 e 6.7 simplificado):
@@ -155,7 +157,8 @@ def parafusos(p):
 
 def solda_filete(p):
     """p: norma, w (perna, mm), L (comprimento total, mm), fw (MPa) ou eletrodo, t (mm, menor espessura
-    ligada), fu, fy (MPa, metal-base), F (kN), direcao 'paralela' | 'normal'."""
+    ligada), fu, fy (MPa, metal-base), F (kN), direcao 'paralela' | 'normal', cordoes (numero de cordoes iguais que
+    somam L; padrao 1; so NBR 8800: comprimento minimo e filete longo valem para cada cordao)."""
     norma = str(p.get('norma', '8800'))
     w, L, t = float(p['w']), float(p['L']), float(p['t'])
     fw = float(p.get('fw') or ELETRODOS.get(p.get('eletrodo', 'E70XX'), 485))
@@ -178,16 +181,26 @@ def solda_filete(p):
             Rs = 0.75 * tef * L * fw / 1.65 * k
             out.append(_v('metal da solda (t > 2,5 mm)', F, Rs, f'0,75 tef L fw / 1,65, tef = 0,7 w = {tef:.2f} mm'))
     else:
-        Aw = tef * L
+        L1 = L / max(1, int(p.get('cordoes') or 1))      # comprimento de cada cordao
+        beta = 1.0
+        if p.get('direcao', 'paralela') != 'normal' and L1 > 100 * w:
+            beta = 180 * w / L1 if L1 > 300 * w else 1.2 - 0.002 * L1 / w       # 6.2.2.2-d
+            avisos.append(f'filete longo (L = {L1:g} mm por cordao > 100 w = {100 * w:g} mm): comprimento efetivo reduzido '
+                          f'por beta = {beta:.3f}')
+        Aw = tef * L * beta
         Rs = 0.6 * Aw * fw / GW2 * k
-        out.append(_v('metal da solda', F, Rs, f'0,6 Aw fw / 1,35, Aw = 0,7 w L = {Aw:.1f} mm2'))
+        f_aw = f'0,7 w L = {Aw:.1f} mm2' if beta == 1 else f'0,7 w L beta = {Aw:.1f} mm2, beta = {beta:.3f} (6.2.2.2-d)'
+        out.append(_v('metal da solda', F, Rs, f'0,6 Aw fw / 1,35, Aw = {f_aw}'))
         Rmb = 0.6 * fy * t * L / GA1 * k
         out.append(_v('metal-base (escoamento por cisalhamento, 6.5)', F, Rmb, f'0,6 fy t L / 1,10 = 0,6 x {fy:.0f} x {t} x {L}'))
+        Rrup = 0.6 * fu * t * L / GA2 * k
+        out.append(_v('metal-base (ruptura por cisalhamento, 6.5)', F, Rrup, f'0,6 fu t L / 1,35 = 0,6 x {fu:.0f} x {t} x {L}'))
         wmin = 3 if t <= 6.35 else (5 if t <= 12.5 else (6 if t <= 19 else 8))
         if w < wmin:
             avisos.append(f'perna w = {w} mm abaixo do minimo {wmin} mm para t = {t} mm (NBR 8800 Tabela 10)')
-        if L < 4 * w:
-            avisos.append(f'comprimento L = {L} mm < 4 w = {4 * w} mm (NBR 8800 6.2.6.2)')
+        lmin = max(4 * w, 40)
+        if L1 < lmin:
+            avisos.append(f'comprimento L = {L1:g} mm por cordao < minimo {lmin:g} mm (maior entre 4 w e 40 mm, NBR 8800 6.2.6.2)')
     return {'verificacoes': out, 'avisos': avisos, 'tef_mm': tef}
 
 
