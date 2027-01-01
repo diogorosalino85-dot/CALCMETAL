@@ -120,20 +120,53 @@ def test_memoria_de_calculo_vento_portico():
     assert 'Figura 1 da NBR 6123:2023' in txt and 'conferir V0 no mapa de isopletas' in txt
 
 
+def _telhado_paineis():
+    """Modelo ficticio: cobertura de uma agua 12 x 6 m (10 graus) sobre 6 pilares, tercas a cada 1,5 m,
+    com a agua dividida em dois paineis de carga que recebem o vento."""
+    xs, ys = (0.0, 6.0, 12.0), (0.0, 1.5, 3.0, 4.5, 6.0)
+    nos, barras, topo, base = [], [], {}, {}
+
+    def no(x, y, z, **kw):
+        nos.append({'id': len(nos) + 1, 'x': x, 'y': y, 'z': z, **kw})
+        return len(nos)
+
+    def barra(ni, nf, secao):
+        barras.append({'id': len(barras) + 1, 'ni': ni, 'nf': nf, 'secao': secao})
+    for x in xs:
+        for y in ys:
+            topo[x, y] = no(x, y, 3.0 + y * math.tan(math.radians(10)))
+        for y in (ys[0], ys[-1]):
+            base[x, y] = no(x, y, 0.0, apoio='engaste')
+            barra(base[x, y], topo[x, y], 'CA 150x60x20x2')
+        for y1, y2 in zip(ys, ys[1:]):
+            barra(topo[x, y1], topo[x, y2], 'Ue 150x60x20x2')
+    for y in ys:
+        for x1, x2 in zip(xs, xs[1:]):
+            barra(topo[x1, y], topo[x2, y], 'Ue 150x60x20x2')
+    paineis = [{'id': i + 1, 'nome': f'Agua {i + 1}', 'nos': [topo[x1, 0.0], topo[x2, 0.0], topo[x2, 6.0], topo[x1, 6.0]],
+                'cargas': [{'caso': 'TELHA', 'valor': 0.1}]} for i, (x1, x2) in enumerate(zip(xs, xs[1:]))]
+    return {'nos': nos, 'barras': barras, 'paineis': paineis,
+            'acoes': {'TELHA': {'natureza': 'permanente', 'categoria': 'industrializados'}},
+            'vento': {'modo': 'paineis', 'V0': 35, 'categoria': 'III', 'cpi': [0.2, -0.3]}}
+
+
 def test_memoria_de_calculo_vento_paineis_total_confere():
-    import json
-    m = de_dict(json.load(open('exemplos/importados/TELHADO.json', encoding='utf-8')))
+    m = de_dict(_telhado_paineis())
+    assert m.info_vento['uma_agua'] and m.info_vento['theta'] == pytest.approx(10)
     txt = '\n'.join(V.memoria(m.info_vento))
     assert 'PAINEIS DE CARGA' in txt and 'Tabela 8' in txt and 'VLOC' in txt
     for c in m.info_vento['por_caso']:
+        assert len(c['paineis']) == 2
         for p in c['paineis']:
             assert p['p'] * p['area'] == pytest.approx(p['total'], rel=1e-6, abs=1e-6)
 
 
 def test_memoria_dados_ilustrada_serializavel():
     import json
-    for f in ('exemplos/galpao_15m_V35.json', 'exemplos/importados/TELHADO.json'):
-        i = de_dict(json.load(open(f, encoding='utf-8'))).info_vento
+    with open('exemplos/galpao_15m_V35.json', encoding='utf-8') as f:
+        galpao = json.load(f)
+    for modelo in (galpao, _telhado_paineis()):
+        i = de_dict(modelo).info_vento
         d = V.memoria_dados(i)
         json.dumps(d)
         assert d['q'] == pytest.approx(i['q']) and d['Vk'] == pytest.approx(i['Vk'])

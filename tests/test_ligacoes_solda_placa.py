@@ -3,8 +3,8 @@
 Cada caso traz a conta aberta no docstring. Os valores esperados sao numeros digitados a partir dessa conta,
 nao recalculados pelo programa. Unidades: N e mm na conta, kN no resultado (MPa = N/mm2).
 
-Normas: NBR 8800 6.2.5 (metal da solda), 6.5 (metal-base), 6.2.6.2 (perna e comprimento minimos), 6.6.5 e 6.7
-(placa de base); NBR 14762:2010 10.2.3 (filete em chapa fina).
+Normas: NBR 8800:2024 6.2.5 e Tabela 9 (metal da solda), 6.5.5 (metal-base), 6.2.6.2 e Tabela 11 (perna e comprimento
+minimos), 6.6.5 e 6.7.2 (placa de base); NBR 14762:2010 10.2.3 (filete em chapa fina).
 """
 import math
 
@@ -66,9 +66,9 @@ def test_8800_eletrodo_e60():
     _confere(v['metal da solda'], 129.111, 0.9294)
 
 
-@pytest.mark.parametrize('t, wmin', [(6.35, 3), (6.4, 5), (12.5, 5), (12.6, 6), (19, 6), (19.1, 8)])
+@pytest.mark.parametrize('t, wmin', [(6.3, 3), (6.4, 5), (12.5, 5), (12.6, 6), (19, 6), (19.1, 8)])
 def test_8800_perna_minima(t, wmin):
-    """Perna minima pela menor espessura: ate 6,35 -> 3; ate 12,5 -> 5; ate 19 -> 6; acima -> 8 mm."""
+    """Perna minima pela menor espessura: ate 6,3 -> 3; ate 12,5 -> 5; ate 19 -> 6; acima -> 8 mm."""
     avisos = lambda w: [a for a in _solda(norma='8800', w=w, L=200, t=t, F=10)[0]['avisos'] if 'perna' in a]
     assert avisos(wmin) == []
     assert len(avisos(wmin - 0.5)) == 1

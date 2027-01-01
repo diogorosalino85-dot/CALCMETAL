@@ -48,7 +48,7 @@ Legenda: ✅ permitido · ⛔ não exposto · ⚠️ permitido sem restrição q
 
 - `exemplos/` é a única pasta gravável pela interface e pelo MCP.
 - Arquivos que começam com `_` (ex.: `_claude_atual.json`) ficam fora de `listar_modelos` do MCP.
-- `perfis_usuario.json` e `fsm_cache.json` são gravados pelo motor fora de `exemplos/` (pasta `calcmetal/dados/`), sem escrita atômica.
+- `perfis_usuario.json` e `fsm_cache_local.json` são gravados pelo motor fora de `exemplos/` (pasta `calcmetal/dados/`). O `fsm_cache.json` versionado é só lido.
 - `.servidor_url` (raiz) é gravado pelo servidor e lido pelo MCP sem verificação: o MCP envia o modelo para qualquer URL escrita ali.
 
 ## 5. Achados de segurança local 🟡 (ainda sem decisão do usuário)

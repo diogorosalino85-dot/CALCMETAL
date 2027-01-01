@@ -100,6 +100,15 @@ def _singular(krr):
     return np.abs(np.linalg.eigvalsh(krr * np.outer(e, e))).min() < 1e-9
 
 
+def _singular_lote(krr):
+    """Versao em bloco de _singular para krr de forma (m, nr, nr)."""
+    d = np.abs(np.diagonal(krr, axis1=1, axis2=2))
+    if not d.all():
+        return True
+    e = 1.0 / np.sqrt(d)
+    return bool(np.abs(np.linalg.eigvalsh(krr * (e[:, :, None] * e[:, None, :]))).min() < 1e-9)
+
+
 def condensar(k, p, liberados):
     """Condensacao estatica dos GDL liberados (rotulas). Retorna (k, p) 12x12 / 12."""
     r = [i for i in range(12) if liberados[i]]
@@ -114,6 +123,29 @@ def condensar(k, p, liberados):
     kk = np.zeros((12, 12)); pp = np.zeros(12)
     kk[np.ix_(c, c)] = k[np.ix_(c, c)] - kcr @ X
     pp[c] = p[c] - X.T @ p[r]
+    return kk, pp
+
+
+def condensar_lote(K, P, liberados):
+    """Condensacao estatica em bloco para m barras com as mesmas liberacoes.
+    K: (m, 12, 12), P: (m, 12). Retorna (K, P) com as mesmas formas."""
+    r = [i for i in range(12) if liberados[i]]
+    if not r or len(K) == 0:
+        return K, P
+    c = [i for i in range(12) if not liberados[i]]
+    ri = np.asarray(r, int)
+    ci = np.asarray(c, int)
+    krr = K[:, ri[:, None], ri[None, :]]
+    if _singular_lote(krr):
+        raise ValueError('Liberacoes tornam a barra instavel')
+    kk = np.zeros_like(K)
+    pp = np.zeros_like(P)
+    if not c:
+        return kk, pp
+    kcr = K[:, ci[:, None], ri[None, :]]
+    X = np.linalg.solve(krr, np.swapaxes(kcr, 1, 2))
+    kk[:, ci[:, None], ci[None, :]] = K[:, ci[:, None], ci[None, :]] - kcr @ X
+    pp[:, ci] = P[:, ci] - (np.swapaxes(X, 1, 2) @ P[:, ri, None])[..., 0]
     return kk, pp
 
 
