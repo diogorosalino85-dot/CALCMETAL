@@ -17,8 +17,8 @@ Unidades de entrada: forcas em kN, dimensoes em mm, tensoes em MPa. Saida: lista
                qualificacao estrutural: interacao quadratica; sem qualificacao: linear
   Solda de filete  NBR 8800:2024 Tabela 9: Fw,Rd = 0,6 Aw fw / 1,35, Aw = 0,7 w L (metal-base: 6.5,
                escoamento 0,6 fy Ag / 1,10 e ruptura 0,6 fu Anv / 1,35 da chapa no plano de corte junto ao filete)
-               filete longitudinal com L > 100 w por cordao: L x beta, 0,6 <= beta = 1,2 - 0,002 L/w <= 1
-               (fonte: notas de aula da UFPR sobre a NBR 8800:2008; conferir o texto da edicao 2024)
+               filete longitudinal com L > 100 w por cordao: L x beta, 0,6 <= beta = 1,2 - 0,002 L/w <= 1;
+               L > 300 w: comprimento efetivo = 180 w (NBR 8800:2024 6.2.2.2-d)
              NBR 14762:2010 10.2.3: metal-base paralelo [1 - 0,01 L/t] t L fu / 1,65 (L/t < 25) ou
                0,75 t L fu / 2,00; normal t L fu / 1,55; solda (t > 2,5 mm) 0,75 tef L fw / 1,65
   Placa de base (compressao centrada, NBR 8800:2024 6.6.5 e 6.7 simplificado):
@@ -184,12 +184,12 @@ def solda_filete(p):
         L1 = L / max(1, int(p.get('cordoes') or 1))      # comprimento de cada cordao
         beta = 1.0
         if p.get('direcao', 'paralela') != 'normal' and L1 > 100 * w:
-            beta = max(0.6, 1.2 - 0.002 * L1 / w)
+            beta = 180 * w / L1 if L1 > 300 * w else 1.2 - 0.002 * L1 / w       # 6.2.2.2-d
             avisos.append(f'filete longo (L = {L1:g} mm por cordao > 100 w = {100 * w:g} mm): comprimento efetivo reduzido '
                           f'por beta = {beta:.3f}')
         Aw = tef * L * beta
         Rs = 0.6 * Aw * fw / GW2 * k
-        f_aw = f'0,7 w L = {Aw:.1f} mm2' if beta == 1 else f'0,7 w L beta = {Aw:.1f} mm2, beta = 1,2 - 0,002 L/w = {beta:.3f}'
+        f_aw = f'0,7 w L = {Aw:.1f} mm2' if beta == 1 else f'0,7 w L beta = {Aw:.1f} mm2, beta = {beta:.3f} (6.2.2.2-d)'
         out.append(_v('metal da solda', F, Rs, f'0,6 Aw fw / 1,35, Aw = {f_aw}'))
         Rmb = 0.6 * fy * t * L / GA1 * k
         out.append(_v('metal-base (escoamento por cisalhamento, 6.5)', F, Rmb, f'0,6 fy t L / 1,10 = 0,6 x {fy:.0f} x {t} x {L}'))

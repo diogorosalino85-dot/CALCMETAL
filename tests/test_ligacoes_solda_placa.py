@@ -112,7 +112,8 @@ def test_8800_filete_longo():
 
 @pytest.mark.parametrize('extra, L, rd', [
     ({}, 500, 377.222),                         # L/w = 100: sem reducao; 0,6 x 1 750 x 485 / 1,35
-    ({}, 2000, 905.333),                        # L/w = 400: beta = 0,6; 0,6 x 4 200 x 485 / 1,35
+    ({}, 1500, 679.000),                        # L/w = 300: beta = 0,6, efetivo 900 mm; 0,6 x 3 150 x 485 / 1,35
+    ({}, 2000, 679.000),                        # L/w = 400 > 300: efetivo 180 w = 900 mm, igual ao anterior
     ({'cordoes': 2}, 900, 679.000),             # 2 x 450 mm, L/w = 90: sem reducao; 0,6 x 3 150 x 485 / 1,35
     ({'direcao': 'normal'}, 900, 679.000),      # filete transversal: sem reducao
 ])
