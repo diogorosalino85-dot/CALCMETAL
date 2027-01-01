@@ -103,7 +103,7 @@ def test_vento_pelos_paineis():
     caso = {c['nome']: {p['id']: p for p in c['paineis']} for c in i['por_caso']}
     vx, vy = caso['V+X cpi+0.0'], caso['V+Y cpi+0.0']
     assert vx[3]['situacao'] == 'barlavento' and vx[3]['cpe'] == pytest.approx(i['cpe_paredes']['C'])   # oitao x=0
-    assert vx[4]['situacao'] == 'sotavento' and vx[1]['situacao'] == 'lateral'
+    assert vx[4]['situacao'] == 'sotavento' and vx[1]['situacao'].startswith('lateral')
     assert vy[1]['situacao'] == 'barlavento' and vy[1]['cpe'] == pytest.approx(i['cpe_paredes']['A'])   # fachada y=0
     assert 'EF' in vy[5]['situacao'] and 'GH' in vy[6]['situacao']           # agua y=0 a barlavento
     # pressao no oitao de barlavento empurra para dentro (+X); total = Cpe*q*area

@@ -185,13 +185,15 @@ const mvForm = (t, ref, eq, obs) => `<div class="form"><span class="ref">${mvE(r
 function mvFigCasoPortico(d, c) {
   const g = d.geo, W = 260, H = 170, G = mvGeoCorte(g, W, H, 54), {P} = G;
   const ce = Object.fromEntries(c.regioes.map(r => [r.reg, r]));
-  const pts = G.um ? null : [P(0, 0), P(0, g.h), P(g.b / 2, g.h + G.hc), P(g.b, g.h), P(g.b, 0)];
+  const he = g.h + (G.um && !g.alto_dir ? G.hc : 0), hd = g.h + (G.um && g.alto_dir ? G.hc : 0), hm = g.h + (G.um ? G.hc / 2 : G.hc);   // topo esq., dir. e meio
+  const pts = [P(0, 0), P(0, he), P(g.b / 2, hm), P(g.b, hd), P(g.b, 0)];
   let s = `<svg viewBox="0 0 ${W} ${H}"><polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="#f3f6fb" stroke="${MV_COR.ed}" stroke-width="1.5"/>`;
   const cm = Math.max(...d.casos.flatMap(k => k.regioes.map(r => Math.abs(r.ce))), 0.3);
   // regiao: segmento (x1,z1)-(x2,z2) e normal externa (nx, nz)
   const sn = Math.sin(G.th), cs = Math.cos(G.th);
-  const regs = {parede_esq: [[0, 0], [0, g.h], [-1, 0]], parede_dir: [[g.b, 0], [g.b, g.h], [1, 0]],
-    telhado_esq: [[0, g.h], [g.b / 2, g.h + G.hc], [-sn, cs]], telhado_dir: [[g.b / 2, g.h + G.hc], [g.b, g.h], [sn, cs]]};
+  const ne = G.um && !g.alto_dir ? sn : -sn, nd = G.um && g.alto_dir ? -sn : sn;   // agua que sobe para a direita: normal para a esquerda
+  const regs = {parede_esq: [[0, 0], [0, he], [-1, 0]], parede_dir: [[g.b, 0], [g.b, hd], [1, 0]],
+    telhado_esq: [[0, he], [g.b / 2, hm], [ne, cs]], telhado_dir: [[g.b / 2, hm], [g.b, hd], [nd, cs]]};
   for (const [reg, [a, b, n]] of Object.entries(regs)) {
     const r = ce[reg]; if (!r) continue;
     const L = 6 + 22 * Math.abs(r.ce) / cm, cor = mvCor(r.ce);
@@ -208,13 +210,13 @@ function mvFigCasoPortico(d, c) {
       s += mvTxt(tx, ty + 4, mvN(r.w, 2, true), {fs: 10.5, b: 1, cor});
     }
   }
-  if (c.sit === 'V90E') s += mvSeta(2, 18, 34, 18, MV_COR.ed, 2.4, 8) + mvTxt(2, 12, 'vento', {a: 'start', fs: 10});
-  else if (c.sit === 'V90D') s += mvSeta(W - 2, 18, W - 34, 18, MV_COR.ed, 2.4, 8) + mvTxt(W - 2, 12, 'vento', {a: 'end', fs: 10});
+  if (c.sit.startsWith('V90E')) s += mvSeta(2, 18, 34, 18, MV_COR.ed, 2.4, 8) + mvTxt(2, 12, 'vento', {a: 'start', fs: 10});
+  else if (c.sit.startsWith('V90D')) s += mvSeta(W - 2, 18, W - 34, 18, MV_COR.ed, 2.4, 8) + mvTxt(W - 2, 12, 'vento', {a: 'end', fs: 10});
   else s += `<circle cx="16" cy="18" r="8" fill="none" stroke="${MV_COR.ed}" stroke-width="1.6"/><circle cx="16" cy="18" r="2.4" fill="${MV_COR.ed}"/>` + mvTxt(28, 22, 'vento ⊥ ao pórtico', {a: 'start', fs: 10});
   return s + '</svg>';
 }
 function mvCasosPortico(d) {
-  const nomes = {V90E: 'vento da esquerda (α = 90°)', V90D: 'vento da direita (α = 90°)', V0: 'vento longitudinal (α = 0°)'};
+  const nomes = {V90E: 'vento da esquerda (α = 90°)', V90D: 'vento da direita (α = 90°)', 'V90E 45': 'oblíquo, da esquerda (α = ±45°)', 'V90D 45': 'oblíquo, da direita (α = ±45°)', V0: 'vento longitudinal (α = 0°)'};
   const rot = {parede_esq: 'parede esq.', parede_dir: 'parede dir.', telhado_esq: 'água esq.', telhado_dir: 'água dir.'};
   let h = `<div class="casos">`;
   for (const c of d.casos) {
@@ -368,7 +370,7 @@ export function memoriaVentoHTML(d) {
   } else {
     h += sec('Casos de vento nos painéis', `p = (Cpe − Cpi) · ${mvN(q, 3)} kN/m² · cor = intensidade (vermelho pressão, azul sucção)`);
     h += mvCasosPaineis(d, false);
-    h += `<div style="font-size:11px;color:#667085;margin-top:4px">~ = valor médio no painel (Cpe varia por região: H/L ou faixas 0a/0b da Tabela 8). A soma das cargas nas barras receptoras confere com o “total”.</div>`;
+    h += `<div style="font-size:11px;color:#667085;margin-top:4px">~ = valor médio no painel (Cpe varia por zona das Tabelas 6, 7 e 8). A soma das cargas nas barras receptoras confere com o “total”.</div>`;
     const lc = d.local;
     if (lc) {
       h += sec('Casos locais VLOC', 'cpe médio junto às arestas (item 6.1.1) — só vedações e seus apoios');
