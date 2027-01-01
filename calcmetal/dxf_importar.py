@@ -145,5 +145,5 @@ def importar(dados: bytes, camadas: dict, escala: float, vista: str = '3d', mate
     avisos = [t for t in (curtas and f'{curtas} traço(s) menor(es) que 1 cm ignorado(s).', rep and f'{rep} linha(s) repetida(s) ignorada(s).',
                           div and f'{div} linha(s) dividida(s) onde outra termina.', not apoio and 'Defina os apoios.') if t]
     return {'modelo': {'descricao': 'Importado de DXF', 'peso_proprio': 'PP', 'gerar_combinacoes': True, 'material_padrao': material or 'ASTM A572 GR50', 'concreto_padrao': 'C25',
-                       'nos': nos, 'barras': barras, 'cargas_barras': [], 'cargas_nodais': [], 'acoes': {'PP': {'natureza': 'permanente', 'categoria': 'metalica'}}},
+                       'nos': nos, 'barras': barras, 'cargas_barras': [], 'cargas_nodais': [], 'acoes': {}},
             'avisos': avisos, 'resumo': {'nos': len(nos), 'barras': len(barras)}}

@@ -548,7 +548,7 @@ def dados_relatorio(m, r):
                        'kg': L * secoes[b.secao]['kg_m']})
     casos = []
     for c in m.casos:
-        a = m.acoes.get(c) or ({'natureza': 'permanente', 'categoria': 'metalica'} if c == m.caso_peso_proprio else {})
+        a = m.acoes.get(c) or (m.acao_peso_proprio() if c == m.caso_peso_proprio else {})
         casos.append({'nome': c, 'natureza': a.get('natureza', '-'), 'categoria': a.get('categoria', '-')})
     combs = [{'nome': n, 'tipo': m.tipo_combinacao.get(n, ''), 'fatores': f} for n, f in m.combinacoes.items()]
     env = {bid: {c: list(e[c]) for c in calcular.COMP} for bid, e in r['ev']['barras'].items()}

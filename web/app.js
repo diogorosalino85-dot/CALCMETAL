@@ -10,7 +10,7 @@ import {
 import { UN, fmtS, fmtP, unTxt, vUN } from './unidades.js';
 import {
   CAMADA_PADRAO, camadas, camadaDe, infoCamada, corBarra, disciplinaBarra, barraVisivel, barraEditavel,
-  barraBloqueada, nosPorEstado, preencherCamadaAtual, renderCamadas, opcoesCamada,
+  barraBloqueada, acaoPesoProprio, nosPorEstado, preencherCamadaAtual, renderCamadas, opcoesCamada,
 } from './camadas.js';
 import { DG, PADRAO_DIAG, gravarPrefsDiag, corSinal, comAlfa, trechosPorSinal, extremosDiagrama, extremosDesloc, extremosUso, agruparResultados, usoBarra } from './diagramas.js';
 import { cantosEixos } from './eixos.js';
@@ -596,7 +596,7 @@ export function renderAcoes() {
   if (semClasse.length) h += `<div class="aviso">Sem classificação: <b>${semClasse.map(esc).join(', ')}</b>. ${estado.M.gerar_combinacoes ? 'Escolha a natureza e a categoria: elas definem os coeficientes das combinações, e sem isso o modelo não calcula.' : 'As combinações deste modelo são manuais e não usam a classificação. Classifique se for gerar as automáticas.'}</div>`;
   h += '<table class="edit"><thead><tr><th>caso</th><th>natureza</th><th>categoria</th><th>grupo</th></tr></thead><tbody>';
   for (const c of cs) {
-    const a = estado.M.acoes[c] || (c === estado.M.peso_proprio ? {natureza: 'permanente', categoria: 'metalica'} : {natureza: '', categoria: ''});
+    const a = estado.M.acoes[c] || (c === estado.M.peso_proprio ? acaoPesoProprio() : {natureza: '', categoria: ''});
     const cats = a.natureza === 'permanente' ? CAT_PERM : (a.natureza ? CAT_VAR : []);
     h += `<tr data-caso="${esc(c)}"><td>${esc(c)}</td>
       <td><select data-k="natureza">${a.natureza ? '' : '<option value="" selected>não classificado</option>'}<option ${a.natureza === 'permanente' ? 'selected' : ''}>permanente</option><option ${a.natureza === 'variavel' ? 'selected' : ''}>variavel</option></select></td>
@@ -638,7 +638,7 @@ export function renderAcoes() {
   $$('tr[data-caso]', el).forEach(tr => {
     const c = tr.dataset.caso;
     $$('[data-k]', tr).forEach(inp => inp.addEventListener('change', () => {
-      const a = estado.M.acoes[c] || (estado.M.acoes[c] = c === estado.M.peso_proprio ? {natureza: 'permanente', categoria: 'metalica'} : {natureza: '', categoria: ''});
+      const a = estado.M.acoes[c] || (estado.M.acoes[c] = c === estado.M.peso_proprio ? acaoPesoProprio() : {natureza: '', categoria: ''});
       const k = inp.dataset.k;
       if (k === 'grupo') { if (inp.value) a.grupo = inp.value; else delete a.grupo; }
       else a[k] = inp.value;
@@ -1481,7 +1481,7 @@ export function renderSelecao() {
           <span>Esbeltez λ</span><span>${fmt(c.lambda_max, 1)} (máx. 90)</span>
           <span>Volume / Aço</span><span>${fmt(c.volume_concreto_m3, 2)} m³ · ${fmt(c.peso_aco_kg, 1)} kg</span>`;
       }
-      h += `</div><button class="btn primario" id="sb-abrir-prancha" style="width:100%;margin-top:6px">📐 Editar armadura na prancha</button></div>`;
+      h += `</div>${c.avisos?.length ? `<div class="aviso" style="margin-top:6px">${c.avisos.map(esc).join('<br>')}</div>` : ''}<button class="btn primario" id="sb-abrir-prancha" style="width:100%;margin-top:6px">📐 Editar armadura na prancha</button></div>`;
     } else if (d.pilar_misto) {
       const pm = d.pilar_misto;
       const cv = pm.curva_NM_y || [];

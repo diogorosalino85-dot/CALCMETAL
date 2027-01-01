@@ -21,6 +21,22 @@ def listar(m, dim):
     d_ok = {b: d for b, d in dim.items() if not d.get('erro')}
     esm = {b: d.get('esmagamento') for b, d in d_ok.items() if d.get('esmagamento')}
 
+    # ---- pilar de concreto abaixo da dimensao minima da norma
+    grupos = {}
+    for b, d in d_ok.items():
+        c = d.get('concreto') or {}
+        if c.get('tipo_elem') == 'pilar' and c.get('gama_n', 1.0) > 1.0 and min(c['b_mm'], c['h_mm']) >= 140.0 - 1e-6:
+            grupos.setdefault((min(c['b_mm'], c['h_mm']), c['gama_n']), []).append(b)
+    for (lado, gn), bs in sorted(grupos.items()):
+        item('atencao', f'Pilar de {lado / 10:g} cm: esforços aumentados em {(gn - 1) * 100:.0f}%'.replace('.', ','),
+             'A seção está fora da dimensão mínima da norma (19 cm, NBR 6118 13.2.3). O aumento (γn = '
+             + f'{gn:.2f}'.replace('.', ',') + ') já está incluído no resultado.', bs)
+    pp = m.acoes.get(m.caso_peso_proprio) or {}
+    if pp.get('categoria') == 'metalica' and 'gama' not in pp and m.acao_peso_proprio()['categoria'] != 'metalica':
+        item('atencao', 'Peso próprio classificado como estrutura metálica',
+             'O modelo tem concreto, e o coeficiente usado foi 1,25. Para concreto moldado no local é 1,35 (NBR 8681, '
+             'Tabela 1): troque a categoria do peso próprio na aba Ações.')
+
     # ---- depende de dado do usuario
     conf = {b: e for b, e in esm.items() if isinstance(e, dict) and e.get('conferir')}
     if conf:
