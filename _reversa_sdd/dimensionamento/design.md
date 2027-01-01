@@ -147,7 +147,7 @@ Números gravados como texto (`str`) para preservar `inf` e `nan`, que o JSON n�
 ## Estado Interno
 
 - `fsm._CACHE`: dict global por processo, chave `(nome, round(E))`, nunca limpo. 🟢 `fsm.py:159`
-- `calcmetal/dados/fsm_cache.json`: cache persistente, cresce sem limite, regravado inteiro a cada perfil novo. 🟢 `fsm.py:193-213`
+- `calcmetal/dados/fsm_cache.json`: cache versionado, só leitura. Perfis novos vão para `fsm_cache_local.json` (fora do Git), regravado inteiro a cada perfil novo. 🟢 `fsm.py`
 - `sec._j`: parâmetro j guardado na própria seção. 🟢 `comum.py:59-60,96-98`
 - `an.avisos`: recebe o aviso de compostos (mutação do objeto da análise). 🟢 `verificar.py:206-207`
 - Recarga a quente do servidor reimporta `verificar` (ADR-014); o processo do MCP não recarrega (correção 9). 🟢 `servidor.py:88`

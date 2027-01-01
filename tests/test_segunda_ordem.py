@@ -122,3 +122,66 @@ def test_reducao_rigidez_aplicada_em_media_deslocabilidade():
     an = Analise(m)
     an.preparar_segunda_ordem(['C1'], [])
     assert an.info2['B2max'] > 1.1 and an.info2['reducao'] == 0.8
+
+
+def test_condensar_lote_bate_com_condensar_e_detecta_singular():
+    from calcmetal.elemento import condensar, condensar_lote, rigidez_local
+    K = np.array([
+        rigidez_local(200e6, 77e6, 2.0e-3, 8.0e-6, 3.0e-6, 1.0e-7, 3.0),
+        rigidez_local(200e6, 77e6, 1.5e-4, 2.0e-7, 3.0e-8, 3.0e-11, 2.7),
+        rigidez_local(200e6, 77e6, 4.0e-3, 1.5e-5, 5.0e-6, 4.0e-7, 5.2),
+    ])
+    P = np.array([
+        [1.0, -2.0, -3.5, 0.2, 1.4, -0.8, -1.0, -2.0, -3.5, -0.2, -1.1, 0.9],
+        [0.0, 0.5, -1.2, 0.0, 0.3, 0.4, 0.0, 0.5, -1.2, 0.0, -0.3, -0.4],
+        [-5.0, 1.0, -4.0, 0.1, -2.0, 0.5, 5.0, 1.0, -4.0, -0.1, 2.0, -0.5],
+    ])
+    mascaras = [
+        (False,) * 12,
+        (False, False, False, False, True, True, False, False, False, False, False, False),
+        (False, False, False, False, False, False, False, False, False, False, True, True),
+        (False, False, False, False, True, True, False, False, False, True, True, True),
+    ]
+    for lib in mascaras:
+        Kl, Pl = condensar_lote(K, P, lib)
+        for i in range(len(K)):
+            ki, pi = condensar(K[i], P[i], lib)
+            assert np.allclose(Kl[i], ki, rtol=1e-13, atol=1e-13)
+            assert np.allclose(Pl[i], pi, rtol=1e-13, atol=1e-13)
+
+    # liberacao instavel: My nas duas pontas e Vz no fim
+    lib_instavel = (False, False, False, False, True, False, False, False, True, False, True, False)
+    with pytest.raises(ValueError, match='Liberacoes tornam a barra instavel'):
+        condensar_lote(K, P, lib_instavel)
+
+    # lote misto onde so uma barra fica singular na diagonal liberada
+    K_sing = K.copy()
+    K_sing[1, 4, :] = 0.0
+    K_sing[1, :, 4] = 0.0
+    with pytest.raises(ValueError, match='Liberacoes tornam a barra instavel'):
+        condensar_lote(K_sing, P, mascaras[1])
+
+
+def test_segunda_ordem_misto_com_rotulas_e_molas():
+    from calcmetal import ROTULA
+    m = base()
+    m.no(1, 0, 0, 0, ENGASTE)
+    m.no(2, 6, 0, 0, ENGASTE)
+    m.no(3, 0, 0, 4)
+    m.no(4, 6, 0, 4, molas=(500.0, 0, 0, 0, 0, 0))
+    m.barra(1, 1, 3, 'S')                                       # sem liberacao
+    m.barra(2, 2, 4, 'S', lib_f=ROTULA)                         # liberacao no fim
+    m.barra(3, 3, 4, 'S', lib_i=ROTULA, lib_f=ROTULA)           # rotulada nas duas pontas
+    m.carga_barra('Q', 3, (0, 0, -15.0))
+    m.carga_no('Q', 3, Fx=4.0, Fz=-50.0)
+    an = Analise(m)
+    r1 = an.caso('Q')
+    r2 = an.segunda_ordem('Q')
+    # equilibrio global vertical e horizontal (reacoes incluem a mola em 4)
+    assert sum(v[0] for v in r2.reacoes.values()) == pytest.approx(-4.0, rel=1e-6)
+    assert sum(v[2] for v in r2.reacoes.values()) == pytest.approx(15.0 * 6.0 + 50.0, rel=1e-6)
+    # 2a ordem aumenta deslocamento lateral sob compressao
+    assert r2.deslocamento(3)[0] > r1.deslocamento(3)[0]
+    # rotulas na barra 3 zeram momentos nas pontas
+    e3 = r2.esforcos(3, 21)
+    assert abs(e3['My'][0]) < 1e-6 and abs(e3['My'][-1]) < 1e-6

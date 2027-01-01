@@ -13,7 +13,7 @@ from scipy.sparse.csgraph import reverse_cuthill_mckee
 from . import progresso
 from .modelo import Modelo
 from .elemento import (eixos_locais, matriz_transformacao, rigidez_local,
-                       carga_equivalente_local, condensar, geometrica_local, forca_pontual_local, carga_parcial_local)
+                       carga_equivalente_local, condensar, condensar_lote, geometrica_local, forca_pontual_local, carga_parcial_local)
 
 COMPONENTES = ('N', 'Vy', 'Vz', 'T', 'My', 'Mz')
 
@@ -41,6 +41,19 @@ def _pontos(L, n):
     x = np.linspace(0.0, L, n)
     x.setflags(write=False)
     return x
+
+
+@lru_cache(maxsize=512)
+def _malha(L, n):
+    """Malha x, passos dx e coordenadas normalizadas (x/L, 1 - x/L) para (L, n)."""
+    x = _pontos(L, n)
+    dx = np.diff(x)
+    xi = x / L if L else np.zeros_like(x)
+    omxi = 1.0 - xi
+    dx.setflags(write=False)
+    xi.setflags(write=False)
+    omxi.setflags(write=False)
+    return x, dx, xi, omxi
 
 
 def _cholesky(K):
@@ -73,6 +86,7 @@ class Resultado:
     # cache (barra, n) -> esforcos / flecha: o resultado nao muda depois de criado, e a envoltoria,
     # o dimensionamento e o servidor consultam as mesmas barras varias vezes
     _cache: dict = field(default_factory=dict, repr=False, compare=False)
+    _ns_e: dict = field(default_factory=dict, repr=False, compare=False)
 
     # ---- consultas -------------------------------------------------------------
     def deslocamento(self, no) -> np.ndarray:
@@ -89,6 +103,18 @@ class Resultado:
         bc = self.analise.barras_calc[barra]
         L = bc.L
         xs = _pontos(L, n)
+        if 1 < n < 801 and 800 % (n - 1) == 0:
+            for n0 in self._ns_e.get(barra, ()):
+                if (n0 - 1) % (n - 1) == 0 and 800 % (n0 - 1) == 0:
+                    e0 = self._cache.get(('e', barra, n0))
+                    if e0 is not None:
+                        p = (n0 - 1) // (n - 1)
+                        out = {k: (xs if k == 'x' else v[::p].copy()) for k, v in e0.items()}
+                        self._cache[chave] = out
+                        ns = self._ns_e.setdefault(barra, [])
+                        if n not in ns:
+                            ns.append(n)
+                        return out
         if n < 801:      # integra numa malha fina e interpola nos pontos pedidos
             e = self.esforcos(barra, 801)
             if n > 1 and 800 % (n - 1) == 0:              # os pontos pedidos ja sao pontos da malha fina
@@ -100,50 +126,88 @@ class Resultado:
             # pontos pedidos; outra quantidade de pontos refaz a malha
             self._cache.pop(('e', barra, 801), None)
             self._cache[chave] = out
+            if n > 1 and 800 % (n - 1) == 0:
+                ns = self._ns_e.setdefault(barra, [])
+                if n not in ns:
+                    ns.append(n)
             return out
-        x = xs
+        x, dx, xi, omxi = _malha(L, n)
         n = len(x)
         f = self.forcas_ext[barra]
         # integrais acumuladas (trapezios) feitas em bloco nos 3 eixos / 2 planos de uma vez
         # (mesma aritmetica de _cumint/_flecha, so vetorizada: o calculo era o gargalo da envoltoria)
-        dx = np.diff(x)
 
         def ci(Y):
             out = np.zeros_like(Y)
             out[..., 1:] = np.cumsum(0.5 * (Y[..., 1:] + Y[..., :-1]) * dx, axis=-1)
             return out
-        Q = np.zeros((3, n))
-        degraus = []
-        for fat, qa, qb, a, b in self.cargas_loc.get(barra, []):
-            if qb is None:                        # forca concentrada em x = a
-                degraus.append((fat, qa, a))
-            elif a is None:
-                Q += fat * (np.outer(qa, 1 - x / L) + np.outer(qb, x / L))
-            else:                                 # trecho a..b
-                s = np.clip((x - a) / max(b - a, 1e-12), 0.0, 1.0)
-                dentro = (x >= a - 1e-12) & (x <= b + 1e-12)
-                Q += fat * (np.outer(qa, (1 - s) * dentro) + np.outer(qb, s * dentro))
-        Iqx, Iqy, Iqz = ci(Q)
-        for fat, Pl, a in degraus:                # integral acumulada de uma forca concentrada = degrau
-            hv = (x >= a - 1e-12).astype(float)
-            Iqx = Iqx + fat * Pl[0] * hv; Iqy = Iqy + fat * Pl[1] * hv; Iqz = Iqz + fat * Pl[2] * hv
-        # integral (x - s) q(s) ds  =  integral acumulada da integral acumulada
-        Mqy, Mqz = ci(np.vstack((Iqy, Iqz)))
-        N = -(f[0] + Iqx)
-        Vy = -(f[1] + Iqy)
-        Vz = -(f[2] + Iqz)
-        T = -f[3] * np.ones(n)
-        My = -(f[4] + x * f[2] + Mqz)
-        Mz = -(f[5] - x * f[1] - Mqy)
+
+        cargas = self.cargas_loc.get(barra)
+        if cargas:
+            Q = np.zeros((3, n))
+            degraus = []
+            tem_q = False
+            for fat, qa, qb, a, b in cargas:
+                if qb is None:                        # forca concentrada em x = a
+                    degraus.append((fat, qa, a))
+                elif a is None:
+                    tem_q = True
+                    Q += fat * (np.outer(qa, omxi) + np.outer(qb, xi))
+                else:                                 # trecho a..b
+                    tem_q = True
+                    s = np.clip((x - a) / max(b - a, 1e-12), 0.0, 1.0)
+                    dentro = (x >= a - 1e-12) & (x <= b + 1e-12)
+                    Q += fat * (np.outer(qa, (1 - s) * dentro) + np.outer(qb, s * dentro))
+            if tem_q:
+                Iqx, Iqy, Iqz = ci(Q)
+            else:
+                Iqx = np.zeros(n); Iqy = np.zeros(n); Iqz = np.zeros(n)
+            for fat, Pl, a in degraus:                # integral acumulada de uma forca concentrada = degrau
+                hv = (x >= a - 1e-12).astype(float)
+                Iqx = Iqx + fat * Pl[0] * hv; Iqy = Iqy + fat * Pl[1] * hv; Iqz = Iqz + fat * Pl[2] * hv
+            # integral (x - s) q(s) ds  =  integral acumulada da integral acumulada
+            Mqy, Mqz = ci(np.vstack((Iqy, Iqz)))
+            N = -(f[0] + Iqx)
+            Vy = -(f[1] + Iqy)
+            Vz = -(f[2] + Iqz)
+            T = np.full(n, -f[3])
+            My = -(f[4] + x * f[2] + Mqz)
+            Mz = -(f[5] - x * f[1] - Mqy)
+        else:
+            N = np.full(n, -f[0])
+            Vy = np.full(n, -f[1])
+            Vz = np.full(n, -f[2])
+            T = np.full(n, -f[3])
+            My = -(f[4] + x * f[2])
+            Mz = -(f[5] - x * f[1])
         # flechas: integra curvatura com condicoes de contorno nos deslocamentos das pontas
         ul = bc.T @ self.u[bc.gi]
         EIz, EIy = bc.E * self.fator_E * bc.Iz, bc.E * self.fator_E * bc.Iy
         v0, vL = np.array([ul[1], ul[2]]), np.array([ul[7], ul[8]])
+        tmp = np.empty((2, n - 1))
+        W1 = np.empty((2, n))
+        W2 = np.empty((2, n))
+        W2[:, 0] = 0.0
 
         def flechas(Mz, My):          # (uy, uz) = _flecha(Mz/EIz, ...), _flecha(-My/EIy, ...)
-            W = ci(ci(np.vstack((Mz / EIz, -My / EIy))))
-            a = (vL - v0 - W[:, -1]) / L
-            return v0[:, None] + a[:, None] * x + W
+            np.divide(Mz, EIz, out=W1[0])
+            np.negative(My, out=W1[1])
+            W1[1] /= EIy
+            np.add(W1[:, 1:], W1[:, :-1], out=tmp)
+            np.multiply(tmp, 0.5, out=tmp)
+            np.multiply(tmp, dx, out=tmp)
+            np.cumsum(tmp, axis=1, out=W2[:, 1:])
+            np.add(W2[:, 1:], W2[:, :-1], out=tmp)
+            np.multiply(tmp, 0.5, out=tmp)
+            np.multiply(tmp, dx, out=tmp)
+            W1[:, 0] = 0.0
+            np.cumsum(tmp, axis=1, out=W1[:, 1:])
+            a = (vL - v0 - W1[:, -1]) / L
+            res = np.empty((2, n))
+            np.multiply(a[:, None], x, out=res)
+            res += v0[:, None]
+            res += W1
+            return res
         uy, uz = flechas(Mz, My)
         if self.N2 is not None and abs(self.N2.get(barra, 0.0)) > 0:
             # P-delta interno: M(x) = M1(x) - N*w_rel(x) (plano xz) ; Mz + N*v_rel (plano xy)
@@ -162,23 +226,29 @@ class Resultado:
             if Nb > 0:
                 h2 = (L / (n - 1))**2
                 def resolve(EI, rhs, a, b):
-                    ab = np.zeros((3, n - 2))
-                    ab[0, 1:] = ab[2, :-1] = EI / h2
-                    ab[1, :] = -2 * EI / h2 - Nb
+                    ab = np.empty((3, n - 2))
+                    ab[0, 0] = 0.0
+                    ab[2, -1] = 0.0
+                    c_ei = EI / h2
+                    ab[0, 1:] = ab[2, :-1] = c_ei
+                    ab[1, :] = -2 * c_ei - Nb
                     r = rhs[1:-1].copy()
-                    r[0] -= EI / h2 * a
-                    r[-1] -= EI / h2 * b
-                    return np.concatenate(([a], solve_banded((1, 1), ab, r), [b]))
+                    r[0] -= c_ei * a
+                    r[-1] -= c_ei * b
+                    return np.concatenate(([a], solve_banded((1, 1), ab, r, overwrite_ab=True, overwrite_b=True), [b]))
                 uy = resolve(EIz, Mz1 - Nb * v0[0], v0[0], vL[0])
                 uz = resolve(EIy, -My1 - Nb * v0[1], v0[1], vL[1])
             for _ in range(1 if Nb > 0 else 100):
                 My = My1 - Nb * (uz - corda(uz))
                 Mz = Mz1 + Nb * (uy - corda(uy))
                 uy_n, uz_n = flechas(Mz, My)
+                if Nb > 0:
+                    uy, uz = uy_n, uz_n
+                    break                     # tracao: solucao direta acima (exata)
                 dif = max(np.abs(uy_n - uy).max(), np.abs(uz_n - uz).max())
                 uy, uz = uy_n, uz_n
-                if Nb > 0 or dif < 1e-12 + 1e-9 * max(np.abs(uy).max(), np.abs(uz).max()):
-                    break                     # tracao: solucao direta acima (exata)
+                if dif < 1e-12 + 1e-9 * max(np.abs(uy).max(), np.abs(uz).max()):
+                    break
             else:
                 # compressao acima da carga critica da propria barra: a barra flamba. Nao interrompe o
                 # calculo inteiro: usa os momentos de 1a ordem e avisa; o dimensionamento reprova a
@@ -687,44 +757,68 @@ class Analise:
 
     def _pre_2a(self):
         """Dados fixos da montagem em 2a ordem (calculados uma vez por analise): indices da
-        matriz esparsa e matriz geometrica para N = 1 de cada barra (geometrica_local e linear em N)."""
+        matriz esparsa, matrizes empilhadas (nb, 12, 12) e grupos de liberacoes."""
         if getattr(self, '_dados2', None) is None:
             ids = list(self.barras_calc)
-            rr = np.concatenate([np.repeat(self.barras_calc[b].gi, 12) for b in ids])
-            cc = np.concatenate([np.tile(self.barras_calc[b].gi, 12) for b in ids])
-            g1 = {b: geometrica_local(1.0, bc.L, bc.A, bc.Iy, bc.Iz) for b, bc in self.barras_calc.items()}
-            mr = np.array([g for g, _ in self._molas], int)
-            mv = np.array([kv for _, kv in self._molas], float)
-            self._dados2 = (ids, rr, cc, g1, mr, mv)
+            nb = len(ids)
+            id_idx = {b: i for i, b in enumerate(ids)}
+            if nb:
+                gi = np.array([self.barras_calc[b].gi for b in ids], dtype=int)
+                rr = np.repeat(gi, 12, axis=1).ravel()
+                cc = np.tile(gi, (1, 12)).ravel()
+                k_full = np.array([self.barras_calc[b].k_full for b in ids], dtype=float)
+                g1 = np.array([geometrica_local(1.0, self.barras_calc[b].L, self.barras_calc[b].A,
+                                                self.barras_calc[b].Iy, self.barras_calc[b].Iz) for b in ids], dtype=float)
+                T = np.array([self.barras_calc[b].T for b in ids], dtype=float)
+                Tt = np.swapaxes(T, 1, 2)
+            else:
+                gi = np.empty((0, 12), dtype=int)
+                rr = cc = np.empty(0, dtype=int)
+                k_full = g1 = T = Tt = np.empty((0, 12, 12), dtype=float)
+            mr = np.array([g for g, _ in self._molas], dtype=int)
+            mv = np.array([kv for _, kv in self._molas], dtype=float)
+            rows = np.concatenate([rr, mr])
+            cols = np.concatenate([cc, mr])
+            grupos = {}
+            for i, b in enumerate(ids):
+                lib = tuple(bool(v) for v in self.barras_calc[b].lib)
+                if any(lib):
+                    grupos.setdefault(lib, []).append(i)
+            grupos_lib = [(np.array(idxs, dtype=int), lib) for lib, idxs in grupos.items()]
+            trac_idx = np.array([id_idx[b] for b in self.so_tracao], dtype=int)
+            self._dados2 = (ids, id_idx, gi, rows, cols, k_full, g1, T, Tt, mv, grupos_lib, trac_idx)
         return self._dados2
 
     def _resolver_2a(self, Pn, p_raw, reducao, maxit=80, tol=1e-7):
-        Nb = {b: 0.0 for b in self.barras_calc}
         n = self.ngdl
-        zero12 = np.zeros(12)
-        ids, rr, cc, g1, mr, mv = self._pre_2a()
-        rows = np.concatenate([rr, mr]); cols = np.concatenate([cc, mr])
-        trac = set(self.so_tracao)
-        fora = set()                                     # tirantes comprimidos (desligados)
+        ids, id_idx, gi, rows, cols, k_full, g1, T, Tt, mv, grupos_lib, trac_idx = self._pre_2a()
+        nb = len(ids)
+        Nb = np.zeros(nb, dtype=float)
+        P_raw = np.zeros((nb, 12), dtype=float)
+        for bid, p in p_raw.items():
+            P_raw[id_idx[bid]] = p
+        k_base = reducao * k_full
+        fora_idx = np.empty(0, dtype=int)                # tirantes comprimidos (desligados)
         for it in range(1, maxit + 1):
-            vals = []
+            Kk = k_base + Nb[:, None, None] * g1
+            if fora_idx.size:
+                kf = k_full[fora_idx].copy()
+                a = kf[:, 0, 0] * (1 - 1e-6)
+                kf[:, 0, 0] -= a; kf[:, 6, 6] -= a; kf[:, 0, 6] += a; kf[:, 6, 0] += a
+                Kk[fora_idx] = reducao * kf
+            Kc = Kk
+            Pc = P_raw.copy() if grupos_lib else P_raw
+            for idx, lib in grupos_lib:
+                Kc[idx], Pc[idx] = condensar_lote(Kk[idx], P_raw[idx], lib)
             P = Pn.copy()
-            kcs, pcs = {}, {}
-            for bid in ids:
-                bc = self.barras_calc[bid]
-                if bid in fora:
-                    kf = bc.k_full.copy()
-                    a = kf[0, 0] * (1 - 1e-6)
-                    kf[0, 0] -= a; kf[6, 6] -= a; kf[0, 6] += a; kf[6, 0] += a
-                    kk = reducao * kf
-                else:
-                    kk = reducao * bc.k_full + Nb[bid] * g1[bid]
-                kc, pc = condensar(kk, p_raw.get(bid, zero12), bc.lib)
-                kcs[bid], pcs[bid] = kc, pc
-                P[bc.gi] += bc.T.T @ pc
-                vals.append((bc.T.T @ kc @ bc.T).ravel())
-            vals.append(mv)
-            K = sp.csr_matrix((np.concatenate(vals), (rows, cols)), shape=(n, n))
+            if nb:
+                Pg = (Tt @ Pc[..., None])[..., 0]
+                np.add.at(P, gi, Pg)
+                Kg = Tt @ Kc @ T
+                vals = np.concatenate([Kg.ravel(), mv]) if mv.size else Kg.ravel()
+            else:
+                vals = mv
+            K = sp.csr_matrix((vals, (rows, cols)), shape=(n, n))
             if self._K_extra is not None:
                 K = K + self._K_extra
             Kff = K[self.livres][:, self.livres].tocsc()
@@ -737,16 +831,25 @@ class Analise:
             u = np.zeros(n)
             if lu is not None:
                 u[self.livres] = lu.solve(P[self.livres])
-            forcas = {bid: kcs[bid] @ (bc.T @ u[bc.gi]) - pcs[bid] for bid, bc in self.barras_calc.items()}
-            Nn = {bid: 0.5 * (f[6] - f[0]) for bid, f in forcas.items()}
-            novo = {b for b in trac if self._alongamento(b, u) < -1e-12} if trac else fora
-            for b in novo:
-                Nn[b] = 0.0
-            dif = max((abs(Nn[b] - Nb[b]) for b in Nb), default=0.0)
-            ref = max([1.0] + [abs(v) for v in Nn.values()])
+            if nb:
+                ul = (T @ u[gi][..., None])[..., 0]
+                F = (Kc @ ul[..., None])[..., 0] - Pc
+                Nn = 0.5 * (F[:, 6] - F[:, 0])
+            else:
+                F = np.empty((0, 12), dtype=float)
+                Nn = np.empty(0, dtype=float)
+            if trac_idx.size:
+                along = ul[trac_idx, 6] - ul[trac_idx, 0]
+                novo_idx = trac_idx[along < -1e-12]
+                if novo_idx.size:
+                    Nn[novo_idx] = 0.0
+                mudou = not np.array_equal(novo_idx, fora_idx)
+                fora_idx = novo_idx
+            else:
+                mudou = False
+            dif = float(np.abs(Nn - Nb).max()) if nb else 0.0
+            ref = max(1.0, float(np.abs(Nn).max()) if nb else 0.0)
             Nb = Nn
-            mudou = novo != fora
-            fora = novo
             if dif <= tol * ref and not mudou:
                 break
         else:
@@ -757,7 +860,10 @@ class Analise:
             except np.linalg.LinAlgError:
                 raise ErroAnalise('INSTABILIDADE: matriz de rigidez tangente nao positiva definida '
                                   '(cargas acima da critica de flambagem global).')
-        return u, K, P, forcas, Nb, it, fora
+        forcas = {bid: F[i] for i, bid in enumerate(ids)}
+        Nb_dict = {bid: float(Nb[i]) for i, bid in enumerate(ids)}
+        fora = {ids[i] for i in fora_idx}
+        return u, K, P, forcas, Nb_dict, it, fora
 
     def segunda_ordem(self, nome, reducao=1.0, nocional=None, rotulo=None) -> Resultado:
         """Analise P-Delta (com P-delta interno nas barras) de um caso ou combinacao."""
