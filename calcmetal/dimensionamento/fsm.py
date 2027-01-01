@@ -168,7 +168,11 @@ def criticos(sec, E, distorcional=True):
     chave = ck
     if chave in _CACHE:
         return _CACHE[chave]
-    disco = _ler_disco()
+    disco = _ler_disco(_ARQ)                       # gravado nesta maquina
+    if ck not in disco:
+        disco_base = _ler_disco(_ARQ_BASE)         # distribuido com o programa (so leitura)
+        if ck in disco_base:
+            disco = disco_base
     if ck in disco:
         out = {k: {'local': tuple(v['local']), 'dist': tuple(v['dist'])} for k, v in disco[ck].items()}
         _CACHE[chave] = out
@@ -192,12 +196,15 @@ def criticos(sec, E, distorcional=True):
     return out
 
 
-_ARQ = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'dados', 'fsm_cache.json')
+_DIR_DADOS = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'dados')
+# O cache versionado no Git nunca e regravado pelo calculo; perfis novos vao para o arquivo local (.gitignore)
+_ARQ_BASE = os.path.join(_DIR_DADOS, 'fsm_cache.json')
+_ARQ = os.path.join(_DIR_DADOS, 'fsm_cache_local.json')
 
 
-def _ler_disco():
+def _ler_disco(arq):
     try:
-        with open(_ARQ, encoding='utf-8') as f:
+        with open(arq, encoding='utf-8') as f:
             d = json.load(f)
         return {k: {c: {'local': [float(x) for x in v['local']], 'dist': [float(x) for x in v['dist']]}
                     for c, v in casos.items()} for k, casos in d.items()}

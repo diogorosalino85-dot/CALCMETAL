@@ -8,12 +8,20 @@ __pycache__/
 .servidor_url
 .mcp.json
 perfis_usuario.json
+calcmetal/dados/fsm_cache_local.json
 
 # Ferramentas de IA (locais)
 .reversa/
 .claude/
 .agents/
 CLAUDE.md
+
+# Saídas do cálculo (geradas por calcular.py ao lado do modelo)
+exemplos/*_resultado.txt
+exemplos/*_envoltoria.csv
+exemplos/*_materiais.csv
+exemplos/*_dimensionamento.csv
+exemplos/*_lista_material.csv
 
 # Projetos reais de clientes (não publicar)
 exemplos/importados/

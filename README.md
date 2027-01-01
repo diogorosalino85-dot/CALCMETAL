@@ -19,7 +19,7 @@ python -m venv .venv
 - Interface: `abrir_interface.bat` (janela) ou `abrir_no_navegador.bat`.
 - Linha de comando: `calcular.bat` / `python calcular.py <modelo.json>`.
 - Testes: `.venv\Scripts\python.exe -m pytest -q`.
-- Exemplos em `exemplos/`.
+- Exemplos em `exemplos/` (os relatórios gerados ao calcular ficam ao lado do modelo e fora do Git).
 
 ## Aviso de responsabilidade
 

@@ -72,6 +72,25 @@ def test_cache_fsm_considera_dimensoes(tmp_path, monkeypatch):
     assert not [n for n in os.listdir(tmp_path) if n.endswith('.tmp')]
 
 
+def test_cache_fsm_versionado_nao_e_regravado(tmp_path, monkeypatch):
+    base, local = tmp_path / 'fsm_cache.json', tmp_path / 'fsm_cache_local.json'
+    monkeypatch.setattr(fsm, '_ARQ_BASE', str(base))
+    a = S.construir('PERFIL A', 'Ue', [100, 50, 15, 1.2])
+    b = S.construir('PERFIL B', 'Ue', [100, 50, 15, 2.0])
+    monkeypatch.setattr(fsm, '_ARQ', str(base))               # monta o cache "distribuido" com o perfil A
+    monkeypatch.setattr(fsm, '_CACHE', {})
+    ra = fsm.criticos(a, 200e6)
+    antes = base.read_bytes()
+
+    monkeypatch.setattr(fsm, '_ARQ', str(local))
+    monkeypatch.setattr(fsm, '_CACHE', {})
+    assert fsm.criticos(a, 200e6)['N']['local'] == pytest.approx(ra['N']['local'])
+    assert not local.exists()                                 # A veio do cache distribuido
+    fsm.criticos(b, 200e6)
+    assert base.read_bytes() == antes
+    assert [k.split('|')[0] for k in json.loads(local.read_text(encoding='utf-8'))] == ['PERFIL B']
+
+
 # ---------------- dimensionamento Q-02: tracao NBR 8800 com ligacao ----------------
 
 def _mat():
