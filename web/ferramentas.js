@@ -395,7 +395,7 @@ const LIG = {tipo: 'parafusos', p: {}, barras: [], origem: 'sugestao', modoF: 'c
     const nSel = CAD.selB ? CAD.selB.size : 0, o = LSA.op;
     const corpo = `${abasLig('ligacoes-soldadas')}<div class="form" id="lsa-form">
       <label>Eletrodo<select id="lsa-el">${['E70XX', 'E60XX'].map(e => `<option ${o.eletrodo === e ? 'selected' : ''}>${e}</option>`).join('')}</select></label>
-      <label title="Vazio = automática: w = menor espessura ligada (arredondada a 0,5 mm; mínimo da Tab. 10 na NBR 8800)">Perna w (mm)<input id="lsa-w" value="${esc(o.w)}" placeholder="auto"></label>
+      <label title="Vazio = automática: w = menor espessura ligada (arredondada a 0,5 mm; mínimo da Tab. 11 na NBR 8800:2024)">Perna w (mm)<input id="lsa-w" value="${esc(o.w)}" placeholder="auto"></label>
       <label>Barras<select id="lsa-esc"><option value="todas">todas</option><option value="sel" ${o.escopo === 'sel' ? 'selected' : ''} ${nSel ? '' : 'disabled'}>selecionadas (${nSel})</option></select></label>
       <label style="flex-direction:row;align-items:center;gap:4px" title="Mesmo par (perfil da barra, perfil do banzo) = mesmo detalhe, com o maior comprimento do grupo">
         <input type="checkbox" id="lsa-pad" ${o.padronizar ? 'checked' : ''}> padronizar detalhes</label>

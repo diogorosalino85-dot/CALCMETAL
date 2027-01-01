@@ -155,6 +155,22 @@ def parafusos(p):
     return res
 
 
+def perna_minima(t):
+    """Perna minima do filete (mm) pela menor espessura ligada t (mm): NBR 8800:2024 Tabela 11."""
+    return 3 if t <= 6.3 else (5 if t <= 12.5 else (6 if t <= 19 else 8))
+
+
+def atrito_base(N, mu, A, fck):
+    """Corte resistente por atrito na base (kN) e a formula. N (kN, compressao), A (mm2, placa), fck (MPa).
+    mu N / 1,4 <= tau_c,Rd A, tau_c,Rd = 0,2 fck / 1,4 <= 4 MPa (NBR 8800:2024 6.7.2.1 e 6.7.2.2-a; conferir no PDF
+    o gama do atrito, o mu e o tau_c,Rd, ilegiveis ou incompletos no texto consultado)."""
+    tau = min(0.2 * fck / GAMA_C, 4.0)
+    Vat, Vlim = mu * N / 1.4, tau * A * 1e-3
+    if Vlim < Vat:
+        return Vlim, f'limite tau_c,Rd A, tau_c,Rd = 0,2 fck / 1,4 <= 4 MPa = {tau:.3f} MPa (mu N / 1,4 = {Vat:.1f} kN)'
+    return Vat, f'mu N / 1,4, mu = {mu}'
+
+
 def solda_filete(p):
     """p: norma, w (perna, mm), L (comprimento total, mm), fw (MPa) ou eletrodo, t (mm, menor espessura
     ligada), fu, fy (MPa, metal-base), F (kN), direcao 'paralela' | 'normal', cordoes (numero de cordoes iguais que
@@ -195,9 +211,9 @@ def solda_filete(p):
         out.append(_v('metal-base (escoamento por cisalhamento, 6.5)', F, Rmb, f'0,6 fy t L / 1,10 = 0,6 x {fy:.0f} x {t} x {L}'))
         Rrup = 0.6 * fu * t * L / GA2 * k
         out.append(_v('metal-base (ruptura por cisalhamento, 6.5)', F, Rrup, f'0,6 fu t L / 1,35 = 0,6 x {fu:.0f} x {t} x {L}'))
-        wmin = 3 if t <= 6.35 else (5 if t <= 12.5 else (6 if t <= 19 else 8))
+        wmin = perna_minima(t)
         if w < wmin:
-            avisos.append(f'perna w = {w} mm abaixo do minimo {wmin} mm para t = {t} mm (NBR 8800 Tabela 10)')
+            avisos.append(f'perna w = {w} mm abaixo do minimo {wmin} mm para t = {t} mm (NBR 8800:2024 Tabela 11)')
         lmin = max(4 * w, 40)
         if L1 < lmin:
             avisos.append(f'comprimento L = {L1:g} mm por cordao < minimo {lmin:g} mm (maior entre 4 w e 40 mm, NBR 8800 6.2.6.2)')
@@ -227,8 +243,8 @@ def placa_base(p):
                                            '(momento, tracao nos chumbadores, casos C2/C3 e T1 a T3).'],
            'tp_min_mm': tp, 'l_max_mm': lmax, 'm': m, 'n': n, 'n1': n1}
     if V:
-        Vrd = mu * N / 1.4                         # atrito (confira 6.7.2); sem chumbadores ao cisalhamento
-        out.append(_v('cisalhamento por atrito na base', V, Vrd, f'mu N / 1,4, mu = {mu}'))
+        Vrd, f_at = atrito_base(N, mu, A1, fck)    # sem chumbadores ao cisalhamento
+        out.append(_v('cisalhamento por atrito na base', V, Vrd, f_at))
     return res
 
 

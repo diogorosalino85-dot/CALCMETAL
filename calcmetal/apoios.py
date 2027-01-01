@@ -97,9 +97,9 @@ def _solda(F, L, t, mat, eletrodo, w, nome):
 
 
 def _perna(t, tp):
-    """Perna automatica: espessura do perfil arredondada a 0,5 mm, com o minimo da NBR 8800 Tab. 10 se t > 4,75."""
+    """Perna automatica: espessura do perfil arredondada a 0,5 mm, com o minimo da NBR 8800:2024 Tab. 11 se t > 4,75."""
     w = math.ceil(t * 2 - 1e-9) / 2
-    return max(w, 3.0 if t <= 6.35 else 5.0) if t > 4.75 else w
+    return max(w, float(ligacoes.perna_minima(t))) if t > 4.75 else w
 
 
 def _combina(soma_no, bids, no):
@@ -146,8 +146,10 @@ def _base(g, p, cx):
         c = r['verificacoes'][0]
         vs = [_v('pressão no concreto', c['Sd'], c['Rd'], 'MPa', '0,85 fck / (1,4 × 1,4), A2/A1 = 1 (NBR 8800 6.6.5)'),
               _v('espessura da placa', r['tp_min_mm'], tp, 'mm', 'tp,mín = ℓmáx √(2 σ γa1 / fy) (NBR 8800 6.7.2.2, caso C1)')]
-        pv = max(esf, key=lambda e: e[1] / max(e[0], 1e-6) if e[1] > 1e-3 else 0.0)
-        vs.append(_v('corte por atrito', pv[1], max(p['mu'] * pv[0] / 1.4, 1e-9), 'kN', f'μ N / 1,4 na pior combinação ({pv[4]}, nó {pv[3]})'))
+        # o limite tau_c,Rd A nao depende de N: a pior combinacao e a de menor folga entre todas
+        pv = max(esf, key=lambda e: e[1] / max(ligacoes.atrito_base(max(e[0], 0.0), p['mu'], lado * lado, p['fck'])[0], 1e-6) if e[1] > 1e-3 else 0.0)
+        Vat = ligacoes.atrito_base(max(pv[0], 0.0), p['mu'], lado * lado, p['fck'])[0]
+        vs.append(_v('corte por atrito', pv[1], max(Vat, 1e-9), 'kN', f'μ N / 1,4 ≤ τc,Rd A, τc,Rd = 0,2 fck / 1,4 ≤ 4 MPa, na pior combinação ({pv[4]}, nó {pv[3]})'))
         F = max(math.hypot(e[0], e[1]) for e in esf)
         L, n = (d, math.pi if sec.tipo == 'TC' else 2 * (b + d) / d) if tubo else (d, 2.0)
         vs.append(_solda(F / n, L, t, (info[pil.id]['fy'], info[pil.id]['fu']), eletrodo, w, 'solda pilar–placa'))

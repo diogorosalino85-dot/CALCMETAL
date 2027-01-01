@@ -66,7 +66,7 @@ def test_8800_eletrodo_e60():
     _confere(v['metal da solda'], 129.111, 0.9294)
 
 
-@pytest.mark.parametrize('t, wmin', [(6.3, 3), (6.4, 5), (12.5, 5), (12.6, 6), (19, 6), (19.1, 8)])
+@pytest.mark.parametrize('t, wmin', [(6.3, 3), (6.35, 5), (12.5, 5), (12.6, 6), (19, 6), (19.1, 8)])
 def test_8800_perna_minima(t, wmin):
     """Perna minima pela menor espessura: ate 6,3 -> 3; ate 12,5 -> 5; ate 19 -> 6; acima -> 8 mm."""
     avisos = lambda w: [a for a in _solda(norma='8800', w=w, L=200, t=t, F=10)[0]['avisos'] if 'perna' in a]
@@ -218,6 +218,16 @@ def test_placa_confinamento(a2_a1, rd):
     menor que 1 -> usa 1."""
     _, v = _placa(N=500, d=200, bf=200, B=300, Lp=300, fck=25, A2_A1=a2_a1)
     assert v['pressao no concreto']['Rd'] == pytest.approx(rd, rel=TOL)
+
+
+@pytest.mark.parametrize('N, fck, mu, rd', [(1800, 25, 0.4, 321.429), (1100, 25, 0.4, 314.286), (3000, 50, 0.4, 360.0)])
+def test_placa_limite_do_atrito(N, fck, mu, rd):
+    """Placa 300 x 300 mm (90 000 mm2), A2/A1 = 4. Atrito = menor entre mu N / 1,4 e tau A, tau = 0,2 fck / 1,4 <= 4 MPa.
+    N = 1800, fck 25: 0,4 x 1800 / 1,4 = 514,3;  tau = 5 / 1,4 = 3,571;  3,571 x 90 000 = 321,4 kN (governa o limite)
+    N = 1100, fck 25: 0,4 x 1100 / 1,4 = 314,3 kN (governa o atrito);  limite 321,4 kN
+    N = 3000, fck 50: 0,4 x 3000 / 1,4 = 857,1;  tau = 10 / 1,4 = 7,14 -> 4 MPa;  4 x 90 000 = 360,0 kN (governa 4 MPa)"""
+    _, v = _placa(N=N, V=100, d=200, bf=200, B=300, Lp=300, fck=fck, A2_A1=4, mu=mu)
+    assert v['cisalhamento por atrito na base']['Rd'] == pytest.approx(rd, rel=TOL)
 
 
 def test_placa_sem_compressao_nao_tem_atrito():
