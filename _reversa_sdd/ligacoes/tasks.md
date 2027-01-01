@@ -71,7 +71,7 @@
 ## Tarefas de Teste
 
 - [ ] TT-01, Novo: parafusos NBR 8800 e NBR 14762 contra cálculo manual (corte, contato, esmagamento, rasgamento, interação)
-- [ ] TT-02, Novo: solda NBR 8800 e NBR 14762 (L/t < 25 e ≥ 25, força normal, t ≤ 2,5 mm); placa de base C1
+- [x] TT-02, solda NBR 8800 e NBR 14762 (L/t < 25 e ≥ 25, força normal, t ≤ 2,5 mm); placa de base C1 — `tests/test_ligacoes_solda_placa.py`
 - [ ] TT-03, Banzo contínuo e comprimento da solda — `tests/test_detalhamento.py:24`
 - [ ] TT-04, Padronização pelo maior comprimento — `tests/test_detalhamento.py:39`
 - [ ] TT-05, Seleção mantém o banzo do modelo — `tests/test_detalhamento.py:50`
