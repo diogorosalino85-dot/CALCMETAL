@@ -13,11 +13,11 @@ const AV = {resp: null, ultimo: null, caso: 0, tm: null, seq: 0};
 // e o usuario ajusta pela posicao exata da obra no mapa. CONFERIR com a norma.
 const AV_UF = [
   ['AC', 'Acre', 30, 35], ['AL', 'Alagoas', 30, 30], ['AP', 'Amapá', 30, 30], ['AM', 'Amazonas', 30, 35],
-  ['BA', 'Bahia', 30, 35], ['CE', 'Ceará', 30, 30], ['DF', 'Distrito Federal', 35, 35], ['ES', 'Espírito Santo', 30, 35],
-  ['GO', 'Goiás', 30, 35], ['MA', 'Maranhão', 30, 30], ['MT', 'Mato Grosso', 30, 40], ['MS', 'Mato Grosso do Sul', 35, 45],
-  ['MG', 'Minas Gerais', 30, 35], ['PA', 'Pará', 30, 30], ['PB', 'Paraíba', 30, 30], ['PR', 'Paraná', 40, 50],
-  ['PE', 'Pernambuco', 30, 30], ['PI', 'Piauí', 30, 30], ['RJ', 'Rio de Janeiro', 35, 35], ['RN', 'Rio Grande do Norte', 30, 30],
-  ['RS', 'Rio Grande do Sul', 40, 50], ['RO', 'Rondônia', 30, 35], ['RR', 'Roraima', 30, 30], ['SC', 'Santa Catarina', 40, 45],
+  ['BA', 'Bahia', 30, 35], ['CE', 'Ceará', 30, 35], ['DF', 'Distrito Federal', 35, 35], ['ES', 'Espírito Santo', 30, 35],
+  ['GO', 'Goiás', 30, 40], ['MA', 'Maranhão', 30, 35], ['MT', 'Mato Grosso', 30, 40], ['MS', 'Mato Grosso do Sul', 35, 50],
+  ['MG', 'Minas Gerais', 30, 40], ['PA', 'Pará', 30, 35], ['PB', 'Paraíba', 30, 30], ['PR', 'Paraná', 40, 50],
+  ['PE', 'Pernambuco', 30, 30], ['PI', 'Piauí', 30, 35], ['RJ', 'Rio de Janeiro', 35, 35], ['RN', 'Rio Grande do Norte', 30, 30],
+  ['RS', 'Rio Grande do Sul', 40, 50], ['RO', 'Rondônia', 30, 35], ['RR', 'Roraima', 30, 35], ['SC', 'Santa Catarina', 40, 45],
   ['SP', 'São Paulo', 35, 45], ['SE', 'Sergipe', 30, 30], ['TO', 'Tocantins', 30, 35],
 ];
 // memoria de calculo no assistente: ilustrada (figuras) + texto
@@ -140,7 +140,7 @@ function avHTML(r) {
       ${campo('a_p', `Maior dimensão a (${UN.l})`, r.a_p, 'id="av-a" placeholder="dos painéis"')}
       ${campo('b', `Menor dimensão b (${UN.l})`, r.b, 'id="av-b"')}${campo('h', `Altura do beiral h (${UN.l})`, r.h, 'id="av-h"')}
       ${campo('z', `Altura do topo (${UN.l})`, r.z, 'id="av-z"')}
-      <label title="Paredes laterais e telhado com vento paralelo à cumeeira: zona de extremidade (A1/B1, C1/D1, EG) é mais severa">Coeficientes das laterais<select data-av="zona"><option value="intermediaria" ${r.zona !== 'extremidade' ? 'selected' : ''}>zona intermediária</option><option value="extremidade" ${r.zona === 'extremidade' ? 'selected' : ''}>zona de extremidade (mais severa)</option></select></label>
+      <label title="Paredes laterais e telhado com vento paralelo à cumeeira: zona de extremidade (A1/B1, C1/D1, EG) é mais severa">Coeficientes das laterais<select data-av="zona"><option value="intermediaria" ${r.zona !== 'extremidade' ? 'selected' : ''}>por zona da norma (automático)</option><option value="extremidade" ${r.zona === 'extremidade' ? 'selected' : ''}>valor da borda no painel inteiro (mais severo)</option></select></label>
     </div></div>` : `<p class="ajuda">Os campos em branco são lidos do modelo. O <b>comprimento</b> é a dimensão na direção perpendicular ao pórtico (ao longo da cumeeira).</p>
     <div class="linha-campos">
       ${campo('a', `Comprimento do galpão (${UN.l})`, r.a)}${campo('largura_influencia', `Distância entre pórticos (${UN.l})`, r.largura_influencia)}
@@ -264,7 +264,7 @@ function avResultadoHTML(r) {
     <tr><td>S2 rugosidade</td><td class="n">${fmt(i.S2, 3)}</td><td colspan="2" class="dica">categoria ${esc(AV.resp.categoria)}, classe ${esc(i.classe)}, z = ${fmt(UN.L(i.z), UN.dL(2))} ${UN.l}</td></tr>
     <tr><td>a × b × h</td><td colspan="3">${[i.a, i.b, i.h].map(v => fmt(UN.L(v), UN.dL(2))).join(' × ')} ${UN.l} · h/b = ${fmt(i.h / i.b, 2)} · a/b = ${fmt(i.a / i.b, 2)} · telhado ${fmt(i.theta, 1)}°</td></tr>
     <tr><td>Cpe paredes</td><td colspan="3">A ${fmt(cp.A, 2)} · B ${fmt(cp.B, 2)} · laterais ${fmt(cp.A1B1, 2)} / ${fmt(cp.A2B2, 2)}</td></tr>
-    <tr><td>Cpe telhado</td><td colspan="3">EF ${fmt(ct.EF, 2)} · GH ${fmt(ct.GH, 2)} · EG ${fmt(ct.EG, 2)} · FH ${fmt(ct.FH, 2)}</td></tr>
+    <tr><td>Cpe telhado</td><td colspan="3">${i.uma_agua ? 'uma água: Tabela 8 (veja a memória)' : `EF ${fmt(ct.EF, 2)} · GH ${fmt(ct.GH, 2)} · EG ${fmt(ct.EG, 2)} · FH ${fmt(ct.FH, 2)}`}</td></tr>
   </tbody></table>
   <h4 style="margin:10px 0 4px">Casos de vento gerados <span class="dica">(${UN.q} · + pressão, − sucção · clique para ver)</span></h4>
   <table><thead><tr><th>caso</th><th class="n">par. esq</th><th class="n">par. dir</th><th class="n">tel. esq</th><th class="n">tel. dir</th></tr></thead><tbody>
@@ -272,7 +272,7 @@ function avResultadoHTML(r) {
   </tbody></table>
   <div class="esquema">${avEsquema(r, r.casos[Math.min(AV.caso, r.casos.length - 1)])}</div>
   ${avMemoria(r)}
-  <p class="dica" style="margin-top:6px">Coeficientes das Tabelas 6 e 7 (NBR 6123:2023), transcritos no programa — confira com a norma. Telhado de uma água usa a Tabela 7 como aproximação.</p>`;
+  <p class="dica" style="margin-top:6px">Coeficientes das Tabelas 6 a 8 (NBR 6123:2023), transcritos no programa — confira com a norma.</p>`;
   return h;
 }
 
@@ -329,13 +329,13 @@ function avResultadoPaineisHTML(r) {
   h += `<div class="kpis">
     <div class="kpi"><div class="l">Pressão dinâmica q</div><div class="v">${fmtP(i.q)}</div><div class="d">${UN.p}</div></div>
     <div class="kpi"><div class="l">Velocidade Vk</div><div class="v">${fmt(i.Vk, 1)}</div><div class="d">m/s = V0·S1·S2·S3</div></div>
-    <div class="kpi"><div class="l">Casos de vento</div><div class="v">${r.por_caso.length}</div><div class="d">4 direções × ${r.por_caso.length / 4} Cpi</div></div>
+    <div class="kpi"><div class="l">Casos de vento</div><div class="v">${r.por_caso.length}</div><div class="d">${r.por_caso.some(c => c.nome.includes(' 45 ')) ? '4 direções + 2 a 45°' : '4 direções'} × ${new Set(r.por_caso.map(c => c.cpi)).size} Cpi</div></div>
   </div>
   <table><tbody>
     <tr><td>S1 · S2 · S3</td><td colspan="3">${fmt(i.S1, 3)} · ${fmt(i.S2, 3)} (cat. ${esc(AV.resp.categoria)}, classe ${esc(i.classe)}, z = ${fmt(UN.L(i.z), UN.dL(2))} ${UN.l}) · ${fmt(i.S3, 2)}</td></tr>
     <tr><td>a × b × h</td><td colspan="3">${[i.a, i.b, i.h].map(v => fmt(UN.L(v), UN.dL(2))).join(' × ')} ${UN.l} (a ao longo de ${i.eixo_a}) · h/b = ${fmt(i.h / i.b, 2)} · a/b = ${fmt(i.a / i.b, 2)} · telhado ${fmt(i.theta, 1)}°${i.uma_agua ? ' (uma água)' : ''}</td></tr>
     <tr><td>Cpe paredes</td><td colspan="3">A ${fmt(cp.A, 2)} · B ${fmt(cp.B, 2)} · C ${fmt(cp.C, 2)} · D ${fmt(cp.D, 2)} · laterais ${fmt(cp.A1B1, 2)} / ${fmt(cp.A2B2, 2)} · ${fmt(cp.C1D1, 2)} / ${fmt(cp.C2D2, 2)}</td></tr>
-    <tr><td>Cpe telhado</td><td colspan="3">${i.uma_agua ? `uma água: ${fmt(i.cpe_uma_agua, 2)} em todas as direções (envoltória da Tabela 8)` : `EF ${fmt(ct.EF, 2)} · GH ${fmt(ct.GH, 2)} · EG ${fmt(ct.EG, 2)} · FH ${fmt(ct.FH, 2)}`}</td></tr>
+    <tr><td>Cpe telhado</td><td colspan="3">${i.uma_agua ? (i.cpe_uma_agua == null ? 'uma água: Tabela 8, por direção (veja os casos)' : `uma água: ${fmt(i.cpe_uma_agua, 2)} em todas as direções (informado)`) : `EF ${fmt(ct.EF, 2)} · GH ${fmt(ct.GH, 2)} · EG ${fmt(ct.EG, 2)} · FH ${fmt(ct.FH, 2)}`}</td></tr>
   </tbody></table>
   <h4 style="margin:10px 0 4px">Casos <span class="dica">(V+X = vento soprando no sentido +X · clique para ver)</span></h4>
   <div class="av-casos">${r.por_caso.map((x, j) => `<button class="btn mini${j === k ? ' primario' : ''}" data-avc="${j}">${esc(x.nome)}</button>`).join(' ')}</div>

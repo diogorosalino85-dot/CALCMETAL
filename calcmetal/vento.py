@@ -298,6 +298,25 @@ def aplicar_portico(m, cfg: Dict) -> Dict:
         'V90D': (cp['B'], cp['A'], ct['GH'], ct['EF']),     # vento vindo da direita
         'V0':   (lateral, lateral, tel_long, tel_long),     # longitudinal
     }
+    # telhado de uma agua: Tabela 8, com o vento obliquo (+-45 graus). As paredes do vento obliquo ficam com os
+    # Ce do vento a 90 graus do mesmo lado (a Tabela 6 nao traz 45 graus). Cpe de telhado informado pelo usuario prevalece.
+    sobe = [(nos[m.barras[i].nf].z - nos[m.barras[i].ni].z) * (nos[m.barras[i].nf].x - nos[m.barras[i].ni].x) for i in tel]
+    uma_agua = theta > 0.5 and not cfg.get('cpe_telhado') and (all(v > 0 for v in sobe) or all(v < 0 for v in sobe))
+    t8 = cpe_uma_agua(theta) if uma_agua else None
+    if uma_agua:
+        if h / b >= 2:
+            avisos.append(f'Telhado de uma agua com h/b = {h / b:.2f} >= 2: a Tabela 8 vale para h/b < 2. Confira os Cpe.')
+        if not 5 <= theta <= 30:
+            avisos.append(f'Telhado de uma agua com theta = {theta:.1f} graus fora de 5 a 30: '
+                          'Tabela 8 com a linha extrema. Confira os Cpe.')
+        alto_dir = sobe[0] > 0
+        agua = lambda alfa: (t8[alfa + 'L'], t8[alfa + 'H']) if alto_dir else (t8[alfa + 'H'], t8[alfa + 'L'])   # (esq, dir)
+        do_alto, do_baixo = ('V90D', 'V90E') if alto_dir else ('V90E', 'V90D')
+        k0 = t8['0a'] if ext else t8['0b']
+        pe = {sit: c[:2] for sit, c in situacoes.items()}
+        situacoes = {do_alto: (*pe[do_alto], *agua('90')), do_baixo: (*pe[do_baixo], *agua('-90')),
+                     do_alto + ' 45': (*pe[do_alto], *agua('45')), do_baixo + ' 45': (*pe[do_baixo], *agua('-45')),
+                     'V0': (*pe['V0'], k0, k0)}
     xs = [nos[n].x for n in nos]
     xcentro = (min(xs) + max(xs)) / 2
     casos, memoria, cargas_mem = {}, [], []
@@ -314,7 +333,8 @@ def aplicar_portico(m, cfg: Dict) -> Dict:
             casos[nome] = {'natureza': 'variavel', 'categoria': 'vento', 'grupo': 'vento'}
             memoria.append((nome, cpi, cpes))
     info = dict(q=q, Vk=Vk, S2=S2, S3=S3, classe=classe, z=zmax, theta=theta, a=a, b=b, h=h,
-                cpe_paredes=cp, cpe_telhado=ct, Linf=Linf, memoria=memoria, cargas_barras=cargas_mem,
+                cpe_paredes=cp, cpe_telhado=ct, uma_agua=uma_agua, tab8=t8,
+                alto_dir=uma_agua and alto_dir, Linf=Linf, memoria=memoria, cargas_barras=cargas_mem,
                 ext=ext, entrada=_entrada(cfg, cpis), z_auto=not cfg.get('z'), z0=float(z0), avisos=avisos)
     return casos, info
 
@@ -411,6 +431,8 @@ def aplicar_paineis(m, cfg: Dict, paineis: List[dict], camadas=None):
     """Gera os casos de vento (4 direcoes x Cpi) como cargas de painel normais ('para dentro').
     cfg: V0, S1, categoria, classe, grupo_S3, cpi, zona, a/b/h/z opcionais,
          papeis: {id_painel: 'parede' | 'telhado' | 'nenhum'} (ausente = automatico pela inclinacao),
+         zona: 'extremidade' = Ce da borda (A1B1, C1D1, EG) no painel inteiro; senao (padrao) o Ce varia
+         no painel pelas zonas das figuras das Tabelas 6 a 8,
          cpe_uma_agua (opcional). Retorna (casos {nome: classificacao}, info)."""
     papeis_cfg = {str(k): v for k, v in (cfg.get('papeis') or {}).items()}
     usados = []
@@ -481,13 +503,32 @@ def aplicar_paineis(m, cfg: Dict, paineis: List[dict], camadas=None):
     def f_uma_agua(kH, kL):
         return lambda P: t8[kH] if P[2] >= z_meio else t8[kL]
 
-    def f_uma_agua_0(w):
-        s0 = float((zs_tel @ w).min())
-        return lambda P: t8['0a'] if float(P @ w) - s0 <= b / 2 else t8['0b']
+    # zonas das figuras das Tabelas 6, 7 e 8, medidas da face de barlavento no sentido do vento
+    x_a = min(max(b / 3, a / 4), 2 * h)            # A1B1 (Tab. 6) e EG (Tab. 7), vento ao longo de a
+    x_c = min(2 * h, b / 2)                        # C1D1 (Tab. 6), vento ao longo de b
+    zonas = dict(x_a=x_a, x_c=x_c)
+
+    def ce_fundo(ce):
+        """Ce da metade de sotavento (A3B3, I, J) com vento a 0 grau: notas 3, 3 e 1 das Tabelas 6, 7 e 8."""
+        return float(np.interp(a / b, [1.0, 2.0], [ce, -0.2]))
+
+    def em_zonas(w, ini, *trechos):
+        """Ce por distancia a partir de ini no sentido w. trechos: (limite, Ce), o ultimo sem limite."""
+        def f(P):
+            s = float(P @ w) - ini
+            return next(ce for lim, ce in trechos if lim is None or s <= lim + 1e-9)
+        return f
     casos, por_caso = {}, []
     env = {}                                           # painel -> lista de Ce (numero ou funcao) por direcao
+    # uma agua: vento obliquo (Tab. 8, +-45 graus) no telhado; a Tab. 6 so da paredes a 0 e 90 graus, entao
+    # as paredes ficam com os Ce do vento perpendicular ao beiral do mesmo lado
+    if uma_agua and descidas and cpe1 is None:
+        direcoes += [(n_d + ' 45', w) for n_d, w in direcoes if abs(float(descidas[0] @ w)) > 0.5]
     for nome_d, w in direcoes:
+        obliquo = nome_d.endswith(' 45')
+        ini = float((todos @ w).min())             # face de barlavento
         paralelo_a = abs(w[eixo_a]) > 0.5          # alfa = 0 (vento ao longo da maior dimensao)
+        meio = max(float((todos @ w).max()) - ini, a if paralelo_a else b) / 2   # a, b informados: modelo parcial
         coefs = []
         for p, g, cont, papel in usados:
             if papel == 'parede':
@@ -501,22 +542,41 @@ def aplicar_paineis(m, cfg: Dict, paineis: List[dict], camadas=None):
                 elif nh @ w > 0.7:
                     sit, cpe = 'sotavento', (cp['D'] if paralelo_a else cp['B'])
                 else:
-                    sit = 'lateral'
-                    cpe = (cp['A1B1'] if ext else cp['A2B2']) if paralelo_a else (cp['C1D1'] if ext else cp['C2D2'])
+                    k1, k2 = ('A1B1', 'A2B2') if paralelo_a else ('C1D1', 'C2D2')
+                    if ext:
+                        sit, cpe = 'lateral', cp[k1]
+                    elif paralelo_a:
+                        fundo = ce_fundo(cp[k2])
+                        sit = f'lateral ({cp[k1]:+.2f} ate {x_a:.2f} m; {cp[k2]:+.2f}; {fundo:+.2f} na metade final)'
+                        cpe = em_zonas(w, ini, (min(x_a, meio), cp[k1]), (meio, cp[k2]), (None, fundo))
+                    else:
+                        sit = f'lateral ({cp[k1]:+.2f} ate {x_c:.2f} m; {cp[k2]:+.2f})'
+                        cpe = em_zonas(w, ini, (x_c, cp[k1]), (None, cp[k2]))
             else:
                 nh = next(x[1] for x in aguas if x[0] is p)
                 if uma_agua and cpe1 is not None:
                     sit, cpe = 'uma agua (valor informado)', cpe1
                 elif uma_agua:
                     dd = 0.0 if nh is None else float(nh @ w)
-                    if dd > 0.5:
+                    if obliquo:
+                        kH, kL = ('45H', '45L') if dd > 0 else ('-45H', '-45L')
+                        sit = f'uma agua Tab.8 a={kH[:-1]} (H {t8[kH]:+.2f} / L {t8[kL]:+.2f})'
+                        cpe = f_uma_agua(kH, kL)
+                    elif dd > 0.5:
                         sit, cpe = f'uma agua Tab.8 a=90 (H {t8["90H"]:+.2f} / L {t8["90L"]:+.2f})', f_uma_agua('90H', '90L')
                     elif dd < -0.5:
                         sit, cpe = f'uma agua Tab.8 a=-90 (H {t8["-90H"]:+.2f} / L {t8["-90L"]:+.2f})', f_uma_agua('-90H', '-90L')
                     else:
-                        sit, cpe = f'uma agua Tab.8 a=0 ({t8["0a"]:+.2f} ate b/2; {t8["0b"]:+.2f})', f_uma_agua_0(w)
+                        fundo = ce_fundo(t8['0b']) if paralelo_a else t8['0b']
+                        sit = f'uma agua Tab.8 a=0 ({t8["0a"]:+.2f} ate b/2; {t8["0b"]:+.2f}; {fundo:+.2f} na metade final)'
+                        cpe = em_zonas(w, ini, (b / 2, t8['0a']), (meio, t8['0b']), (None, fundo))
                 elif nh is None or abs(nh @ w) < 0.5:        # vento paralelo a cumeeira
-                    sit, cpe = ('paralelo a cumeeira (EG)', ct['EG']) if ext else ('paralelo a cumeeira (FH)', ct['FH'])
+                    if ext:
+                        sit, cpe = 'paralelo a cumeeira (EG)', ct['EG']
+                    else:
+                        fundo = ce_fundo(ct['FH']) if paralelo_a else ct['FH']
+                        sit = f'paralelo a cumeeira (EG {ct["EG"]:+.2f} ate {x_a:.2f} m; FH {ct["FH"]:+.2f}; IJ {fundo:+.2f})'
+                        cpe = em_zonas(w, ini, (min(x_a, meio), ct['EG']), (meio, ct['FH']), (None, fundo))
                 elif nh @ w < 0:
                     sit, cpe = 'agua a barlavento (EF)', ct['EF']
                 else:
@@ -562,7 +622,7 @@ def aplicar_paineis(m, cfg: Dict, paineis: List[dict], camadas=None):
                 eixo_a='X' if eixo_a == 0 else 'Y', uma_agua=uma_agua, cpe_paredes=cp, cpe_telhado=ct,
                 cpe_uma_agua=cpe1, tab8=t8 if uma_agua else None, Linf=0.0, memoria=[], por_caso=por_caso,
                 centro=[float(v) for v in centro], local=info_local, barras_locais=sorted(barras_locais),
-                ext=ext, entrada=_entrada(cfg, cpis), avisos=avisos, z0=float(z0), h_auto=not cfg.get('h'), z_auto=not cfg.get('z'),
+                zonas=zonas, ext=ext, entrada=_entrada(cfg, cpis), avisos=avisos, z0=float(z0), h_auto=not cfg.get('h'), z_auto=not cfg.get('z'),
                 paineis_geo=[dict(id=p.get('id'), nome=p.get('nome', ''), papel=papel, area=float(g['area']),
                                   inclinacao=math.degrees(math.acos(min(1.0, abs(float(g['n'][2]))))),
                                   contorno=[[float(v) for v in pt] for pt in cont])
@@ -835,17 +895,23 @@ def _memoria_portico(info):
     L.append('')
     L.append('3. COEFICIENTES DE PRESSAO EXTERNA Cpe (item 6.1)')
     _mem_tab6(info, L)
-    _mem_tab7(info, L)
+    (_mem_tab8 if info.get('uma_agua') else _mem_tab7)(info, L)
     cp, ct = info['cpe_paredes'], info['cpe_telhado']
     ext = info.get('ext', False)
     L.append(f'  3.3 Cpe por situacao (zona {e["zona"]}):')
-    L.append(f'      V90E (vento vindo da esquerda): parede esq. = A {_n(cp["A"], 2, True)}; parede dir. = B {_n(cp["B"], 2, True)};'
-             f' agua esq. = EF {_n(ct["EF"], 2, True)}; agua dir. = GH {_n(ct["GH"], 2, True)}')
-    L.append(f'      V90D (vento vindo da direita):  parede esq. = B {_n(cp["B"], 2, True)}; parede dir. = A {_n(cp["A"], 2, True)};'
-             f' agua esq. = GH {_n(ct["GH"], 2, True)}; agua dir. = EF {_n(ct["EF"], 2, True)}')
-    lat, kl = (cp['A1B1'], 'A1B1') if ext else (cp['A2B2'], 'A2B2')
-    tl, kt = (ct['EG'], 'EG') if ext else (ct['FH'], 'FH')
-    L.append(f'      V0 (longitudinal): paredes = {kl} {_n(lat, 2, True)}; aguas = {kt} {_n(tl, 2, True)}')
+    if info.get('uma_agua'):
+        L.append('      paredes: V90E e V90D = A/B no lado de onde vem o vento e no oposto; V0 = A1B1 ou A2B2, conforme a zona.')
+        L.append('      telhado (Tabela 8): vento vindo do lado alto = 90; do lado baixo = -90; V0 = 0a ou 0b, conforme a zona.')
+        L.append('      "45" = vento obliquo: telhado pelas colunas de +45 e -45 graus; paredes como no vento a 90 graus'
+                 ' (a Tabela 6 nao traz 45 graus).')
+    else:
+        L.append(f'      V90E (vento vindo da esquerda): parede esq. = A {_n(cp["A"], 2, True)}; parede dir. = B {_n(cp["B"], 2, True)};'
+                 f' agua esq. = EF {_n(ct["EF"], 2, True)}; agua dir. = GH {_n(ct["GH"], 2, True)}')
+        L.append(f'      V90D (vento vindo da direita):  parede esq. = B {_n(cp["B"], 2, True)}; parede dir. = A {_n(cp["A"], 2, True)};'
+                 f' agua esq. = GH {_n(ct["GH"], 2, True)}; agua dir. = EF {_n(ct["EF"], 2, True)}')
+        lat, kl = (cp['A1B1'], 'A1B1') if ext else (cp['A2B2'], 'A2B2')
+        tl, kt = (ct['EG'], 'EG') if ext else (ct['FH'], 'FH')
+        L.append(f'      V0 (longitudinal): paredes = {kl} {_n(lat, 2, True)}; aguas = {kt} {_n(tl, 2, True)}')
     L.append('')
     _mem_cpi(e, L, 4)
     L.append('')
@@ -870,7 +936,7 @@ def _memoria_portico(info):
         for (nome, reg, qx, qz), bids in grupos.items():
             L += _quebrar(f'  {nome:16s} {REGIOES_TXT[reg]:16s} {_n(qx + 0.0, 3, True):>9s} {_n(qz + 0.0, 3, True):>9s}  ', bids)
     L.append('')
-    L.append('CONFERIR os coeficientes com as Tabelas 6 e 7 da NBR 6123:2023 (transcritos no programa).')
+    L.append('CONFERIR os coeficientes com as Tabelas 6 a 8 da NBR 6123:2023 (transcritos no programa).')
     return L
 
 
@@ -895,10 +961,20 @@ def _memoria_paineis(info):
         _mem_tab8(info, L)
     else:
         _mem_tab7(info, L)
-    L.append(f'  3.3 Regra por painel e direcao (zona {e["zona"]}): parede com normal contra o vento = barlavento'
+    L.append(f'  3.3 Regra por painel e direcao: parede com normal contra o vento = barlavento'
              ' (A ou C), a favor = sotavento (B ou D), demais = laterais;')
     L.append('      agua com descida contra o vento = EF, a favor = GH, paralela = EG/FH (Tab. 7) ou linhas da Tab. 8.')
+    zn = info.get('zonas')
+    if info.get('ext'):
+        L.append('      zona de extremidade escolhida: Ce de A1B1, C1D1 e EG no painel inteiro.')
+    elif zn:
+        L.append(f'      zonas a partir da face de barlavento: A1B1 e EG ate max(b/3; a/4) <= 2h = {_n(zn["x_a"])} m;'
+                 f' C1D1 ate min(2h; b/2) = {_n(zn["x_c"])} m (figuras das Tabelas 6 e 7);')
+        L.append('      vento ao longo de "a": na metade de sotavento (A3B3, I, J), Ce entre o da zona central (a/b = 1) e -0,2 (a/b >= 2).')
     L.append('      V+X = vento soprando no sentido +X (vindo de -X); idem -X, +Y, -Y.')
+    if info.get('uma_agua') and any(' 45 ' in c['nome'] for c in info['por_caso']):
+        L.append('      "45" = vento obliquo: telhado pelas colunas de +45 e -45 graus da Tabela 8; paredes como no vento a 90 graus'
+                 ' (a Tabela 6 nao traz 45 graus).')
     L.append('')
     _mem_cpi(e, L, 4)
     L.append('')
@@ -914,7 +990,7 @@ def _memoria_paineis(info):
             var |= bool(p.get('variavel'))
             L.append(_lin_painel(c, p))
     if var:
-        L.append('  ~ = valor medio no painel (Cpe varia por regiao: H/L ou faixa 0a/0b da Tabela 8)')
+        L.append('  ~ = valor medio no painel (Cpe varia por zona das Tabelas 6, 7 e 8)')
     lc = info.get('local')
     if lc:
         L.append('')
@@ -938,7 +1014,7 @@ def _memoria_paineis(info):
                  f' - {ori}')
         L.append(f'      faixa y = min(h; 0,15b) = min({_n(h)}; {_n(0.15 * b)}) = {_n(lc["y_telhado"])} m ao longo do contorno'
                  ' de cada agua')
-        L.append('  6.4 fora das faixas: envoltoria (menor Ce) das 4 direcoes. Valores medios por painel:')
+        L.append('  6.4 fora das faixas: envoltoria (menor Ce) das direcoes. Valores medios por painel:')
         L.append(f'  {"caso":13s} {"painel":20s} {"situacao":48s} {"Cpe":>6s} {"Cpi":>6s} {"Ce":>6s} {"p kN/m2":>9s}'
                  f' {"area m2":>8s} {"total kN":>9s}')
         for c in info['por_caso']:
@@ -1013,6 +1089,7 @@ def memoria_dados(info) -> dict:
     asst = e.get('assistente') or {}
     d = dict(modo=info.get('modo', 'portico'), entrada=e,
              geo=dict(a=a, b=b, h=h, z=z, theta=th, eixo_a=info.get('eixo_a'), uma_agua=bool(info.get('uma_agua')),
+                      alto_dir=bool(info.get('alto_dir')),
                       Linf=info.get('Linf', 0.0), zona=e['zona']),
              s1=dict(valor=e['S1'], topo=asst.get('topografia'), z=asst.get('z_talude'), d=asst.get('d_talude'),
                      theta=asst.get('theta_talude')),
@@ -1050,10 +1127,18 @@ def memoria_dados(info) -> dict:
         cp, ct, ext = info['cpe_paredes'], info['cpe_telhado'], info.get('ext', False)
         refs = {'V90E': ('A', 'B', 'EF', 'GH'), 'V90D': ('B', 'A', 'GH', 'EF'),
                 'V0': (('A1B1', 'A1B1', 'EG', 'EG') if ext else ('A2B2', 'A2B2', 'FH', 'FH'))}
+        if info.get('uma_agua'):                   # colunas da Tabela 8 (H = metade alta)
+            lado = lambda k: (k + 'L', k + 'H') if info['alto_dir'] else (k + 'H', k + 'L')
+            do_alto, do_baixo = ('V90D', 'V90E') if info['alto_dir'] else ('V90E', 'V90D')
+            k0 = '0a' if ext else '0b'
+            pr = {sit: r[:2] for sit, r in refs.items()}
+            refs = {do_alto: pr[do_alto] + lado('90'), do_baixo: pr[do_baixo] + lado('-90'),
+                    do_alto + ' 45': pr[do_alto] + lado('45'), do_baixo + ' 45': pr[do_baixo] + lado('-45'),
+                    'V0': pr['V0'] + (k0, k0)}
         regs = ('parede_esq', 'parede_dir', 'telhado_esq', 'telhado_dir')
         casos = []
         for nome, cpi, cpes in info['memoria']:
-            sit = nome.split()[0]
+            sit = nome.rsplit(' cpi', 1)[0]
             casos.append(dict(nome=nome, sit=sit, cpi=cpi, regioes=[
                 dict(reg=r, ref=refs.get(sit, ('',) * 4)[k], cpe=c, ce=c - cpi, p=(c - cpi) * q, w=(c - cpi) * q * info['Linf'])
                 for k, (r, c) in enumerate(zip(regs, cpes))]))

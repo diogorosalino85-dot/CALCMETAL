@@ -341,7 +341,7 @@ def api_vento_assistente(modelo, cfg):
         cargas = {c.barra: list(c.qi) for c in m.cargas_dist if c.caso == nome}
         casos.append({'nome': nome, 'cpi': cpi, 'cpe': list(cpes),
                       'regiao': [(c - cpi) * info['q'] * info['Linf'] for c in cpes], 'cargas': cargas})
-    out = {k: info[k] for k in ('q', 'Vk', 'S2', 'S3', 'classe', 'z', 'theta', 'a', 'b', 'h', 'Linf', 'cpe_paredes', 'cpe_telhado')}
+    out = {k: info[k] for k in ('q', 'Vk', 'S2', 'S3', 'classe', 'z', 'theta', 'a', 'b', 'h', 'Linf', 'uma_agua', 'cpe_paredes', 'cpe_telhado')}
     out['S1'] = float(cfg.get('S1', 1.0))
     return {'cfg': cfg, 'info': out, 'casos': casos, 'deteccao': detec, 'avisos': avisos,
             'memoria': V.relatorio(info), 'memoria_dados': V.memoria_dados(info)}

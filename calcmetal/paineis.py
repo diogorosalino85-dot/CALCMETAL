@@ -313,13 +313,25 @@ def distribuir(m, painel, camadas=None, amostras=21):
                 q = np.array([fator * _integra_faixa(fz, g, p, d, wp, wm) for p, (wp, wm) in zip(pts, w2)])
             F = float(np.trapezoid(q, x))
             Mo = float(np.trapezoid(q * x, x))
-            if abs(F) < 1e-12:
+            total += F
+            if np.abs(q).max() < 1e-12:
                 continue
             qf = 6 * (Mo - F * L2 / 3) / L2**2
             qi = 2 * F / L2 - qf
+            if fz is not None and np.abs(q - (qi + (qf - qi) * s)).max() > 0.05 * np.abs(q).max():
+                # valor em degraus ao longo da barra (zonas do vento): um trecho linear a cada duas amostras
+                for i in range(0, len(x) - 1, 2):
+                    xx, qq = x[i:i + 3] - x[i], q[i:i + 3]
+                    h = float(xx[-1])
+                    Ft, Mt = float(np.trapezoid(qq, xx)), float(np.trapezoid(qq * xx, xx))
+                    q2 = 6 * (Mt - Ft * h / 3) / h**2
+                    q1 = 2 * Ft / h - q2
+                    out.append(dict(caso=c['caso'], barra=b.id, qi=[float(t) for t in q1 * vet],
+                                    qf=[float(t) for t in q2 * vet], painel=painel.get('id'),
+                                    a=float(x[i]), b=float(x[i] + h)))
+                continue
             out.append(dict(caso=c['caso'], barra=b.id, qi=[float(t) for t in qi * vet],
                             qf=[float(t) for t in qf * vet], painel=painel.get('id')))
-            total += F
         esperado = v * fator * g['area'] if fz is None else total
         resumo.append(dict(caso=c['caso'], valor=v, direcao=dirc, area_tipo='projetada' if proj else 'real',
                            total_esperado=esperado, total_distribuido=total))
