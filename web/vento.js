@@ -13,11 +13,11 @@ const AV = {resp: null, ultimo: null, caso: 0, tm: null, seq: 0};
 // e o usuario ajusta pela posicao exata da obra no mapa. CONFERIR com a norma.
 const AV_UF = [
   ['AC', 'Acre', 30, 35], ['AL', 'Alagoas', 30, 30], ['AP', 'Amapá', 30, 30], ['AM', 'Amazonas', 30, 35],
-  ['BA', 'Bahia', 30, 35], ['CE', 'Ceará', 30, 30], ['DF', 'Distrito Federal', 35, 35], ['ES', 'Espírito Santo', 30, 35],
-  ['GO', 'Goiás', 30, 35], ['MA', 'Maranhão', 30, 30], ['MT', 'Mato Grosso', 30, 40], ['MS', 'Mato Grosso do Sul', 35, 45],
-  ['MG', 'Minas Gerais', 30, 35], ['PA', 'Pará', 30, 30], ['PB', 'Paraíba', 30, 30], ['PR', 'Paraná', 40, 50],
-  ['PE', 'Pernambuco', 30, 30], ['PI', 'Piauí', 30, 30], ['RJ', 'Rio de Janeiro', 35, 35], ['RN', 'Rio Grande do Norte', 30, 30],
-  ['RS', 'Rio Grande do Sul', 40, 50], ['RO', 'Rondônia', 30, 35], ['RR', 'Roraima', 30, 30], ['SC', 'Santa Catarina', 40, 45],
+  ['BA', 'Bahia', 30, 35], ['CE', 'Ceará', 30, 35], ['DF', 'Distrito Federal', 35, 35], ['ES', 'Espírito Santo', 30, 35],
+  ['GO', 'Goiás', 30, 40], ['MA', 'Maranhão', 30, 35], ['MT', 'Mato Grosso', 30, 40], ['MS', 'Mato Grosso do Sul', 35, 50],
+  ['MG', 'Minas Gerais', 30, 40], ['PA', 'Pará', 30, 35], ['PB', 'Paraíba', 30, 30], ['PR', 'Paraná', 40, 50],
+  ['PE', 'Pernambuco', 30, 30], ['PI', 'Piauí', 30, 35], ['RJ', 'Rio de Janeiro', 35, 35], ['RN', 'Rio Grande do Norte', 30, 30],
+  ['RS', 'Rio Grande do Sul', 40, 50], ['RO', 'Rondônia', 30, 35], ['RR', 'Roraima', 30, 35], ['SC', 'Santa Catarina', 40, 45],
   ['SP', 'São Paulo', 35, 45], ['SE', 'Sergipe', 30, 30], ['TO', 'Tocantins', 30, 35],
 ];
 // memoria de calculo no assistente: ilustrada (figuras) + texto
