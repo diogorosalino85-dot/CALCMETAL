@@ -17,7 +17,7 @@ TOL = 1e-3      # 0,1 %: folga para o arredondamento da conta manual
 
 def _solda(**p):
     r = ligacoes.calcular('solda', p)
-    return r, {v['nome'].split(' (')[0]: v for v in r['verificacoes']}
+    return r, {v['nome'].split(' por ')[0] if 'ruptura' in v['nome'] else v['nome'].split(' (')[0]: v for v in r['verificacoes']}
 
 
 def _placa(**p):
@@ -36,11 +36,13 @@ def test_8800_governa_metal_da_solda():
     Garganta      0,7 x 5 = 3,5 mm;  Aw = 3,5 x 200 = 700 mm2
     Solda         0,6 x 700 x 485 / 1,35 = 203 700 / 1,35 = 150 889 N = 150,89 kN -> 120 / 150,89 = 0,795
     Metal-base    0,6 x 250 x 8 x 200 / 1,10 = 240 000 / 1,10 = 218 182 N = 218,18 kN -> 0,550
+    Ruptura       0,6 x 400 x 8 x 200 / 1,35 = 384 000 / 1,35 = 284 444 N = 284,44 kN -> 0,422
     Governa a solda: 0,795."""
     r, v = _solda(norma='8800', w=5, L=200, t=8, eletrodo='E70XX', fy=250, fu=400, F=120)
     assert r['tef_mm'] == pytest.approx(3.5)
     _confere(v['metal da solda'], 150.889, 0.7953)
     _confere(v['metal-base'], 218.182, 0.5500)
+    _confere(v['metal-base (ruptura'], 284.444, 0.4219)
     assert r['razao_max'] == pytest.approx(0.7953, rel=TOL)
     assert r['avisos'] == []
 
@@ -77,6 +79,47 @@ def test_8800_comprimento_minimo_4w():
     avisos = lambda L: [a for a in _solda(norma='8800', w=12, L=L, t=8, F=10)[0]['avisos'] if 'comprimento' in a]
     assert avisos(48) == []
     assert len(avisos(47)) == 1
+
+
+def test_8800_comprimento_minimo_40_mm_por_cordao():
+    """w = 5 mm: 4 w = 20 mm, entao valem os 40 mm. Dois cordoes em L = 79 mm dao 39,5 mm cada: avisa."""
+    avisos = lambda L, n: [a for a in _solda(norma='8800', w=5, L=L, t=8, F=10, cordoes=n)[0]['avisos'] if 'comprimento' in a]
+    assert avisos(40, 1) == [] and avisos(80, 2) == []
+    assert len(avisos(39, 1)) == 1 and len(avisos(79, 2)) == 1
+
+
+def test_8800_governa_ruptura_do_metal_base():
+    """w = 8, L = 100, t = 6 mm; E70XX; fy = 345, fu = 400 MPa (fu < 1,227 fy); F = 100 kN.
+    Solda         0,6 x (5,6 x 100) x 485 / 1,35 = 162 960 / 1,35 = 120 711 N = 120,71 kN -> 0,828
+    Escoamento    0,6 x 345 x 6 x 100 / 1,10 = 124 200 / 1,10 = 112 909 N = 112,91 kN -> 0,886
+    Ruptura       0,6 x 400 x 6 x 100 / 1,35 = 144 000 / 1,35 = 106 667 N = 106,67 kN -> 0,938 (governa)"""
+    r, v = _solda(norma='8800', w=8, L=100, t=6, eletrodo='E70XX', fy=345, fu=400, F=100)
+    _confere(v['metal da solda'], 120.711, 0.8284)
+    _confere(v['metal-base'], 112.909, 0.8857)
+    _confere(v['metal-base (ruptura'], 106.667, 0.9375)
+    assert r['razao_max'] == pytest.approx(0.9375, rel=TOL)
+
+
+def test_8800_filete_longo():
+    """w = 5, L = 900 mm, t = 8 mm; E70XX; um cordao paralelo a forca: L/w = 180 > 100.
+    beta          1,2 - 0,002 x 180 = 0,84
+    Solda         0,6 x (3,5 x 900 x 0,84) x 485 / 1,35 = 0,6 x 2 646 x 485 / 1,35 = 769 986 / 1,35 = 570 360 N
+                  = 570,36 kN; F = 400 kN -> 0,701"""
+    r, v = _solda(norma='8800', w=5, L=900, t=8, eletrodo='E70XX', fy=250, fu=400, F=400)
+    _confere(v['metal da solda'], 570.360, 0.7013)
+    assert any('filete longo' in a for a in r['avisos'])
+
+
+@pytest.mark.parametrize('extra, L, rd', [
+    ({}, 500, 377.222),                         # L/w = 100: sem reducao; 0,6 x 1 750 x 485 / 1,35
+    ({}, 2000, 905.333),                        # L/w = 400: beta = 0,6; 0,6 x 4 200 x 485 / 1,35
+    ({'cordoes': 2}, 900, 679.000),             # 2 x 450 mm, L/w = 90: sem reducao; 0,6 x 3 150 x 485 / 1,35
+    ({'direcao': 'normal'}, 900, 679.000),      # filete transversal: sem reducao
+])
+def test_8800_filete_longo_limites(extra, L, rd):
+    """w = 5 mm, garganta 3,5 mm, E70XX. Contas ao lado de cada caso."""
+    _, v = _solda(norma='8800', w=5, L=L, t=8, F=100, **extra)
+    assert v['metal da solda']['Rd'] == pytest.approx(rd, rel=TOL)
 
 
 # ------------------------------------------------------------------ solda, NBR 14762

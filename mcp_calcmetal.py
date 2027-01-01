@@ -825,7 +825,7 @@ FERRAMENTAS = [
     ('ligacao', 'Calculadora de ligacoes (NBR 8800:2024 / NBR 14762:2010). tipo parafusos: params {norma 8800|14762, '
                 'edicao 2024|2008 (so 8800: Fv,Rd 0,45/0,56 ou 0,4/0,5), '
                 'parafuso (ASTM A325 (d <= 24), ASTM A307, ISO 8.8...), d, n, planos, rosca_no_plano, t, fu, e, s, Lg, Fv, Ft}; '
-                'solda: {norma, eletrodo E70XX|E60XX, w, L, t, fy, fu, F, direcao paralela|normal}; placa_base (compressao '
+                'solda: {norma, eletrodo E70XX|E60XX, w, L, cordoes, t, fy, fu, F, direcao paralela|normal}; placa_base (compressao '
                 'centrada): {N, V, d, bf, Lp, B, fy, fck, A2_A1, mu}. mm, MPa, kN.',
      {'tipo': {'type': 'string', 'enum': ['parafusos', 'solda', 'placa_base']}, 'params': {'type': 'object'}},
      ['tipo'], t_ligacao),
