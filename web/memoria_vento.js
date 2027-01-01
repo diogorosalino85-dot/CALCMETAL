@@ -349,7 +349,7 @@ export function memoriaVentoHTML(d) {
     <div class="fig">${mvFigTelhado(d)}<div class="leg">${tl.tabela === 8 ? 'Tabela 8 (uma água): H = metade alta, L = metade baixa. Colunas 90/45/0/−45/−90 = ângulo α do vento.' : 'Tabela 7 (duas águas): regiões do telhado por direção do vento.'}</div></div></div>`;
 
   // 4. Cpi e convencao
-  h += sec('Pressão interna e coeficiente resultante', 'item 6.2.5');
+  h += sec('Pressão interna e coeficiente resultante', 'item 6.3.2');
   h += `<div class="grade"><div>${mvForm('Coeficiente resultante', '', 'Ce = Cpe − Cpi &nbsp;&nbsp;→&nbsp;&nbsp; p = Ce · q' + (d.modo === 'portico' ? ' &nbsp;&nbsp;→&nbsp;&nbsp; w = p · L' : ' &nbsp;&nbsp;→&nbsp;&nbsp; total = p · área'),
       `Cpi = ${e.cpi.map(c => mvN(c, 2, true)).join(' e ')} (informado). Cada Cpi gera um conjunto de casos.`)}</div>
     <div class="fig"><svg viewBox="-40 0 340 80"><rect x="140" y="10" width="20" height="60" fill="#eef3fb" stroke="${MV_COR.ed}"/>

@@ -55,10 +55,10 @@ const AV_S3 = [   // NBR 6123:2023, Tabela 4 (grupos renumerados em relação à
   [5, 'Temporária (S3 = 0,83)', 'Edificações temporárias não reutilizáveis; estruturas dos grupos 1 a 4 durante a construção (até 2 anos).'],
 ];
 const AV_CPI = [
-  ['duas_opostas', 'Duas faces opostas igualmente permeáveis; as outras impermeáveis', 'Cpi = +0,2 e −0,3 (item 6.2.5-a). Ex.: galpão com portões nos dois oitões.', [0.2, -0.3]],
-  ['quatro', 'As quatro faces igualmente permeáveis', 'Cpi = −0,3 e 0 (item 6.2.5-b).', [-0.3, 0]],
+  ['duas_opostas', 'Duas faces opostas igualmente permeáveis; as outras impermeáveis', 'Cpi = +0,2 e −0,3 (item 6.3.2.1-a). Ex.: galpão com portões nos dois oitões.', [0.2, -0.3]],
+  ['quatro', 'As quatro faces igualmente permeáveis', 'Cpi = −0,3 e 0 (item 6.3.2.1-b).', [-0.3, 0]],
   ['estanque', 'Edificação efetivamente estanque (sem aberturas)', 'Cpi = −0,2 e 0.', [-0.2, 0]],
-  ['manual', 'Abertura dominante ou outro caso', 'Informe os Cpi conforme o item 6.2.5-c da norma (ex.: portão grande numa só face).', null],
+  ['manual', 'Abertura dominante ou outro caso', 'Informe os Cpi conforme o item 6.3.2.1-c da norma (ex.: portão grande numa só face).', null],
 ];
 
 function avPadrao() {
