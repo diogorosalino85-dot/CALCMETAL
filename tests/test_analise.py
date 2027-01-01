@@ -183,3 +183,86 @@ def test_modelo_invalido():
     with pytest.raises(ErroAnalise) as ex:
         Analise(m)
     assert 'no 9' in str(ex.value) and 'secao' in str(ex.value)
+
+
+@pytest.mark.parametrize('modo', ['linear', 'compressao_2a', 'tracao_2a'])
+def test_esforcos_reaproveita_pontos_41_para_21(modo, monkeypatch):
+    from calcmetal.analise import Resultado
+    L = 6.0
+    Pe = math.pi**2 * E * IY / L**2
+
+    def novo_modelo():
+        m = base()
+        m.no(1, 0, 0, 0, (1, 1, 1, 1, 0, 0))
+        m.no(2, L, 0, 0, (0, 1, 1, 0, 0, 0))
+        m.barra(1, 1, 2, 'S')
+        m.carga_barra('Q', 1, (0, -1.5, -4.0), (0, -0.5, -1.0), a=1.0, b=4.5)
+        m.carga_pontual('Q', 1, 2.3, (0, 2.0, -7.5))
+        if modo == 'compressao_2a':
+            m.carga_no('Q', 2, Fx=-0.3 * Pe)
+        elif modo == 'tracao_2a':
+            m.carga_no('Q', 2, Fx=0.5 * Pe)
+        return m
+
+    def rodar():
+        an = Analise(novo_modelo())
+        return an.caso('Q') if modo == 'linear' else an.segunda_ordem('Q')
+
+    r_direto = rodar()
+    e21_direto = r_direto.esforcos(1, 21)
+    e5_direto = r_direto.esforcos(1, 5)
+    e31_direto = r_direto.esforcos(1, 31)
+    e1_direto = r_direto.esforcos(1, 1)
+
+    r_reuso = rodar()
+    e41 = r_reuso.esforcos(1, 41)
+    e41_antes = {k: v.copy() for k, v in e41.items()}
+
+    chamadas = []
+    orig = Resultado.esforcos
+
+    def espiar(self, barra, n=21):
+        chamadas.append(n)
+        return orig(self, barra, n)
+
+    monkeypatch.setattr(Resultado, 'esforcos', espiar)
+
+    e21_reuso = r_reuso.esforcos(1, 21)
+    assert 801 not in chamadas
+    assert e21_reuso.keys() == e21_direto.keys()
+    for k in e21_direto:
+        assert np.array_equal(e21_reuso[k], e21_direto[k]), f'diferenca em {k}'
+
+    chamadas.clear()
+    e5_reuso = r_reuso.esforcos(1, 5)
+    assert 801 not in chamadas
+    for k in e5_direto:
+        assert np.array_equal(e5_reuso[k], e5_direto[k]), f'diferenca em {k} (n=5)'
+
+    # n=31 (800 % 30 != 0) e n=1 nao dividem 40: continuam calculando normalmente
+    e31_reuso = r_reuso.esforcos(1, 31)
+    for k in e31_direto:
+        assert np.array_equal(e31_reuso[k], e31_direto[k]), f'diferenca em {k} (n=31)'
+    e1_reuso = r_reuso.esforcos(1, 1)
+    for k in e1_direto:
+        assert np.array_equal(e1_reuso[k], e1_direto[k]), f'diferenca em {k} (n=1)'
+
+    # mexer no resultado devolvido de 21 nao altera o de 41
+    for k, v in e21_reuso.items():
+        if k != 'x':
+            v[:] = -9999.0
+    for k in e41_antes:
+        assert np.array_equal(e41[k], e41_antes[k]), f'alterou e41[{k}]'
+        assert np.array_equal(r_reuso.esforcos(1, 41)[k], e41_antes[k]), f'alterou cache e41[{k}]'
+
+
+def test_malha_cacheada_somente_leitura():
+    from calcmetal.analise import _malha, _pontos
+    x1, dx1, xi1, omxi1 = _malha(5.0, 801)
+    x2, dx2, xi2, omxi2 = _malha(5.0, 801)
+    assert x1 is x2 and x1 is _pontos(5.0, 801)
+    assert dx1 is dx2 and xi1 is xi2 and omxi1 is omxi2
+    assert not dx1.flags.writeable and not xi1.flags.writeable and not omxi1.flags.writeable
+    assert np.array_equal(dx1, np.diff(x1))
+    assert np.array_equal(xi1, x1 / 5.0)
+    assert np.array_equal(omxi1, 1.0 - x1 / 5.0)
